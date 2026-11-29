@@ -14,10 +14,14 @@ function useSharedStudyData() {
   }, [])
   const since = dateKey(new Date(now.getTime() - 30 * 86_400_000))
   const data = useLiveQuery(async () => {
-    const [cards, reviews, days, lessons, studyPlan, planDays, planWeeks] = await Promise.all([
-      db.cards.toArray(), db.reviews.where('date').aboveOrEqual(since).toArray(), db.days.toArray(), db.lessonState.toArray(),
+    const [cards, reviews, local, remote, lessons, studyPlan, planDays, planWeeks] = await Promise.all([
+      db.cards.toArray(), db.reviews.where('date').aboveOrEqual(since).toArray(), db.days.toArray(), db.remoteDays.toArray(), db.lessonState.toArray(),
       db.studyPlans.get('main'), db.planDays.toArray(), db.planWeeks.toArray(),
     ])
+    // Study time from every synced device counts, added up per day.
+    const total = new Map<string, number>()
+    for (const d of [...local, ...remote]) total.set(d.date, (total.get(d.date) ?? 0) + d.seconds)
+    const days = [...total].map(([date, seconds]) => ({ date, seconds })).sort((a, b) => a.date.localeCompare(b.date))
     return { cards, reviews, days, lessons, studyPlan, planDays, planWeeks }
   }, [since])
 

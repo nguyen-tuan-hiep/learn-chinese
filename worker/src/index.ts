@@ -1,0 +1,107 @@
+/**
+ * Sync for Hànyǔ (web) and Baobao (iOS). One endpoint, POST /sync:
+ * the client pushes its changed records and pulls everything newer than its cursor.
+ * Authorization is a token derived from the Sync Key (Bearer); only its SHA-256 is stored.
+ * Records arrive end-to-end encrypted: ids are HMACs and `data` is ciphertext, so the server never reads progress.
+ */
+
+interface Env { DB: D1Database }
+
+interface Change { kind: string; id: string; data: unknown; updatedAt: number; deleted?: boolean }
+
+const KINDS = new Set(['card', 'lesson', 'review', 'day', 'setting'])
+const MAX_BODY = 1_000_000
+const MAX_PUSH = 500
+const MAX_DATA = 8_000 // sealed records: base64 of the JSON plus nonce and tag
+const PAGE = 1000
+
+const cors = {
+  // Bearer auth, no cookies: any origin may call, the key is what matters.
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+  'Access-Control-Max-Age': '86400',
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
+
+async function sha256(s: string) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** Rejects anything that is not a well-formed change, so bad clients can't store junk. */
+function valid(c: any): c is Change {
+  return c && typeof c === 'object'
+    && KINDS.has(c.kind)
+    && typeof c.id === 'string' && c.id.length > 0 && c.id.length <= 200
+    && Number.isFinite(c.updatedAt) && c.updatedAt > 0
+    && (c.deleted === undefined || typeof c.deleted === 'boolean')
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
+    const url = new URL(req.url)
+    if (url.pathname !== '/sync') return json({ error: 'not found' }, 404)
+    if (req.method !== 'POST') return json({ error: 'method' }, 405)
+
+    // 20 random bytes in base32 = 32 characters; dashes and case are the client's display only.
+    const key = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').replace(/-/g, '').toUpperCase()
+    if (!/^[A-Z2-7]{32}$/.test(key)) return json({ error: 'key' }, 401)
+
+    if (Number(req.headers.get('Content-Length') ?? 0) > MAX_BODY) return json({ error: 'too large' }, 413)
+    const text = await req.text()
+    if (text.length > MAX_BODY) return json({ error: 'too large' }, 413)
+
+    let body: any
+    try { body = JSON.parse(text) } catch { return json({ error: 'json' }, 400) }
+    const since = Number(body?.since ?? 0)
+    const device = String(body?.device ?? '')
+    const changes: unknown[] = Array.isArray(body?.changes) ? body.changes : []
+    if (!Number.isInteger(since) || since < 0 || !device || device.length > 64) return json({ error: 'body' }, 400)
+    if (changes.length > MAX_PUSH) return json({ error: 'too many changes' }, 413)
+
+    const rows: { c: Change; data: string | null }[] = []
+    for (const c of changes) {
+      if (!valid(c)) return json({ error: 'change' }, 400)
+      const data = c.deleted ? null : JSON.stringify(c.data ?? null)
+      if (data && data.length > MAX_DATA) return json({ error: 'record too large' }, 413)
+      rows.push({ c, data })
+    }
+
+    const space = await sha256(key)
+
+    if (rows.length) {
+      // Newer write wins (LWW); a winning write takes a fresh seq so other devices pull it.
+      // D1 runs a batch as one transaction, so the seqs it hands out never collide.
+      const upsert = env.DB.prepare(
+        `INSERT INTO records (space, kind, id, data, updated_at, deleted, device, seq)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, (SELECT coalesce(max(seq), 0) + 1 FROM records))
+         ON CONFLICT (space, kind, id) DO UPDATE SET
+           data = excluded.data, updated_at = excluded.updated_at, deleted = excluded.deleted,
+           device = excluded.device, seq = excluded.seq
+         WHERE excluded.updated_at > records.updated_at`)
+      await env.DB.batch(rows.map(({ c, data }) =>
+        upsert.bind(space, c.kind, c.id, data, Math.round(c.updatedAt), c.deleted ? 1 : 0, device)))
+    }
+
+    const { results } = await env.DB.prepare(
+      `SELECT kind, id, data, updated_at, deleted, device, seq FROM records
+       WHERE space = ?1 AND seq > ?2 ORDER BY seq LIMIT ?3`)
+      .bind(space, since, PAGE + 1).all<any>()
+
+    const more = results.length > PAGE
+    const page = results.slice(0, PAGE)
+    return json({
+      // The device's own writes come back only to move the cursor past them.
+      changes: page.filter((r) => r.device !== device).map((r) => ({
+        kind: r.kind, id: r.id, data: r.data === null ? null : JSON.parse(r.data),
+        updatedAt: r.updated_at, deleted: r.deleted === 1,
+      })),
+      cursor: page.length ? page[page.length - 1].seq : since,
+      more,
+    })
+  },
+}

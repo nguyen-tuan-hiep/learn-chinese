@@ -6,10 +6,12 @@ import { LargeTitle } from '@/components/ui/PageHeader'
 import { Segmented } from '@/components/ui/Segmented'
 import { Stagger } from '@/components/ui/motion'
 import { StudyBackup } from '@/components/StudyBackup'
+import { SyncSettings } from '@/components/SyncSettings'
 import { IconBadge } from '@/components/settings/IconBadge'
 import { SrsSettings } from '@/components/settings/SrsSettings'
 import { SettingsSection, StackedRow } from '@/components/settings/SettingsSection'
 import { db } from '@/lib/db'
+import { setSyncKey } from '@/lib/sync'
 import { chineseVoices, currentVoiceName, hasChineseVoice, setPreferredVoice, speak } from '@/lib/speech'
 import { useSettings, type Theme } from '@/store/settings'
 
@@ -101,9 +103,11 @@ export function SettingsPage() {
           </StackedRow>
         </SettingsSection>
 
+        <SyncSettings />
+
         <StudyBackup />
 
-        <SettingsSection title="Data" footer="Lesson progress, study time and review history in this browser will be deleted permanently.">
+        <SettingsSection title="Data" footer="Lesson progress, study time and review history in this browser will be deleted permanently. Sync is turned off; your other devices keep their progress.">
           {confirmReset ? (
             <div role="alertdialog" aria-label="Confirm delete progress" className="min-w-0 px-4 py-3">
               <div className="flex min-h-8 items-center gap-3">
@@ -115,7 +119,9 @@ export function SettingsPage() {
                 <Button
                   variant="danger"
                   onClick={async () => {
-                    await Promise.all([db.cards.clear(), db.reviews.clear(), db.days.clear(), db.lessonState.clear()])
+                    await Promise.all([db.cards.clear(), db.reviews.clear(), db.days.clear(), db.lessonState.clear(), db.remoteDays.clear()])
+                    // Clearing writes no records, so sync would leave this browser empty and out of step: turn it off instead.
+                    await setSyncKey(null)
                     setConfirmReset(false)
                   }}
                 >

@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react'
 import { useStudyData } from '@/lib/useStudyData'
-import { dateKey } from '@/lib/progress'
+import { dateKey, studyDay } from '@/lib/progress'
 import { StreakFlame } from '@/components/ui/StreakFlame'
 
 const LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -14,8 +14,7 @@ export function WeekStreak({ compact = false, className = '' }: { compact?: bool
   const { days, now, streak } = useStudyData()
   const studied = new Set(days.filter((d) => d.seconds >= 60).map((d) => d.date))
   const today = dateKey(now)
-  const monday = new Date(now)
-  monday.setHours(12, 0, 0, 0)
+  const monday = studyDay(now)
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
   const week = LABELS.map((label, i) => {
     const d = new Date(monday)

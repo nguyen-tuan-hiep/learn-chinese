@@ -1,0 +1,267 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import type { Transaction } from 'dexie'
+import { db, type DayLog, type LessonState, type StoredCard, type StoredReview } from './db'
+import { useSettings } from '@/store/settings'
+import { base32, deriveKeys, hideId, open, seal, type SyncKeys } from './syncCrypto'
+
+/**
+ * Local-first sync with the Worker in /worker. Every device keeps its own data and pushes the records it changed;
+ * a Sync Key (no account) names the shared space. Records are end-to-end encrypted (see syncCrypto). Records use the backup v5 row shapes, so iOS reads them as-is.
+ *   card    `flash:<ref>`         newer `updatedAt` wins
+ *   lesson  lessonId / word id    newer wins (a word is learned when `done.vocab` is set)
+ *   review  `<cardId>@<reviewISO>` append-only
+ *   day     `<date>@<device>`     each device writes its own; screens add them up
+ *   setting `desiredRetention`, … `{value}`; newer wins
+ */
+
+/** The deployed Worker; `npm run dev` in /worker serves it at localhost for development. */
+export const SYNC_URL = (import.meta.env.VITE_SYNC_URL as string | undefined)
+  ?? (import.meta.env.DEV ? 'http://localhost:8787' : 'https://hanyu-sync.hanyu-sync.workers.dev')
+
+interface Change { kind: 'card' | 'lesson' | 'review' | 'day' | 'setting'; id: string; data: any; updatedAt: number; deleted?: boolean }
+
+interface SyncState {
+  key: string | null
+  device: string
+  lastSync: number | null
+  status: 'idle' | 'syncing' | 'error'
+  error: string | null
+}
+
+/** 20 random bytes as 32 base32 characters, grouped for reading: `K7QD-…`. */
+export function newSyncKey() {
+  return base32(crypto.getRandomValues(new Uint8Array(20))).match(/.{4}/g)!.join('-')
+}
+
+/** Accepts the key typed or pasted in any case, with or without dashes; null when it isn't one. */
+export function normalizeKey(input: string): string | null {
+  const k = input.replace(/[\s-]/g, '').toUpperCase()
+  return /^[A-Z2-7]{32}$/.test(k) ? k.match(/.{4}/g)!.join('-') : null
+}
+
+export const useSync = create<SyncState>()(persist(
+  (): SyncState => ({ key: null, device: base32(crypto.getRandomValues(new Uint8Array(5))), lastSync: null, status: 'idle', error: null }),
+  { name: 'hanyu-sync', partialize: ({ key, device, lastSync }) => ({ key, device, lastSync }) },
+))
+
+/** Turns sync on with this key (new or pasted) and starts over: push everything, pull everything. */
+export async function setSyncKey(key: string | null) {
+  await db.syncMeta.put({ id: 'main', cursor: 0, lastPushAt: 0 })
+  useSync.setState({ key, lastSync: null, status: 'idle', error: null })
+  if (key) void sync()
+}
+
+// ---- Change tracking: every local write is stamped; writes that sync itself applies are marked remote. ----
+
+const isRemote = (tx: Transaction) => (tx as any).__remote === true
+let timer: ReturnType<typeof setTimeout> | undefined
+function soon() {
+  clearTimeout(timer)
+  timer = setTimeout(() => void sync(), 5000)
+}
+for (const table of [db.cards, db.reviews, db.days, db.lessonState]) {
+  table.hook('creating', (_key, obj: any, tx) => {
+    if (isRemote(tx)) return
+    obj.updatedAt = Date.now(); delete obj.remote
+    soon()
+  })
+  table.hook('updating', (_mods, _key, _obj, tx) => {
+    if (isRemote(tx)) return
+    soon()
+    return { updatedAt: Date.now(), remote: undefined }
+  })
+}
+
+// Synced settings, with the range each may take (iOS uses the same names).
+const SETTINGS = { desiredRetention: [0.7, 0.99], newCardsPerDay: [0, 999], maximumInterval: [1, 36500], learnAheadMinutes: [0, 1440] } as const
+type SettingKey = keyof typeof SETTINGS
+/** Each synced setting's value and stamp (ms) as last pushed or pulled. */
+const SEEN = 'hanyu-sync-settings'
+const readSeen = (): Record<string, [number, number]> => { try { return JSON.parse(localStorage.getItem(SEEN) ?? '{}') } catch { return {} } }
+useSettings.subscribe((now, before) => { if ((Object.keys(SETTINGS) as SettingKey[]).some((k) => now[k] !== before[k])) soon() })
+
+function collectSettings(since: number): Change[] {
+  const seen = readSeen(), state = useSettings.getState(), out: Change[] = []
+  for (const k of Object.keys(SETTINGS) as SettingKey[]) {
+    const v = state[k]
+    let at = seen[k]?.[1] ?? 1 // set before sync existed: oldest possible, so any real change wins
+    if (seen[k]?.[0] !== v) { if (seen[k]) at = Date.now(); seen[k] = [v, at] }
+    if (since === 0 || at > since) out.push({ kind: 'setting', id: k, data: { value: v }, updatedAt: at })
+  }
+  localStorage.setItem(SEEN, JSON.stringify(seen))
+  return out
+}
+
+function applySettings(changes: Change[]) {
+  const seen = readSeen(), patch: Partial<Record<SettingKey, number>> = {}
+  for (const c of changes) {
+    if (c.kind !== 'setting' || c.deleted || !(c.id in SETTINGS)) continue
+    const k = c.id as SettingKey, v = c.data?.value, [lo, hi] = SETTINGS[k]
+    if (typeof v !== 'number' || !(v >= lo && v <= hi) || (seen[k]?.[1] ?? 0) >= c.updatedAt) continue
+    patch[k] = k === 'desiredRetention' ? v : Math.round(v)
+    seen[k] = [patch[k]!, c.updatedAt]
+  }
+  localStorage.setItem(SEEN, JSON.stringify(seen))
+  if (Object.keys(patch).length) useSettings.getState().set(patch)
+}
+
+// ---- Rows to records and back. ----
+
+const plain = (row: object) => {
+  const { updatedAt: _u, remote: _r, id: _i, ...rest } = JSON.parse(JSON.stringify(row))
+  return rest
+}
+const ms = (d: unknown) => (d instanceof Date ? d.getTime() : typeof d === 'string' ? Date.parse(d) : 0) || 0
+/** Rows written before sync existed have no stamp; their own dates are the next best thing. */
+const cardStamp = (c: any) => c.updatedAt ?? (Math.max(ms(c.last_review), ms(c.createdAt)) || 1)
+const lessonStamp = (l: any) => l.updatedAt ?? (Math.max(l.done?.vocab ?? 0, l.done?.pronunciation ?? 0) || 1)
+
+async function collect(since: number, device: string): Promise<Change[]> {
+  const pick = <T,>(t: { toArray(): Promise<T[]>; where(i: string): any }): Promise<T[]> =>
+    since === 0 ? t.toArray() : t.where('updatedAt').above(since).toArray()
+  const own = (r: any) => since === 0 || !r.remote
+  const [cards, reviews, days, lessons] = await Promise.all([
+    pick<StoredCard>(db.cards), pick<StoredReview>(db.reviews), pick<DayLog & { updatedAt?: number }>(db.days), pick<LessonState>(db.lessonState),
+  ])
+  return [
+    ...cards.filter(own).map((c): Change => ({ kind: 'card', id: c.id, data: { ...plain(c), id: c.id }, updatedAt: cardStamp(c) })),
+    ...lessons.filter(own).map((l): Change => ({ kind: 'lesson', id: l.lessonId, data: plain(l), updatedAt: lessonStamp(l) })),
+    ...reviews.filter(own).map((r): Change => ({ kind: 'review', id: `${r.cardId}@${new Date(r.review).toISOString()}`, data: plain(r), updatedAt: r.updatedAt ?? (ms(r.review) || 1) })),
+    ...days.map((d): Change => ({ kind: 'day', id: `${d.date}@${device}`, data: { date: d.date, seconds: d.seconds }, updatedAt: d.updatedAt ?? 1 })),
+    ...collectSettings(since),
+  ]
+}
+
+const date = (v: unknown) => { const d = new Date(v as string); if (typeof v !== 'string' || !Number.isFinite(d.getTime())) throw 0; return d }
+const num = (v: unknown) => { if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) throw 0; return v }
+const dayKey = (v: unknown) => { if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw 0; return v }
+
+/** Turns a pulled record back into a row, or throws when it is malformed (it is then skipped). */
+function revive(c: Change): any {
+  const d = c.data ?? {}
+  switch (c.kind) {
+    case 'card': {
+      if (d.kind !== 'flash' || typeof d.ref !== 'string' || c.id !== `flash:${d.ref}` || typeof d.lessonId !== 'string') throw 0
+      const state = num(d.state); if (state > 3) throw 0
+      return { ...d, id: c.id, due: date(d.due), last_review: d.last_review == null ? undefined : date(d.last_review), createdAt: date(d.createdAt),
+        stability: num(d.stability), difficulty: num(d.difficulty), elapsed_days: num(d.elapsed_days ?? 0), scheduled_days: num(d.scheduled_days ?? 0),
+        reps: num(d.reps ?? 0), lapses: num(d.lapses ?? 0), learning_steps: num(d.learning_steps ?? 0), state }
+    }
+    case 'review': {
+      const rating = num(d.rating); if (rating < 1 || rating > 4 || typeof d.cardId !== 'string') throw 0
+      return { ...d, rating, due: date(d.due), review: date(d.review), date: dayKey(d.date), state: num(d.state) }
+    }
+    case 'lesson': {
+      if (d.lessonId !== c.id || typeof d.done !== 'object' || !d.done) throw 0
+      const done: LessonState['done'] = {}
+      if (d.done.vocab != null) done.vocab = num(d.done.vocab)
+      if (d.done.pronunciation != null) done.pronunciation = num(d.done.pronunciation)
+      return { lessonId: c.id, done, ...(d.skipped ? { skipped: true } : {}) }
+    }
+    case 'day': return { date: dayKey(d.date), seconds: num(d.seconds) }
+  }
+}
+
+async function apply(changes: Change[], device: string) {
+  await db.transaction('rw', [db.cards, db.reviews, db.lessonState, db.remoteDays], async (tx) => {
+    (tx as any).__remote = true
+    for (const c of changes) {
+      let row: any
+      try { row = c.deleted ? null : revive(c) } catch { continue }
+      const stamp = { updatedAt: c.updatedAt, remote: 1 }
+      if (c.kind === 'card') {
+        const local = await db.cards.get(c.id)
+        if (local && cardStamp(local) >= c.updatedAt) continue
+        if (row) await db.cards.put({ ...row, ...stamp }); else if (local) await db.cards.delete(c.id)
+      } else if (c.kind === 'lesson') {
+        const local = await db.lessonState.get(c.id)
+        if (local && lessonStamp(local) >= c.updatedAt) continue
+        if (row) await db.lessonState.put({ ...row, ...stamp }); else if (local) await db.lessonState.delete(c.id)
+      } else if (c.kind === 'review' && row) {
+        const at = row.review.getTime()
+        const dup = await db.reviews.where('cardId').equals(row.cardId).filter((r) => new Date(r.review).getTime() === at).count()
+        if (!dup) await db.reviews.add({ ...row, ...stamp })
+      } else if (c.kind === 'day' && row && !c.id.endsWith(`@${device}`)) {
+        const local = await db.remoteDays.get(c.id)
+        if (!local || local.updatedAt < c.updatedAt) await db.remoteDays.put({ id: c.id, ...row, updatedAt: c.updatedAt })
+      }
+    }
+  })
+}
+
+// ---- The round trip. ----
+
+/** What the server stores: the id hidden, `{id, data}` sealed. */
+async function lock(keys: SyncKeys, c: Change) {
+  const hid = await hideId(keys, c.kind, c.id)
+  return { kind: c.kind, id: hid, data: await seal(keys, c.kind, hid, { id: c.id, data: c.data }), updatedAt: c.updatedAt }
+}
+
+/** Null for a record this key can't open (another key's, or tampered with). */
+async function unlock(keys: SyncKeys, c: Change): Promise<Change | null> {
+  if (c.deleted || typeof c.data !== 'string') return null
+  try {
+    const { id, data } = await open(keys, c.kind, c.id, c.data)
+    return typeof id === 'string' && (await hideId(keys, c.kind, id)) === c.id ? { kind: c.kind, id, data, updatedAt: c.updatedAt } : null
+  } catch { return null }
+}
+
+let running: Promise<void> | null = null
+let again = false
+
+/** Pushes local changes and pulls the rest; safe to call any time (calls during a sync queue one more run). */
+export function sync(): Promise<void> {
+  if (running) { again = true; return running }
+  running = run().finally(() => {
+    running = null
+    if (again) { again = false; void sync() }
+  })
+  return running
+}
+
+async function run() {
+  const { key, device } = useSync.getState()
+  if (!key || !navigator.onLine) return
+  useSync.setState({ status: 'syncing', error: null })
+  try {
+    const keys = await deriveKeys(key)
+    const meta = (await db.syncMeta.get('main')) ?? { id: 'main' as const, cursor: 0, lastPushAt: 0 }
+    const started = Date.now()
+    const pending = await collect(meta.lastPushAt, device)
+    let cursor = meta.cursor
+    for (let i = 0, more = true; i < pending.length || more; i += 500) {
+      const res = await fetch(`${SYNC_URL}/sync`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${keys.auth}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ since: cursor, device, changes: await Promise.all(pending.slice(i, i + 500).map((c) => lock(keys, c))) }),
+      })
+      if (res.status === 401) throw new Error('This Sync Key is not valid.')
+      if (!res.ok) throw new Error(`Sync failed (${res.status}).`)
+      const body: { changes: Change[]; cursor: number; more: boolean } = await res.json()
+      const pulled = (await Promise.all(body.changes.map((c) => unlock(keys, c)))).filter((c): c is Change => c !== null)
+      applySettings(pulled)
+      await apply(pulled, device)
+      cursor = body.cursor; more = body.more
+      await db.syncMeta.put({ id: 'main', cursor, lastPushAt: meta.lastPushAt })
+    }
+    await db.syncMeta.put({ id: 'main', cursor, lastPushAt: started })
+    useSync.setState({ status: 'idle', lastSync: Date.now() })
+  } catch (e) {
+    useSync.setState({ status: 'error', error: e instanceof Error && e.message ? e.message : 'Could not reach the sync server.' })
+  }
+}
+
+/** Reads a key from a pairing link (`#sync=KEY`), then syncs on open, focus, reconnect and when the tab hides. */
+export function startSync() {
+  const m = location.hash.match(/^#sync=([A-Za-z2-7-]+)$/)
+  if (m) {
+    history.replaceState(null, '', location.pathname + location.search)
+    const key = normalizeKey(m[1])
+    if (key && key !== useSync.getState().key) void setSyncKey(key)
+  }
+  void sync()
+  window.addEventListener('focus', () => void sync())
+  window.addEventListener('online', () => void sync())
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void sync() })
+}

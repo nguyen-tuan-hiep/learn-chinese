@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Glass } from '@/components/ui/Glass'
-import { dateKey } from '@/lib/progress'
+import { dateKey, studyDay } from '@/lib/progress'
 
 const WEEKS = 20
 const WEEKDAYS = ['Mon', '', 'Wed', '', 'Fri', '', 'Sun']
@@ -15,7 +15,7 @@ function Cell({ l, className = '' }: { l: number; className?: string }) {
 export function Heatmap({ days, className = '' }: { days: { date: string; seconds: number }[]; className?: string }) {
   const { cells, active } = useMemo(() => {
     const map = new Map(days.map((d) => [d.date, d.seconds]))
-    const end = new Date()
+    const end = studyDay()
     const start = new Date(end)
     start.setDate(end.getDate() - (WEEKS - 1) * 7 - ((end.getDay() + 6) % 7))
     const cells: { date: string; mins: number; future: boolean }[] = []

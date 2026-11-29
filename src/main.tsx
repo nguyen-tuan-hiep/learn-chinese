@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import { StudyErrorBoundary } from './components/StudyErrorBoundary'
 import { recoverPendingRestoreSettings } from './lib/restoreJournal'
+import { startSync } from './lib/sync'
 import 'lxgw-wenkai-gb-web/lxgwwenkaigb-regular/result.css'
 import '@fontsource/nunito/latin-800.css'
 import '@fontsource/nunito/vietnamese-800.css'
@@ -15,8 +16,8 @@ if ((navigator as Navigator & { standalone?: boolean }).standalone || window.mat
   document.documentElement.classList.add('standalone')
 }
 
-void recoverPendingRestoreSettings().finally(() => createRoot(document.getElementById('root')!).render(
+void recoverPendingRestoreSettings().finally(() => { startSync(); createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <StudyErrorBoundary><App /></StudyErrorBoundary>
   </StrictMode>,
-))
+) })

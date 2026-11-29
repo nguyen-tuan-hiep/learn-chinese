@@ -1,0 +1,8 @@
+name = "hanyu-sync"
+main = "src/index.ts"
+compatibility_date = "2025-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hanyu-sync"
+database_id = "b35fbaba-2fc0-40ef-9a83-57c2703bf13e"

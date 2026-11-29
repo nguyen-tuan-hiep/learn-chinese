@@ -25,6 +25,21 @@ export interface DayLog {
   seconds: number
 }
 
+/** Study time another device logged on that day, pulled by sync; screens add it to this device's own `days`. */
+export interface RemoteDay {
+  id: string // `${date}@${device}`
+  date: string
+  seconds: number
+  updatedAt: number
+}
+
+/** Sync bookkeeping: `cursor` (last server seq pulled) and `lastPushAt` (ms). */
+export interface SyncMeta {
+  id: 'main'
+  cursor: number
+  lastPushAt: number
+}
+
 export interface StudyPlan {
   id: 'main'
   /** Local YYYY-MM-DD, so weeks follow the learner's calendar. */
@@ -67,6 +82,8 @@ class HanyuDB extends Dexie {
   planDays!: Table<PlanDay, string>
   planWeeks!: Table<PlanWeek, number>
   restoreJournal!: Table<RestoreJournal, string>
+  remoteDays!: Table<RemoteDay, string>
+  syncMeta!: Table<SyncMeta, string>
 
   constructor() {
     super('learn-chinese')
@@ -74,6 +91,12 @@ class HanyuDB extends Dexie {
       .stores({
         days: 'date', cards: 'id, due, kind, lessonId', reviews: '++id, cardId, date', lessonState: 'lessonId',
         studyPlans: 'id', planDays: 'date', planWeeks: 'week', restoreJournal: 'id',
+      })
+    // Sync: `updatedAt` (stamped by hooks in sync.ts) finds what changed since the last push.
+    this.version(10)
+      .stores({
+        days: 'date, updatedAt', cards: 'id, due, kind, lessonId, updatedAt', reviews: '++id, cardId, date, updatedAt',
+        lessonState: 'lessonId, updatedAt', remoteDays: 'id, date', syncMeta: 'id',
       })
   }
 }

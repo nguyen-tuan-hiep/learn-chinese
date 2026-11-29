@@ -15,7 +15,7 @@ import { Heatmap } from '@/components/stats/Heatmap'
 import { LevelProgress } from '@/components/stats/LevelProgress'
 import { StatsSkeleton } from '@/components/stats/StatsSkeleton'
 import { useCourse } from '@/lib/courseModel'
-import { dateKey } from '@/lib/progress'
+import { dateKey, studyDay } from '@/lib/progress'
 import { useStudyData } from '@/lib/useStudyData'
 import { useSettings } from '@/store/settings'
 
@@ -38,7 +38,7 @@ export function StatsPage() {
     const total = Math.round(days.reduce((a, d) => a + d.seconds, 0) / 60)
     const map = new Map(days.map((d) => [d.date, d.seconds]))
     const sumWeek = (offset: number) => {
-      const c = new Date()
+      const c = studyDay()
       c.setDate(c.getDate() - offset)
       let s = 0
       for (let i = 0; i < 7; i++) { s += map.get(dateKey(c)) ?? 0; c.setDate(c.getDate() - 1) }

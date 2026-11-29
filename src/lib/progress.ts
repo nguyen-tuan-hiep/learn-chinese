@@ -1,6 +1,14 @@
+/** Noon of the study day `d` falls in. A study day runs 4 a.m. to 4 a.m., as on iOS, so late-night study counts for the evening before. */
+export function studyDay(d = new Date()): Date {
+  const x = new Date(d)
+  if (x.getHours() < 4) x.setDate(x.getDate() - 1)
+  x.setHours(12, 0, 0, 0)
+  return x
+}
+
 export function dateKey(d = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+  const x = studyDay(d), p = (n: number) => String(n).padStart(2, '0')
+  return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`
 }
 
 /** Consecutive study days (≥1 minute) ending today, or yesterday if today has no study yet. */

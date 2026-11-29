@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { dateKey } from '@/lib/progress'
+import { dateKey, studyDay } from '@/lib/progress'
 import { spring } from '@/components/ui/motion'
 
 export type ChartRange = 7 | 30 | 90
@@ -20,7 +20,7 @@ export function ScrubChart({ days, range, goal }: { days: { date: string; second
   const series = useMemo(() => {
     const map = new Map(days.map((d) => [d.date, d.seconds]))
     const out: { date: string; mins: number }[] = []
-    const cursor = new Date()
+    const cursor = studyDay()
     cursor.setDate(cursor.getDate() - (range - 1))
     for (let i = 0; i < range; i++) {
       const k = dateKey(cursor)
