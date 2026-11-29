@@ -3,32 +3,30 @@ import { Check, ChevronRight } from 'lucide-react'
 import { useSettings } from '@/store/settings'
 import { BrandMark } from './BrandMark'
 import { LINE_ICONS } from './DockIcons'
-import { TodayCard } from './SidebarParts'
+import { LearnedCard, TodayCard } from './SidebarParts'
+import { useCourse } from '@/lib/courseModel'
 import { OPTIONS } from './VersionMenu'
 
 const LINKS = [
+  { to: '/saved', label: 'Saved', sub: 'Words you saved to come back to' },
   { to: '/stats', label: 'Stats', sub: 'Study time and progress' },
   { to: '/settings', label: 'Settings', sub: 'Daily goal, speech and theme' },
 ]
 
 /**
  * The phone menu, lying behind the page: it shows when the page slides aside (Layout drives both, and swipes).
- * Today's streak first, then what the five-tab bar has no room for: the course version, Stats and Settings.
+ * The course version first, then today's streak and words learned in it, then what the five-tab bar has no room for: Saved, Stats and Settings.
  */
 export function MobileMenu({ width, onClose, today }: { width: number; onClose: () => void; today: { streak: number; minutes: number; goal: number } }) {
   const version = useSettings((s) => s.hskVersion)
   const set = useSettings((s) => s.set)
+  const { summary } = useCourse()
   return <nav id="mobile-menu" aria-label="Menu" style={{ width }}
     className="h-full overflow-y-auto px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-label">
     <div className="flex items-center gap-3 px-1">
       <BrandMark live className="size-12 shrink-0" />
-      <div className="min-w-0">
-        <p className="font-display text-title1 font-black leading-none tracking-tight">Hànyǔ</p>
-        <p className="mt-1 text-footnote font-semibold text-secondary-label">HSK {version} course</p>
-      </div>
+      <p className="font-display text-title1 font-black leading-none tracking-tight">Hànyǔ</p>
     </div>
-
-    <div className="mt-6"><TodayCard {...today} tone="card" /></div>
 
     <h2 className="mt-6 mb-2 px-1 text-footnote font-semibold text-secondary-label">Course version</h2>
     <div role="radiogroup" aria-label="Course version" className="grid grid-cols-2 gap-2.5">
@@ -43,6 +41,9 @@ export function MobileMenu({ width, onClose, today }: { width: number; onClose: 
       })}
     </div>
     <p className="mt-2 px-1 text-caption text-secondary-label">Progress is saved per version.</p>
+
+    <div className="mt-6"><TodayCard {...today} tone="card" /></div>
+    <div className="mt-3"><LearnedCard learned={summary.wordsLearned} total={summary.wordsTotal} /></div>
 
     <div className="glass-card mt-6 overflow-hidden rounded-3xl">
       {LINKS.map(({ to, label, sub }, i) => {

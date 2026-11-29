@@ -9,7 +9,7 @@ interface Env { DB: D1Database }
 
 interface Change { kind: string; id: string; data: unknown; updatedAt: number; deleted?: boolean }
 
-const KINDS = new Set(['card', 'lesson', 'review', 'day', 'setting'])
+const KINDS = new Set(['card', 'lesson', 'review', 'day', 'setting', 'saved'])
 const MAX_BODY = 1_000_000
 const MAX_PUSH = 500
 const MAX_DATA = 8_000 // sealed records: base64 of the JSON plus nonce and tag

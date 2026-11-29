@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Badge } from '@/components/ui/Badge'
+import { SaveButton } from '@/components/hanzi/SaveButton'
 import { SpeakButton } from '@/components/hanzi/SpeakButton'
 import { Pinyin } from '@/components/hanzi/Pinyin'
 import { spring } from '@/components/ui/motion'
@@ -52,7 +53,7 @@ function Face({ card, revealed, reduce }: { card: ReviewWord; revealed: boolean;
           <Pinyin text={card.pinyin} className="text-4xl font-semibold" />
           <p className="max-w-full text-callout text-label text-pretty [overflow-wrap:anywhere]">{card.emoji && <span aria-hidden="true" className="mr-1.5 inline-block align-[-0.12em] text-2xl leading-none">{card.emoji}</span>}{card.meaning}</p>
           {card.pos && <Badge>{card.pos}</Badge>}
-          <SpeakButton text={card.hanzi} size="md" />
+          <div className="flex gap-2"><SpeakButton text={card.hanzi} size="md" /><SaveButton wordId={card.id} hanzi={card.hanzi} /></div>
         </div>
     </motion.div>
   </motion.div>

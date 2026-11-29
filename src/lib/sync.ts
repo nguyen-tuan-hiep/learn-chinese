@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Transaction } from 'dexie'
-import { db, type DayLog, type LessonState, type StoredCard, type StoredReview } from './db'
+import { db, type DayLog, type LessonState, type SavedWord, type StoredCard, type StoredReview } from './db'
 import { useSettings } from '@/store/settings'
 import { base32, deriveKeys, hideId, open, seal, type SyncKeys } from './syncCrypto'
 
@@ -13,13 +13,14 @@ import { base32, deriveKeys, hideId, open, seal, type SyncKeys } from './syncCry
  *   review  `<cardId>@<reviewISO>` append-only
  *   day     `<date>@<device>`     each device writes its own; screens add them up
  *   setting `desiredRetention`, … `{value}`; newer wins
+ *   saved   word id               `{wordId, savedAt|null}`; newer wins
  */
 
 /** The deployed Worker; `npm run dev` in /worker serves it at localhost for development. */
 export const SYNC_URL = (import.meta.env.VITE_SYNC_URL as string | undefined)
   ?? (import.meta.env.DEV ? 'http://localhost:8787' : 'https://hanyu-sync.hanyu-sync.workers.dev')
 
-interface Change { kind: 'card' | 'lesson' | 'review' | 'day' | 'setting'; id: string; data: any; updatedAt: number; deleted?: boolean }
+interface Change { kind: 'card' | 'lesson' | 'review' | 'day' | 'setting' | 'saved'; id: string; data: any; updatedAt: number; deleted?: boolean }
 
 interface SyncState {
   key: string | null
@@ -60,7 +61,7 @@ function soon() {
   clearTimeout(timer)
   timer = setTimeout(() => void sync(), 5000)
 }
-for (const table of [db.cards, db.reviews, db.days, db.lessonState]) {
+for (const table of [db.cards, db.reviews, db.days, db.lessonState, db.saved]) {
   table.hook('creating', (_key, obj: any, tx) => {
     if (isRemote(tx)) return
     obj.updatedAt = Date.now(); delete obj.remote
@@ -74,7 +75,7 @@ for (const table of [db.cards, db.reviews, db.days, db.lessonState]) {
 }
 
 // Synced settings, with the range each may take (iOS uses the same names).
-const SETTINGS = { desiredRetention: [0.7, 0.99], newCardsPerDay: [0, 999], maximumInterval: [1, 36500], learnAheadMinutes: [0, 1440] } as const
+const SETTINGS = { desiredRetention: [0.7, 0.99], newCardsPerDay: [0, 999], maximumInterval: [1, 36500], learnAheadMinutes: [0, 1440], dailyMinutes: [1, 600] } as const
 type SettingKey = keyof typeof SETTINGS
 /** Each synced setting's value and stamp (ms) as last pushed or pulled. */
 const SEEN = 'hanyu-sync-settings'
@@ -121,14 +122,16 @@ async function collect(since: number, device: string): Promise<Change[]> {
   const pick = <T,>(t: { toArray(): Promise<T[]>; where(i: string): any }): Promise<T[]> =>
     since === 0 ? t.toArray() : t.where('updatedAt').above(since).toArray()
   const own = (r: any) => since === 0 || !r.remote
-  const [cards, reviews, days, lessons] = await Promise.all([
+  const [cards, reviews, days, lessons, saved] = await Promise.all([
     pick<StoredCard>(db.cards), pick<StoredReview>(db.reviews), pick<DayLog & { updatedAt?: number }>(db.days), pick<LessonState>(db.lessonState),
+    pick<SavedWord & { updatedAt?: number; remote?: number }>(db.saved),
   ])
   return [
     ...cards.filter(own).map((c): Change => ({ kind: 'card', id: c.id, data: { ...plain(c), id: c.id }, updatedAt: cardStamp(c) })),
     ...lessons.filter(own).map((l): Change => ({ kind: 'lesson', id: l.lessonId, data: plain(l), updatedAt: lessonStamp(l) })),
     ...reviews.filter(own).map((r): Change => ({ kind: 'review', id: `${r.cardId}@${new Date(r.review).toISOString()}`, data: plain(r), updatedAt: r.updatedAt ?? (ms(r.review) || 1) })),
     ...days.map((d): Change => ({ kind: 'day', id: `${d.date}@${device}`, data: { date: d.date, seconds: d.seconds }, updatedAt: d.updatedAt ?? 1 })),
+    ...saved.filter(own).map((w): Change => ({ kind: 'saved', id: w.wordId, data: { wordId: w.wordId, savedAt: w.savedAt ?? null }, updatedAt: w.updatedAt ?? (w.savedAt || 1) })),
     ...collectSettings(since),
   ]
 }
@@ -160,11 +163,15 @@ function revive(c: Change): any {
       return { lessonId: c.id, done, ...(d.skipped ? { skipped: true } : {}) }
     }
     case 'day': return { date: dayKey(d.date), seconds: num(d.seconds) }
+    case 'saved': {
+      if (d.wordId !== c.id) throw 0
+      return d.savedAt == null ? { wordId: c.id } : { wordId: c.id, savedAt: num(d.savedAt) }
+    }
   }
 }
 
 async function apply(changes: Change[], device: string) {
-  await db.transaction('rw', [db.cards, db.reviews, db.lessonState, db.remoteDays], async (tx) => {
+  await db.transaction('rw', [db.cards, db.reviews, db.lessonState, db.remoteDays, db.saved], async (tx) => {
     (tx as any).__remote = true
     for (const c of changes) {
       let row: any
@@ -178,6 +185,9 @@ async function apply(changes: Change[], device: string) {
         const local = await db.lessonState.get(c.id)
         if (local && lessonStamp(local) >= c.updatedAt) continue
         if (row) await db.lessonState.put({ ...row, ...stamp }); else if (local) await db.lessonState.delete(c.id)
+      } else if (c.kind === 'saved' && row) {
+        const local = await db.saved.get(c.id) as (SavedWord & { updatedAt?: number }) | undefined
+        if (!local || (local.updatedAt ?? local.savedAt ?? 0) < c.updatedAt) await db.saved.put({ ...row, ...stamp })
       } else if (c.kind === 'review' && row) {
         const at = row.review.getTime()
         const dup = await db.reviews.where('cardId').equals(row.cardId).filter((r) => new Date(r.review).getTime() === at).count()

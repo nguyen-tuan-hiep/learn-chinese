@@ -73,6 +73,12 @@ export interface LessonState {
   skipped?: boolean
 }
 
+/** A word the learner saved to come back to. Unsaving keeps the row without `savedAt`, so sync can pass it on. */
+export interface SavedWord {
+  wordId: string
+  savedAt?: number
+}
+
 class HanyuDB extends Dexie {
   cards!: Table<StoredCard, string>
   reviews!: Table<StoredReview, number>
@@ -84,6 +90,7 @@ class HanyuDB extends Dexie {
   restoreJournal!: Table<RestoreJournal, string>
   remoteDays!: Table<RemoteDay, string>
   syncMeta!: Table<SyncMeta, string>
+  saved!: Table<SavedWord, string>
 
   constructor() {
     super('learn-chinese')
@@ -98,6 +105,7 @@ class HanyuDB extends Dexie {
         days: 'date, updatedAt', cards: 'id, due, kind, lessonId, updatedAt', reviews: '++id, cardId, date, updatedAt',
         lessonState: 'lessonId, updatedAt', remoteDays: 'id, date', syncMeta: 'id',
       })
+    this.version(11).stores({ saved: 'wordId, updatedAt' })
   }
 }
 

@@ -658,4 +658,11 @@ fieldset { min-width: 0; }
 @keyframes twinkle { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 1 } 50% { transform: scale(0.6) rotate(25deg); opacity: 0.5 } }
 @keyframes wiggle { 0%, 100% { transform: rotate(0deg) } 25% { transform: rotate(-12deg) } 75% { transform: rotate(12deg) } }
 .flame { transform-origin: 50% 90%; animation: wiggle 2.4s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .flame { animation: none } }
+/* The other two-tone icons (GlyphIcons.tsx) move on the same beat: a book bobs, a book tilts, a clock's hands go round. */
+@keyframes glyph-bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-7%) } }
+@keyframes glyph-spin { to { transform: rotate(360deg) } }
+.glyph-bob { animation: glyph-bob 2.4s ease-in-out infinite; }
+.glyph-tilt { transform-origin: 50% 90%; animation: glyph-tilt 2.4s ease-in-out infinite; }
+@keyframes glyph-tilt { 0%, 100% { transform: rotate(0deg) } 25% { transform: rotate(-8deg) } 75% { transform: rotate(8deg) } }
+.glyph-hands { transform-box: view-box; transform-origin: 12px 12px; animation: glyph-spin 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .flame, .glyph-bob, .glyph-tilt, .glyph-hands { animation: none } }

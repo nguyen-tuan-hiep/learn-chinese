@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { StreakFlame } from '@/components/ui/StreakFlame'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { BookOpenCheck, Languages, Settings as SettingsIcon, Target } from 'lucide-react'
+import { Settings as SettingsIcon } from 'lucide-react'
+import { LessonsIcon, TodayIcon, WordsIcon } from '@/components/ui/GlyphIcons'
 import { ButtonLink } from '@/components/ui/Button'
 import { Glass } from '@/components/ui/Glass'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
@@ -72,10 +73,10 @@ export function StatsPage() {
     </Glass>
 
     <Stagger aria-label="Overview" role="region" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-      <StatTile icon={<BookOpenCheck size={18} />} label="Lessons" value={summary.lessonsDone} total={summary.lessonsTotal} ring={summary.lessonsTotal ? summary.lessonsDone / summary.lessonsTotal : 0} />
-      <StatTile icon={<Target size={18} />} label="Today" value={minutesToday} total={goal} unit="min" ring={goal ? minutesToday / goal : 0} />
-      <StatTile icon={<StreakFlame className="size-5" />} label="Streak" value={streak} unit={streak === 1 ? 'day' : 'days'} caption="A day counts from 1 minute" />
-      <StatTile icon={<Languages size={18} />} label="Words" value={summary.wordsLearned} total={summary.wordsTotal} ring={summary.wordsTotal ? summary.wordsLearned / summary.wordsTotal : 0} />
+      <StatTile icon={<LessonsIcon className="size-7" />} label="Lessons" value={summary.lessonsDone} total={summary.lessonsTotal} ring={summary.lessonsTotal ? summary.lessonsDone / summary.lessonsTotal : 0} />
+      <StatTile icon={<TodayIcon className="size-7" />} label="Today" value={minutesToday} total={goal} unit="min" ring={goal ? minutesToday / goal : 0} />
+      <StatTile icon={<StreakFlame className="size-7" lit={minutesToday > 0} />} label="Streak" value={streak} unit={streak === 1 ? 'day' : 'days'} caption="A day counts from 1 minute" />
+      <StatTile icon={<WordsIcon className="size-7" />} label="Words" value={summary.wordsLearned} total={summary.wordsTotal} ring={summary.wordsTotal ? summary.wordsLearned / summary.wordsTotal : 0} />
     </Stagger>
 
     <LevelProgress levels={levels} />

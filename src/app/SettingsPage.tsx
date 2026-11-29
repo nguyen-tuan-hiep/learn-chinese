@@ -107,7 +107,7 @@ export function SettingsPage() {
 
         <StudyBackup />
 
-        <SettingsSection title="Data" footer="Lesson progress, study time and review history in this browser will be deleted permanently. Sync is turned off; your other devices keep their progress.">
+        <SettingsSection title="Data" footer="Lesson progress, saved words, study time and review history in this browser will be deleted permanently. Sync is turned off; your other devices keep their progress.">
           {confirmReset ? (
             <div role="alertdialog" aria-label="Confirm delete progress" className="min-w-0 px-4 py-3">
               <div className="flex min-h-8 items-center gap-3">
@@ -119,7 +119,7 @@ export function SettingsPage() {
                 <Button
                   variant="danger"
                   onClick={async () => {
-                    await Promise.all([db.cards.clear(), db.reviews.clear(), db.days.clear(), db.lessonState.clear(), db.remoteDays.clear()])
+                    await Promise.all([db.cards.clear(), db.reviews.clear(), db.days.clear(), db.lessonState.clear(), db.remoteDays.clear(), db.saved.clear()])
                     // Clearing writes no records, so sync would leave this browser empty and out of step: turn it off instead.
                     await setSyncKey(null)
                     setConfirmReset(false)

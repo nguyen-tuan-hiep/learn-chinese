@@ -232,7 +232,7 @@ export function Layout() {
       {searchUsed.current && <Suspense fallback={null}><SearchPalette /></Suspense>}
 
       <motion.nav aria-label="Main" style={{ x: shift }} className="fixed inset-x-0 bottom-0 z-20 flex md:hidden justify-center px-4 sm:px-8 pb-[max(1rem,env(safe-area-inset-bottom))] standalone:pb-[max(0.5rem,calc(env(safe-area-inset-bottom)-0.5rem))] pointer-events-none">
-        {/* Phone tab bar: a clear glass pill of plain icon tabs, the open one filled on an oval; Stats and Settings live in the menu. */}
+        {/* Phone tab bar: a clear glass pill of plain icon tabs, the open one filled on an oval; Saved, Stats and Settings live in the menu. */}
         <motion.div initial={false} animate={{ scale: dockCompact ? 0.8 : 1, y: dockCompact ? 8 : 0 }} transition={spring.snappy} style={{ transformOrigin: '50% 100%' }}
           className="pointer-events-auto flex w-full items-end gap-2">
           {/* As wide as the page content (same side padding as <main>), the tabs sharing it evenly. */}
@@ -242,7 +242,7 @@ export function Layout() {
             {bead && <motion.span aria-hidden="true" initial={false} animate={{ x: bead.x, width: bead.width, opacity: bead.on ? 1 : 0 }}
               transition={beadFirst.current ? { duration: 0 } : spring.snappy}
               className="dock-bead pointer-events-none absolute top-1.5 bottom-1.5 left-0 rounded-full" />}
-            {NAV.filter((n) => n.to !== '/stats').map((n) => {
+            {NAV.filter((n) => n.to !== '/stats' && n.to !== '/saved').map((n) => {
               const Icon = LINE_ICONS[n.to]
               return <NavLink key={n.to} to={n.to} end={n.end} aria-label={n.label} title={n.label}
                 className="group relative grid h-12 min-w-0 flex-1 place-items-center rounded-full text-label transition-transform duration-200 active:scale-90">

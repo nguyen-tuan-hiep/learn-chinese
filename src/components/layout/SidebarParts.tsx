@@ -1,6 +1,7 @@
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { RangeBar } from '@/components/ui/RangeBar'
 import { StreakFlame } from '@/components/ui/StreakFlame'
+import { WordsIcon } from '@/components/ui/GlyphIcons'
 
 /** A row on the ink sidebar (desktop) and the phone menu: a light pill when open, a faint wash on hover. */
 export const sideItem = (isActive: boolean, collapsed = false) =>
@@ -13,5 +14,14 @@ export function TodayCard({ streak, minutes, goal, tone = 'ink' }: { streak: num
     <p className="flex items-center gap-1.5 font-display text-callout font-extrabold"><StreakFlame className="size-6" lit={minutes > 0} />{streak}-day streak</p>
     <p className="mt-2 text-title2 tabular-nums leading-none"><AnimatedNumber value={minutes} /><span className={`text-subhead font-semibold ${ink ? 'opacity-60' : 'text-secondary-label'}`}> / {goal} min today</span></p>
     <RangeBar value={minutes / goal} fill="var(--streak-gradient)" className={`mt-3 h-2 ${ink ? 'bg-(--track-on-ink)! shadow-(--track-on-ink-shadow)' : ''}`} />
+  </section>
+}
+
+/** Words learned in the chosen course, out of all its words (the iOS menu's LearnedCard). */
+export function LearnedCard({ learned, total }: { learned: number; total: number }) {
+  return <section aria-label="Words learned" className="glass-card rounded-[1.75rem] p-4 text-label">
+    <p className="flex items-center gap-1.5 font-display text-callout font-extrabold"><WordsIcon />Words learned</p>
+    <p className="mt-2 text-title2 tabular-nums leading-none"><AnimatedNumber value={learned} /><span className="text-subhead font-semibold text-secondary-label"> / {total.toLocaleString('en-US')} words</span></p>
+    <RangeBar value={total ? learned / total : 0} className="mt-3 h-2" />
   </section>
 }

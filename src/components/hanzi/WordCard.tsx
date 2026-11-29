@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion'
-import { Check, PenLine } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { spring } from '@/components/ui/motion'
 import { Pinyin } from './Pinyin'
+import { SaveButton } from './SaveButton'
 import { SpeakButton } from './SpeakButton'
 
 /** The fields the word card needs. */
@@ -11,6 +12,8 @@ export interface RowWord { hanzi: string; pinyin: string; meaning: string; pos?:
 
 interface WordCardProps {
   word: RowWord
+  /** Shows the Save button for this word. */
+  wordId?: string
   /** Pinyin is hidden (but keeps its line) for self-testing. */
   showPinyin?: boolean
   remembered: boolean
@@ -21,14 +24,6 @@ interface WordCardProps {
 
 const SPARK_COLORS = ['var(--pastel-green)', 'var(--pastel-yellow)', 'var(--pastel-pink)', 'var(--pastel-blue)', 'var(--pastel-lilac)']
 const DOUBLE_TAP_MS = 320
-
-/** Pill that opens the stroke-order sheet. */
-function WriteButton({ hanzi, onClick }: { hanzi: string; onClick: () => void }) {
-  return <button type="button" onClick={onClick} aria-label={`How to write ${hanzi}`}
-    className="-ml-3 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3 text-subhead font-semibold text-jade transition-colors hover:bg-tint-soft">
-    <PenLine aria-hidden="true" className="size-4" />Write
-  </button>
-}
 
 /** A ring and a ring of dots bursting from where the card was marked. */
 function Burst({ x, y }: { x: number; y: number }) {
@@ -46,16 +41,18 @@ function Burst({ x, y }: { x: number; y: number }) {
 }
 
 /**
- * One lesson word: word and sound on top, meaning, then stroke order and a small status circle.
- * Double tap anywhere on the card (outside its buttons) to mark it known; the circle does the same with one tap or the keyboard.
+ * One lesson word: word and sound on top, meaning, then Save and a small status circle.
+ * Tap the card (outside its buttons) to see how to write it; double tap marks it known, as does the circle.
  */
-export function WordCard({ word, showPinyin = true, remembered, disabled, onToggle, onWrite }: WordCardProps) {
+export function WordCard({ word, wordId, showPinyin = true, remembered, disabled, onToggle, onWrite }: WordCardProps) {
   const reduce = useReducedMotion()
   const controls = useAnimationControls()
   const [pop, setPop] = useState(false)
   const [burst, setBurst] = useState<{ id: number; x: number; y: number } | null>(null)
   const lastTap = useRef({ time: 0, x: 0, y: 0 })
   const origin = useRef<{ x: number; y: number } | null>(null)
+  const pendingWrite = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(pendingWrite.current), [])
   const first = useRef(true)
 
   useEffect(() => {
@@ -81,15 +78,21 @@ export function WordCard({ word, showPinyin = true, remembered, disabled, onTogg
     const x = event.clientX - box.left, y = event.clientY - box.top
     const prev = lastTap.current
     if (event.timeStamp - prev.time < DOUBLE_TAP_MS && Math.hypot(x - prev.x, y - prev.y) < 24) {
+      clearTimeout(pendingWrite.current)
       lastTap.current = { time: 0, x: 0, y: 0 }
       toggleFrom(x, y)
-    } else lastTap.current = { time: event.timeStamp, x, y }
+    } else {
+      lastTap.current = { time: event.timeStamp, x, y }
+      // A single tap opens the writing sheet once it is clear no second tap is coming.
+      clearTimeout(pendingWrite.current)
+      pendingWrite.current = setTimeout(onWrite, DOUBLE_TAP_MS)
+    }
   }
 
   // The green wash covers the glass border and copies the squircle corner shape, so no white rim shows at the corners;
   // it draws its own green edge so the card keeps an outline.
   return <motion.div animate={controls} onPointerUp={onPointerUp}
-    className={`glass relative flex h-full min-w-0 touch-manipulation select-none flex-col rounded-[2rem]! [corner-shape:round]! px-5 pt-4 pb-2.5 sm:px-6 sm:pt-5 sm:pb-3.5`}>
+    className={`glass relative flex h-full min-w-0 cursor-pointer touch-manipulation select-none flex-col rounded-[2rem]! [corner-shape:round]! px-5 pt-4 pb-2.5 sm:px-6 sm:pt-5 sm:pb-3.5`}>
     <motion.span aria-hidden="true" initial={false} animate={{ opacity: remembered ? 1 : 0 }} transition={{ duration: 0.3 }} className="pointer-events-none absolute -inset-px rounded-[inherit] border-[1.5px] border-success-text/30 bg-[color-mix(in_srgb,var(--color-success-soft)_22%,transparent)] [corner-shape:inherit]" />
     {burst && <Burst key={burst.id} x={burst.x} y={burst.y} />}
     <div className="relative flex items-center gap-3">
@@ -105,8 +108,10 @@ export function WordCard({ word, showPinyin = true, remembered, disabled, onTogg
       {word.meaning}
       {word.pos && <Badge className="ml-2 align-[1px]">{word.pos}</Badge>}
     </p>
-    <div className="relative mt-auto flex items-center justify-between gap-2">
-      <WriteButton hanzi={word.hanzi} onClick={onWrite} />
+    <div className="relative mt-auto flex items-center justify-between gap-2 pt-2">
+      {/* Keyboard and screen-reader way to the writing sheet that a tap on the card opens. */}
+      <button type="button" onClick={onWrite} className="sr-only focus:not-sr-only focus:rounded-full focus:px-3 focus:text-subhead">How to write {word.hanzi}</button>
+      {wordId ? <SaveButton wordId={wordId} hanzi={word.hanzi} /> : <span />}
       <div className="relative">
         {/* "+1" floats up out of the circle and fades, instead of sitting on it as a badge. */}
         <AnimatePresence>

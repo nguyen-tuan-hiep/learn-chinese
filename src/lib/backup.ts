@@ -1,4 +1,4 @@
-import { db, type DayLog, type LessonState, type PlanDay, type PlanWeek, type StoredCard, type StoredReview, type StudyPlan } from './db'
+import { db, type DayLog, type LessonState, type PlanDay, type PlanWeek, type SavedWord, type StoredCard, type StoredReview, type StudyPlan } from './db'
 import { useSettings, type SrsSettings } from '@/store/settings'
 import { checkParameters } from 'ts-fsrs'
 import { createFsrs6Scheduler, FSRS_MODEL_VERSION } from './fsrsScheduler'
@@ -16,16 +16,19 @@ export interface StudyBackup {
   planDays: PlanDay[]
   planWeeks: PlanWeek[]
   srsSettings: SrsSettings
+  /** Saved words (added later in v5; older backups have none). */
+  saved: Required<SavedWord>[]
 }
 
 export async function exportBackup(): Promise<StudyBackup> {
   const { fsrsModel, fsrsWeights, desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes } = useSettings.getState()
   const srsSettings: SrsSettings = { fsrsModel, fsrsWeights: [...fsrsWeights], desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes }
-  return db.transaction('r', [db.cards, db.reviews, db.days, db.lessonState, db.studyPlans, db.planDays, db.planWeeks], async () => ({
+  return db.transaction('r', [db.cards, db.reviews, db.days, db.lessonState, db.studyPlans, db.planDays, db.planWeeks, db.saved], async () => ({
     format: 'learn-chinese' as const, version: 5 as const, exportedAt: new Date().toISOString(),
     cards: await db.cards.toArray(), reviews: await db.reviews.toArray(), days: await db.days.toArray(), lessons: await db.lessonState.toArray(),
     studyPlan: await db.studyPlans.get('main') ?? null, planDays: await db.planDays.toArray(), planWeeks: await db.planWeeks.toArray(),
     srsSettings,
+    saved: (await db.saved.toArray()).filter((w) => w.savedAt).map((w) => ({ wordId: w.wordId, savedAt: w.savedAt! })),
   }))
 }
 
@@ -153,12 +156,13 @@ export function parseBackup(source: string): StudyBackup {
     validated(() => createFsrs6Scheduler({ desiredRetention, maximumInterval, weights: fsrsWeights }))
     return { fsrsModel, fsrsWeights, desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes }
   })()
-  return { format: 'learn-chinese', version: 5, exportedAt: date(data.exportedAt).toISOString(), cards, reviews, days, lessons, studyPlan, planDays, planWeeks, srsSettings }
+  const saved = unique(list(data.saved ?? []).map((value) => { const w = row(value); return { wordId: str(w.wordId), savedAt: num(w.savedAt) } }), (w) => w.wordId)
+  return { format: 'learn-chinese', version: 5, exportedAt: date(data.exportedAt).toISOString(), cards, reviews, days, lessons, studyPlan, planDays, planWeeks, srsSettings, saved }
 }
 
 /** Replace atomically after the user reviews and confirms the backup. */
 export async function restoreBackup(backup: StudyBackup) {
-  await db.transaction('rw', [db.cards, db.reviews, db.days, db.lessonState, db.studyPlans, db.planDays, db.planWeeks, db.restoreJournal], async () => {
+  await db.transaction('rw', [db.cards, db.reviews, db.days, db.lessonState, db.studyPlans, db.planDays, db.planWeeks, db.restoreJournal, db.saved], async () => {
     await db.cards.clear(); await db.reviews.clear(); await db.days.clear(); await db.lessonState.clear()
     await db.studyPlans.clear(); await db.planDays.clear(); await db.planWeeks.clear()
     await db.restoreJournal.clear()
@@ -166,6 +170,7 @@ export async function restoreBackup(backup: StudyBackup) {
     await db.days.bulkAdd(backup.days); await db.lessonState.bulkAdd(backup.lessons)
     if (backup.studyPlan) await db.studyPlans.add(backup.studyPlan)
     await db.planDays.bulkAdd(backup.planDays); await db.planWeeks.bulkAdd(backup.planWeeks)
+    await db.saved.clear(); await db.saved.bulkAdd(backup.saved)
     await db.restoreJournal.put({
       id: 'srs-settings', settings: { ...backup.srsSettings, fsrsWeights: [...backup.srsSettings.fsrsWeights] },
     })

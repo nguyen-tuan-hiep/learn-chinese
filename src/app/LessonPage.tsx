@@ -100,7 +100,7 @@ export function LessonPage() {
           const remembered = !!lessonState.get(word.id)?.done.vocab
           return <Rise key={word.id} role="listitem" className="min-w-0">
             <motion.div custom={i} animate={wave} className="h-full">
-              <WordCard word={word} showPinyin={showPinyin} remembered={remembered} disabled={busy !== null}
+              <WordCard word={word} wordId={word.id} showPinyin={showPinyin} remembered={remembered} disabled={busy !== null}
                 onToggle={() => void save([word.id], !remembered)} onWrite={() => setWriting(word.id)} />
             </motion.div>
           </Rise>

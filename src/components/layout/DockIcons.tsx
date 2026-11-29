@@ -54,6 +54,11 @@ const Pronunciation: DockIcon = ({ active, className }) => <Svg className={class
   <path d="M18.4 6.4a8 8 0 0 1 0 11.2" />
 </Svg>
 
+/** A bookmark ribbon; it fills when open. */
+const Saved: DockIcon = ({ active, className }) => <Svg className={className}>
+  <path d="M6.5 4.5A1.5 1.5 0 0 1 8 3h8a1.5 1.5 0 0 1 1.5 1.5v15.2a.6.6 0 0 1-.95.49L12 17l-4.55 3.19a.6.6 0 0 1-.95-.49z" {...fill(active)} />
+</Svg>
+
 /** A gear; evenodd keeps the hub open when the gear fills. */
 const Settings: DockIcon = ({ active, className }) => <Svg className={className}>
   <path fillRule="evenodd" {...fill(active)} d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />
@@ -65,4 +70,4 @@ export function MenuIcon({ className }: { className?: string }) {
 }
 
 /** By route. */
-export const LINE_ICONS: Record<string, DockIcon> = { '/': Home, '/review': Review, '/lesson': Lessons, '/pronunciation': Pronunciation, '/radicals': Radicals, '/stats': Stats, '/settings': Settings }
+export const LINE_ICONS: Record<string, DockIcon> = { '/': Home, '/review': Review, '/lesson': Lessons, '/pronunciation': Pronunciation, '/radicals': Radicals, '/saved': Saved, '/stats': Stats, '/settings': Settings }
