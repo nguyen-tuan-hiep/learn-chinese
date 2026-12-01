@@ -680,11 +680,13 @@ fieldset { min-width: 0; }
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
   .ws-char { break-inside: avoid; }
-  .ws-heading { margin: 6mm 0 1mm; font: 700 13pt/1.3 Nunito, sans-serif; }
+  .ws-heading { margin: 6mm 0 1mm; font: 700 13pt/1.3 var(--font-sans); }
   .ws-char:first-child > :first-child { margin-top: 0; }
-  .ws-label { margin: 2mm 0 1mm; font: 500 10pt/1.3 Nunito, sans-serif; }
+  .ws-label { margin: 2mm 0 1mm; font: 500 10pt/1.3 var(--font-sans); }
+  .ws-heading span, .ws-label span { font-family: var(--font-han); }
   .ws-row { position: relative; display: flex; height: var(--box); }
-  .ws-row svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } /* edge lines sit on the border; unclipped so the bottom one prints */
+  .ws-cont { margin-top: -0.28mm; } /* the frame line width in worksheet.ts */
+  .ws-row img { position: absolute; inset: 0; width: 100%; height: 100%; }
   .ws-row span { position: relative; display: grid; place-items: center; width: var(--box); font: calc(var(--box) * 0.72) / 1 var(--font-han); }
   .ws-row .ws-faint { color: rgb(29 27 24 / 0.16); }
 }
