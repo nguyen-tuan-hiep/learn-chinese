@@ -1,7 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Printer } from 'lucide-react'
+import { printWorksheet } from '@/lib/worksheet'
 import type { CourseLesson } from '@/data/types'
 import { Pinyin } from '@/components/hanzi/Pinyin'
 import { spring } from '@/components/ui/motion'
@@ -16,10 +17,16 @@ import { levelColor } from '@/lib/palette'
 export function LessonHeader({ lesson, aside }: { lesson: CourseLesson; aside?: ReactNode }) {
   const { id, level, number, title } = lesson
   return <header className="flex flex-col items-start gap-3">
+    <div className="flex w-full items-center justify-between">
     <Link to={`/lesson?level=${level}`} aria-label={`Back to HSK ${level} lessons`}
       className="glass grid size-11 shrink-0 place-items-center rounded-full! text-label transition-transform duration-200 active:scale-[0.92]">
       <ChevronLeft aria-hidden="true" className="size-6" />
     </Link>
+    <button type="button" onClick={() => printWorksheet([lesson])} aria-label="Print writing practice sheet" title="Print writing practice sheet"
+      className="glass grid size-11 shrink-0 place-items-center rounded-full! text-label transition-transform duration-200 active:scale-[0.92]">
+      <Printer aria-hidden="true" className="size-5" />
+    </button>
+    </div>
     <div style={{ '--tint': levelColor(level) } as CSSProperties} className="flex w-full flex-col gap-4 lg:flex-row lg:items-stretch">
     <div style={{ '--sun': '80% 160% at 100% 125%' } as CSSProperties} className="on-light glass-card glow-tiles relative w-full min-w-0 overflow-hidden rounded-[2rem] p-5 pr-28 sm:rounded-[2.5rem] sm:p-8 sm:pr-52 lg:flex-1">
       {/* The same glow and bánh bao as the home page's lesson card. */}

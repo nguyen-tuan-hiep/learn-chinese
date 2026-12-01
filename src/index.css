@@ -666,3 +666,25 @@ fieldset { min-width: 0; }
 @keyframes glyph-tilt { 0%, 100% { transform: rotate(0deg) } 25% { transform: rotate(-8deg) } 75% { transform: rotate(8deg) } }
 .glyph-hands { transform-box: view-box; transform-origin: 12px 12px; animation: glyph-spin 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .flame, .glyph-bob, .glyph-tilt, .glyph-hands { animation: none } }
+
+/* Writing-practice sheet (src/lib/worksheet.ts): only exists while printing, and hides the app meanwhile. */
+.print-sheet { display: none; }
+@media print {
+  /* shortcut: page setup is global, fine while the worksheet is the app's only printout. */
+  @page { size: A4; margin: 12.7mm; @bottom-center { content: counter(page); font: 9pt Nunito, sans-serif; color: #888; } }
+  :root:has(.print-sheet), body:has(> .print-sheet) { background: #fff !important; }
+  body:has(> .print-sheet) > :not(.print-sheet) { display: none !important; }
+  .print-sheet {
+    --box: 10mm; /* 18 per row fills the A4 width between the margins */
+    display: block; width: calc(var(--box) * 18); color: #1d1b18;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .ws-char { break-inside: avoid; }
+  .ws-heading { margin: 6mm 0 1mm; font: 700 13pt/1.3 Nunito, sans-serif; }
+  .ws-char:first-child > :first-child { margin-top: 0; }
+  .ws-label { margin: 2mm 0 1mm; font: 500 10pt/1.3 Nunito, sans-serif; }
+  .ws-row { position: relative; display: flex; height: var(--box); }
+  .ws-row svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } /* edge lines sit on the border; unclipped so the bottom one prints */
+  .ws-row span { position: relative; display: grid; place-items: center; width: var(--box); font: calc(var(--box) * 0.72) / 1 var(--font-han); }
+  .ws-row .ws-faint { color: rgb(29 27 24 / 0.16); }
+}
