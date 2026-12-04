@@ -4,13 +4,15 @@ import type { Transaction } from 'dexie'
 import { db, type DayLog, type LessonState, type SavedWord, type StoredCard, type StoredReview } from './db'
 import { useSettings } from '@/store/settings'
 import { base32, deriveKeys, hideId, open, seal, type SyncKeys } from './syncCrypto'
+import { replayCard } from './fsrsScheduler'
+import { getScheduler, State } from './srs'
 
 /**
  * Local-first sync with the Worker in /worker. Every device keeps its own data and pushes the records it changed;
  * a Sync Key (no account) names the shared space. Records are end-to-end encrypted (see syncCrypto). Records use the backup v5 row shapes, so iOS reads them as-is.
  *   card    `flash:<ref>`         newer `updatedAt` wins
  *   lesson  lessonId / word id    newer wins (a word is learned when `done.vocab` is set)
- *   review  `<cardId>@<reviewISO>` append-only
+ *   review  `<cardId>@<reviewISO>` append-only; `{cardId, review, undone: true}` takes one back (iOS undo)
  *   day     `<date>@<device>`     each device writes its own; screens add them up
  *   setting `desiredRetention`, … `{value}`; newer wins
  *   saved   word id               `{wordId, savedAt|null}`; newer wins
@@ -173,14 +175,24 @@ function revive(c: Change): any {
 async function apply(changes: Change[], device: string) {
   await db.transaction('rw', [db.cards, db.reviews, db.lessonState, db.remoteDays, db.saved], async (tx) => {
     (tx as any).__remote = true
+    // Cards whose card row or reviews changed here: rebuilt from the merged review log at the end.
+    const touched = new Set<string>()
     for (const c of changes) {
+      // An answer taken back on the device that gave it. No rating, so revive would skip it.
+      if (c.kind === 'review' && !c.deleted && c.data?.undone === true) {
+        const at = new Date(c.data.review).getTime()
+        if (typeof c.data.cardId !== 'string' || !Number.isFinite(at)) continue
+        const gone = await db.reviews.where('cardId').equals(c.data.cardId).filter((r) => new Date(r.review).getTime() === at).primaryKeys()
+        if (gone.length) { await db.reviews.bulkDelete(gone); touched.add(c.data.cardId) }
+        continue
+      }
       let row: any
       try { row = c.deleted ? null : revive(c) } catch { continue }
       const stamp = { updatedAt: c.updatedAt, remote: 1 }
       if (c.kind === 'card') {
         const local = await db.cards.get(c.id)
         if (local && cardStamp(local) >= c.updatedAt) continue
-        if (row) await db.cards.put({ ...row, ...stamp }); else if (local) await db.cards.delete(c.id)
+        if (row) { await db.cards.put({ ...row, ...stamp }); touched.add(c.id) } else if (local) await db.cards.delete(c.id)
       } else if (c.kind === 'lesson') {
         const local = await db.lessonState.get(c.id)
         if (local && lessonStamp(local) >= c.updatedAt) continue
@@ -191,11 +203,24 @@ async function apply(changes: Change[], device: string) {
       } else if (c.kind === 'review' && row) {
         const at = row.review.getTime()
         const dup = await db.reviews.where('cardId').equals(row.cardId).filter((r) => new Date(r.review).getTime() === at).count()
-        if (!dup) await db.reviews.add({ ...row, ...stamp })
+        if (!dup) { await db.reviews.add({ ...row, ...stamp }); touched.add(row.cardId) }
       } else if (c.kind === 'day' && row && !c.id.endsWith(`@${device}`)) {
         const local = await db.remoteDays.get(c.id)
         if (!local || local.updatedAt < c.updatedAt) await db.remoteDays.put({ id: c.id, ...row, updatedAt: c.updatedAt })
       }
+    }
+    // The review log holds every answer from every device, so each touched card is replayed from it. Its stamps are
+    // kept: every device merges the same log itself, so there is nothing new to push.
+    // shortcut: replays with today's retention, so a card whose history spans a retention change gets today's schedule.
+    const scheduler = getScheduler()
+    for (const id of touched) {
+      const local = await db.cards.get(id)
+      const reviews = await db.reviews.where('cardId').equals(id).toArray()
+      if (!local || !reviews.length) continue
+      // Only a complete log can be replayed: its oldest review must be the card's first answer (state New).
+      const first = reviews.reduce((a, r) => (new Date(r.review) < new Date(a.review) ? r : a))
+      if (first.state !== State.New) continue
+      await db.cards.put({ ...replayCard(scheduler, local, reviews), updatedAt: local.updatedAt, remote: local.remote })
     }
   })
 }
