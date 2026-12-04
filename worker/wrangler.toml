@@ -6,3 +6,7 @@ compatibility_date = "2025-11-01"
 binding = "DB"
 database_name = "hanyu-sync"
 database_id = "b35fbaba-2fc0-40ef-9a83-57c2703bf13e"
+
+# Drops spaces idle for 15 days (see `scheduled` in src/index.ts).
+[triggers]
+crons = ["0 20 * * *"]

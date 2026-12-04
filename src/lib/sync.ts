@@ -5,7 +5,7 @@ import { db, type DayLog, type LessonState, type SavedWord, type StoredCard, typ
 import { useSettings } from '@/store/settings'
 import { base32, deriveKeys, hideId, open, seal, type SyncKeys } from './syncCrypto'
 import { replayCard } from './fsrsScheduler'
-import { getScheduler, State } from './srs'
+import { getScheduler } from './srs'
 
 /**
  * Local-first sync with the Worker in /worker. Every device keeps its own data and pushes the records it changed;
@@ -26,6 +26,8 @@ interface Change { kind: 'card' | 'lesson' | 'review' | 'day' | 'setting' | 'sav
 
 interface SyncState {
   key: string | null
+  /** The key last turned off here, offered back so turning sync on again doesn't make a new space. */
+  previous: string | null
   device: string
   lastSync: number | null
   status: 'idle' | 'syncing' | 'error'
@@ -44,14 +46,15 @@ export function normalizeKey(input: string): string | null {
 }
 
 export const useSync = create<SyncState>()(persist(
-  (): SyncState => ({ key: null, device: base32(crypto.getRandomValues(new Uint8Array(5))), lastSync: null, status: 'idle', error: null }),
-  { name: 'hanyu-sync', partialize: ({ key, device, lastSync }) => ({ key, device, lastSync }) },
+  (): SyncState => ({ key: null, previous: null, device: base32(crypto.getRandomValues(new Uint8Array(5))), lastSync: null, status: 'idle', error: null }),
+  { name: 'hanyu-sync', partialize: ({ key, previous, device, lastSync }) => ({ key, previous, device, lastSync }) },
 ))
 
 /** Turns sync on with this key (new or pasted) and starts over: push everything, pull everything. */
 export async function setSyncKey(key: string | null) {
   await db.syncMeta.put({ id: 'main', cursor: 0, lastPushAt: 0 })
-  useSync.setState({ key, lastSync: null, status: 'idle', error: null })
+  const old = useSync.getState().key
+  useSync.setState({ key, lastSync: null, status: 'idle', error: null, ...(key ? {} : { previous: old }) })
   if (key) void sync()
 }
 
@@ -217,9 +220,6 @@ async function apply(changes: Change[], device: string) {
       const local = await db.cards.get(id)
       const reviews = await db.reviews.where('cardId').equals(id).toArray()
       if (!local || !reviews.length) continue
-      // Only a complete log can be replayed: its oldest review must be the card's first answer (state New).
-      const first = reviews.reduce((a, r) => (new Date(r.review) < new Date(a.review) ? r : a))
-      if (first.state !== State.New) continue
       await db.cards.put({ ...replayCard(scheduler, local, reviews), updatedAt: local.updatedAt, remote: local.remote })
     }
   })
@@ -273,7 +273,14 @@ async function run() {
       })
       if (res.status === 401) throw new Error('This Sync Key is not valid.')
       if (!res.ok) throw new Error(`Sync failed (${res.status}).`)
-      const body: { changes: Change[]; cursor: number; more: boolean } = await res.json()
+      const body: { changes: Change[]; cursor: number; more: boolean; empty?: boolean } = await res.json()
+      // The server holds nothing for this key (dropped after 15 idle days): start over, sending everything this device has.
+      if (body.empty && meta.lastPushAt > 0) {
+        await db.syncMeta.put({ id: 'main', cursor: 0, lastPushAt: 0 })
+        again = true
+        useSync.setState({ status: 'idle' })
+        return
+      }
       const pulled = (await Promise.all(body.changes.map((c) => unlock(keys, c)))).filter((c): c is Change => c !== null)
       applySettings(pulled)
       await apply(pulled, device)

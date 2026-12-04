@@ -3,6 +3,7 @@
  * the client pushes its changed records and pulls everything newer than its cursor.
  * Authorization is a token derived from the Sync Key (Bearer); only its SHA-256 is stored.
  * Records arrive end-to-end encrypted: ids are HMACs and `data` is ciphertext, so the server never reads progress.
+ * A space no device has synced for IDLE_DAYS is dropped daily; the next device to sync is told (`empty`) and pushes all it has.
  */
 
 interface Env { DB: D1Database }
@@ -14,6 +15,9 @@ const MAX_BODY = 1_000_000
 const MAX_PUSH = 500
 const MAX_DATA = 8_000 // sealed records: base64 of the JSON plus nonce and tag
 const PAGE = 1000
+const IDLE_DAYS = 15
+/** The next seq: past every seq ever handed out, dropped spaces' included. */
+const NEXT_SEQ = `(SELECT max(coalesce((SELECT max(seq) FROM records), 0), coalesce((SELECT v FROM meta WHERE k = 'seq'), 0)) + 1)`
 
 const cors = {
   // Bearer auth, no cookies: any origin may call, the key is what matters.
@@ -72,13 +76,20 @@ export default {
     }
 
     const space = await sha256(key)
+    const now = Date.now()
+    // Nothing stored yet: a new key, or one dropped for being idle. A device that pushed before then sends everything again.
+    const [seen] = await env.DB.batch([
+      env.DB.prepare('SELECT EXISTS(SELECT 1 FROM records WHERE space = ?1) AS has').bind(space),
+      env.DB.prepare('INSERT INTO spaces (space, seen_at) VALUES (?1, ?2) ON CONFLICT (space) DO UPDATE SET seen_at = excluded.seen_at').bind(space, now),
+    ])
+    const empty = (seen.results[0] as any)?.has === 0
 
     if (rows.length) {
       // Newer write wins (LWW); a winning write takes a fresh seq so other devices pull it.
       // D1 runs a batch as one transaction, so the seqs it hands out never collide.
       const upsert = env.DB.prepare(
         `INSERT INTO records (space, kind, id, data, updated_at, deleted, device, seq)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, (SELECT coalesce(max(seq), 0) + 1 FROM records))
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ${NEXT_SEQ})
          ON CONFLICT (space, kind, id) DO UPDATE SET
            data = excluded.data, updated_at = excluded.updated_at, deleted = excluded.deleted,
            device = excluded.device, seq = excluded.seq
@@ -102,6 +113,17 @@ export default {
       })),
       cursor: page.length ? page[page.length - 1].seq : since,
       more,
+      empty,
     })
+  },
+
+  /** Daily (wrangler.toml cron): drops every space no device has synced for IDLE_DAYS. */
+  async scheduled(_: ScheduledController, env: Env): Promise<void> {
+    const cutoff = Date.now() - IDLE_DAYS * 86_400_000
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO meta (k, v) VALUES ('seq', ${NEXT_SEQ} - 1) ON CONFLICT (k) DO UPDATE SET v = excluded.v`),
+      env.DB.prepare('DELETE FROM records WHERE space IN (SELECT space FROM spaces WHERE seen_at < ?1)').bind(cutoff),
+      env.DB.prepare('DELETE FROM spaces WHERE seen_at < ?1').bind(cutoff),
+    ])
   },
 }
