@@ -2,10 +2,11 @@ import { create } from 'zustand'
 
 /**
  * The bánh bao mascot's mood, shared by every "live" mascot on screen (top bar, sidebar, tips).
- * Learning events call `cheer`: a right answer makes it happy, a wrong one sad, milestones surprised.
+ * Learning events call `cheer`: a right answer makes it happy, a wrong one sad, milestones starry-eyed.
  * The mood falls back to `idle` after a moment. `beat` changes on every call so the same mood twice still replays.
  */
-export type Mood = 'idle' | 'happy' | 'sad' | 'wow'
+export type { Mood } from '@/components/mascot/Baobao'
+import type { Mood } from '@/components/mascot/Baobao'
 
 interface MascotState { mood: Mood; beat: number }
 

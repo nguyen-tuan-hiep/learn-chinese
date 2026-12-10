@@ -38,7 +38,7 @@ export const PinyinInput = forwardRef<
     if (verdict || (!skip && !value.trim())) return
     const v = skip ? 'wrong' : checkPinyin(value, expected)
     setVerdict(v)
-    cheer(v === 'correct' ? 'happy' : v === 'tone' ? 'wow' : 'sad')
+    cheer(v === 'correct' ? 'happy' : v === 'tone' ? 'starry' : 'sad')
     // Hand the keyboard back to the page so 1–4 / Enter reach the rating buttons.
     input.current?.blur()
     onResult(v, value)

@@ -3,7 +3,6 @@ import { persist } from 'zustand/middleware'
 import { FSRS_MODEL_VERSION, FSRS_WEIGHTS } from '@/lib/fsrsScheduler'
 
 export type Theme = 'system' | 'light' | 'dark'
-export type HskVersion = '2.0' | '3.0'
 
 /** Anki-like FSRS defaults. Existing due dates are not rewritten when these change. */
 export interface SrsSettings {
@@ -29,7 +28,6 @@ interface Settings {
   dailyMinutes: number
   speechRate: number
   theme: Theme
-  hskVersion: HskVersion
   /** Preferred zh-CN voice name; null = automatic. */
   voice: string | null
   /** Sidebar shows icons only (tablet and desktop). */
@@ -55,7 +53,6 @@ export const useSettings = create<Settings>()(
       dailyMinutes: 15,
       speechRate: 0.8,
       theme: 'system',
-      hskVersion: '2.0',
       voice: null,
       sidebarCollapsed: false,
       ...DEFAULT_SRS_SETTINGS,
@@ -63,9 +60,11 @@ export const useSettings = create<Settings>()(
     }),
     {
       name: 'hanyu-settings',
-      version: 7,
-      partialize: ({ dailyMinutes, speechRate, theme, hskVersion, voice, sidebarCollapsed, fsrsModel, fsrsWeights, desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes }) => ({
-        dailyMinutes, speechRate, theme, hskVersion, voice, sidebarCollapsed,
+      // Numbering started over; settings saved under an older number are kept as they are.
+      version: 0,
+      migrate: (state) => state as Settings,
+      partialize: ({ dailyMinutes, speechRate, theme, voice, sidebarCollapsed, fsrsModel, fsrsWeights, desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes }) => ({
+        dailyMinutes, speechRate, theme, voice, sidebarCollapsed,
         fsrsModel, fsrsWeights, desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes,
       }),
     },

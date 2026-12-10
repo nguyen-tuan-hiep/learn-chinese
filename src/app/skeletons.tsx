@@ -5,7 +5,6 @@ import { buildCourse } from '@/lib/courseModel'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { ProgressRing } from '@/components/ui/Progress'
 import { Block, Line, SkeletonPage, Text } from '@/components/ui/Skeleton'
-import { useSettings } from '@/store/settings'
 import { CourseSkeleton } from '@/components/course/CourseSkeleton'
 import { LessonSkeleton } from '@/components/lesson/LessonSkeleton'
 import { ReviewSkeleton } from '@/components/review/ReviewSkeleton'
@@ -30,8 +29,7 @@ const BLANK_STATE = new Map()
 export function HomeSkeleton() {
   const now = new Date()
   const date = now.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })
-  const version = useSettings((s) => s.hskVersion)
-  const levels = buildCourse(version, BLANK_STATE).levels
+  const levels = buildCourse(BLANK_STATE).levels
   return <SkeletonPage label="Loading home" className="w-full min-w-0 space-y-6 pt-8 pb-6 sm:space-y-8 sm:pt-10">
     <header>
       <p className="text-subhead font-medium capitalize">{date}</p>

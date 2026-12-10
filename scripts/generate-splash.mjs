@@ -5,7 +5,7 @@
  *
  * The background is the plain paper colour of the site (light) or its dark ink, so the hand-off to the app is seamless.
  *
- * Run it again after changing public/app-icon.svg :  node scripts/generate-splash.mjs
+ * Run it again after changing scripts/app-icon.png :  node scripts/generate-splash.mjs
  * Needs rsvg-convert and ImageMagick 7 (macOS: brew install librsvg imagemagick).
  * The Be Vietnam Pro font, used by the site, is downloaded from github.com/google/fonts, and the text is
  * turned into shapes with opentype.js.
@@ -86,7 +86,7 @@ for (const s of screens) {
   // Same size on every screen, in points: a 112pt icon, the name at 26pt and a 15pt line under it.
   const icon = pt(112)
   const iconFile = join(work, `icon-${icon}.png`)
-  execFileSync('rsvg-convert', ['-w', String(icon), '-h', String(icon), join(root, 'public/app-icon.svg'), '-o', iconFile])
+  execFileSync('magick', [join(root, 'scripts/app-icon.png'), '-resize', `${icon}x${icon}`, iconFile])
   const radius = Math.round(icon * 0.2237)
   const top = Math.round(H * 0.42 - icon / 2)
   for (const [theme, c] of Object.entries(THEMES)) {

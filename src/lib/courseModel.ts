@@ -1,27 +1,24 @@
 /**
- * Course model shared by HSK 2.0 (HSK Standard Course 1–6) and HSK 3.0 (New HSK Course 1–4).
- * Both are lists of word lessons, so one builder serves both. Pure builders plus one hook; no React components.
+ * Course model of the New HSK (HSK 3.0) textbooks: lists of word lessons. Pure builders plus one hook; no React components.
  */
 import { useMemo } from 'react'
-import { useSettings } from '@/store/settings'
 import { useStudyData } from './useStudyData'
 import type { LessonState } from './db'
-import { booksFor, lessonName, type HskVersion } from '@/data/course'
+import { BOOKS, lessonName } from '@/data/course'
 import { homeAction } from './home'
 
-export type { HskVersion }
-
-/** One lesson row/card, identical for both curricula. */
+/** One lesson row/card. */
 export interface CourseLessonItem {
   id: string
-  version: HskVersion
+  /** "HSK 4A". */
+  book: string
   /** HSK level / band. */
   level: number
   /** Lesson number within the level. */
   number: number
   /** Chinese title. */
   title: string
-  /** English title when available. */
+  /** Vietnamese title when available. */
   subtitle?: string
   /** Route that opens the lesson. */
   to: string
@@ -37,7 +34,7 @@ export interface CourseLessonItem {
 export interface CourseLevel {
   id: string
   level: number
-  /** Full title with the course, e.g. "HSK 1 · 2.0", "HSK 1 · 3.0". */
+  /** The book, e.g. "HSK 1", "HSK 4A". */
   title: string
   /** Short title, e.g. "HSK 1". */
   shortTitle: string
@@ -53,7 +50,7 @@ export interface CourseLevel {
 
 /** A flashcard-ready word in the review deck. */
 export interface ReviewWord {
-  /** Word id, e.g. `hsk2-1-03-0`; also the flashcard ref. */
+  /** Word id, e.g. `hsk3-1-03-0`; also the flashcard ref. */
   id: string
   /** Lesson the word was learned in. */
   lessonId: string
@@ -68,7 +65,6 @@ export interface ReviewWord {
 }
 
 export interface CourseModel {
-  version: HskVersion
   /** False until the study database has loaded; data is empty-progress before that. */
   loaded: boolean
   levels: CourseLevel[]
@@ -85,13 +81,13 @@ export interface CourseModel {
 
 export type CourseBuild = Omit<CourseModel, 'loaded' | 'minutesToday' | 'streak'>
 
-function build(version: HskVersion, state: Map<string, LessonState>): CourseBuild {
+function build(state: Map<string, LessonState>): CourseBuild {
   const remembered = (id: string) => !!state.get(id)?.done.vocab
   let currentFound = false
   let started = false
   const reviewDeck: ReviewWord[] = []
   let wordsTotal = 0
-  const levels: CourseLevel[] = booksFor(version).map((book) => {
+  const levels: CourseLevel[] = BOOKS.map((book) => {
     const lessons: CourseLessonItem[] = book.lessons.map((lesson) => {
       const progress = state.get(lesson.id)
       const known = lesson.words.filter((w) => remembered(w.id))
@@ -105,14 +101,14 @@ function build(version: HskVersion, state: Map<string, LessonState>): CourseBuil
       const status: CourseLessonItem['status'] = done ? 'done' : progress?.skipped ? 'skipped' : !currentFound ? 'current' : 'todo'
       if (status === 'current') currentFound = true
       return {
-        id: lesson.id, version, level: book.level, number: lesson.number, title: lesson.title, subtitle: lesson.titleEn,
+        id: lesson.id, book: book.name, level: book.level, number: lesson.number, title: lesson.title, subtitle: lesson.translation,
         to: `/lesson/${lesson.id}`, wordCount: lesson.words.length, wordIds: lesson.words.map((w) => w.id),
         progress: done ? 1 : lesson.words.length ? known.length / lesson.words.length : 0, status,
       }
     })
     return {
-      id: `${version === '3.0' ? 'hsk3' : 'hsk2'}-${book.level}`, level: book.level,
-      title: `HSK ${book.level} · ${version}`, shortTitle: `HSK ${book.level}`,
+      id: book.id, level: book.level,
+      title: book.name, shortTitle: book.name,
       lessons, done: lessons.filter((l) => l.status === 'done').length, total: lessons.length,
       words: book.lessons.reduce((n, l) => n + l.words.length, 0),
       wordsLearned: book.lessons.reduce((n, l) => n + l.words.filter((w) => remembered(w.id)).length, 0),
@@ -120,9 +116,9 @@ function build(version: HskVersion, state: Map<string, LessonState>): CourseBuil
   })
   const all = levels.flatMap((l) => l.lessons)
   const current = all.find((l) => l.status === 'current') ?? null
-  const action = current && homeAction(state, { to: current.to, detail: `HSK ${current.level} · Lesson ${current.number} · ${current.title}` }, started)
+  const action = current && homeAction(state, { to: current.to, detail: `${current.book} · Lesson ${current.number} · ${current.title}` }, started)
   return {
-    version, levels, current, next: action,
+    levels, current, next: action,
     summary: {
       lessonsDone: all.filter((l) => l.status === 'done').length, lessonsTotal: all.length, wordsLearned: reviewDeck.length, wordsTotal,
     },
@@ -130,15 +126,14 @@ function build(version: HskVersion, state: Map<string, LessonState>): CourseBuil
   }
 }
 
-/** Pure builder: course model for a version from persisted lesson state. */
-export function buildCourse(version: HskVersion, lessonState: Map<string, LessonState>): CourseBuild {
-  return build(version, lessonState)
+/** Pure builder: the course model from persisted lesson state. */
+export function buildCourse(lessonState: Map<string, LessonState>): CourseBuild {
+  return build(lessonState)
 }
 
-/** Course model for the HSK version chosen in settings; memoized on (version, lessonState). */
+/** The course model; memoized on lessonState. */
 export function useCourse(): CourseModel {
-  const version = useSettings((s) => s.hskVersion)
   const { loaded, lessonState, minutesToday, streak } = useStudyData()
-  const built = useMemo(() => buildCourse(version, lessonState), [version, lessonState])
+  const built = useMemo(() => buildCourse(lessonState), [lessonState])
   return { ...built, loaded, minutesToday, streak }
 }

@@ -7,7 +7,6 @@ import { SaveButton } from '@/components/hanzi/SaveButton'
 import { SpeakButton } from '@/components/hanzi/SpeakButton'
 import { lessonName, WORDS } from '@/data/course'
 import { useSavedWords } from '@/lib/saved'
-import { useSettings } from '@/store/settings'
 import { Sheet } from '@/components/ui/Sheet'
 import { StrokeOrderGuide } from '@/components/hanzi/StrokeOrder'
 import type { Word } from '@/data/types'
@@ -15,10 +14,9 @@ import type { Word } from '@/data/types'
 /** Words the learner saved from a lesson or review, newest first. */
 export function SavedPage() {
   const saved = useSavedWords()
-  const version = useSettings((s) => s.hskVersion)
   const [open, setOpen] = useState<Word | null>(null)
-  // Only the course in use (HSK 2.0 or 3.0); words from a course the app no longer has are left out.
-  const words = (saved ?? []).flatMap((s) => WORDS.get(s.wordId) ?? []).filter((w) => w.lesson.version === version)
+  // Words the course no longer has are left out.
+  const words = (saved ?? []).flatMap((s) => WORDS.get(s.wordId) ?? [])
 
   return <div className="mx-auto w-full max-w-3xl min-w-0 space-y-6 pt-6 pb-10 sm:pt-8">
     <LargeTitle eyebrow={saved ? `${words.length} ${words.length === 1 ? 'word' : 'words'}` : undefined} title="Saved" />

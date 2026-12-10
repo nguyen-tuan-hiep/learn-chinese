@@ -9,7 +9,7 @@ import { levelInk, tintBar } from '@/lib/palette'
 import { ProgressBar } from '@/components/ui/Progress'
 
 const plainTitle = (vi: string) => vi.replace(/ · \d+ new words?$/, '')
-const label = (lesson: CourseLessonItem) => `HSK ${lesson.level} · Lesson ${lesson.number}`
+const label = (lesson: CourseLessonItem) => `${lesson.book} · Lesson ${lesson.number}`
 
 const item = 'relative z-10 flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-2xl px-3 text-left text-subhead hover:bg-fill'
 

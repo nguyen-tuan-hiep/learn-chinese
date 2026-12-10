@@ -3,10 +3,10 @@
  * Usage: node scripts/build-radicals.mjs path/to/makemeahanzi/dictionary.txt
  *   dictionary.txt: https://github.com/skishore/makemeahanzi (LGPL-3.0, see src/data/LICENSES.md)
  * Output: src/data/radicalChars.json
- *   { radical: [[char, pinyin, meaning, otherPart], ...] } in course order (HSK 2.0 then 3.0).
+ *   { radical: [[char, pinyin, meaning, otherPart], ...] } in course order.
  *   otherPart is the component beside the radical when the character is radical + one part, else "".
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const dictPath = process.argv[2]
@@ -24,11 +24,11 @@ const isHan = (c) => c >= '一' && c <= '鿿'
 // A one-character word's own course meaning beats the dictionary's.
 const wordMeaning = new Map()
 const order = []
-for (const file of ['hsk2Vocabulary.json', 'hsk3Vocabulary.json']) {
-  const book = JSON.parse(readFileSync(resolve(root, 'src/data', file), 'utf8'))
-  for (const words of Object.values(book)) {
-    for (const [hanzi, pinyin, , english] of words) {
-      if (hanzi.length === 1 && !wordMeaning.has(hanzi)) wordMeaning.set(hanzi, [pinyin, english])
+for (const file of readdirSync(resolve(root, 'src/data/books')).filter((f) => /^hsk\d+[a-z]?\.json$/.test(f)).sort()) {
+  const book = JSON.parse(readFileSync(resolve(root, 'src/data/books', file), 'utf8'))
+  for (const { words } of book.lessons) {
+    for (const { hanzi, pinyin, meaning } of words) {
+      if (hanzi.length === 1 && !wordMeaning.has(hanzi)) wordMeaning.set(hanzi, [pinyin, meaning])
       for (const c of hanzi) if (isHan(c) && !order.includes(c)) order.push(c)
     }
   }

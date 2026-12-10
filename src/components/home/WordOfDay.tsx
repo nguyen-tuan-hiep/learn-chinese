@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { PenLine, Volume2 } from 'lucide-react'
-import { HSK3_LESSONS, HSK2_LESSONS } from '@/data/course'
+import { LESSONS } from '@/data/course'
 import type { Word } from '@/data/types'
 import type { CourseLessonItem } from '@/lib/courseModel'
 import { dateKey } from '@/lib/progress'
@@ -9,6 +9,7 @@ import { Pinyin } from '@/components/hanzi/Pinyin'
 import { speak } from '@/lib/speech'
 import { useSettings } from '@/store/settings'
 import { spring } from '@/components/ui/motion'
+import { art } from '@/lib/art'
 import { StrokeOrderGuide } from '@/components/hanzi/StrokeOrder'
 import { Sheet } from '@/components/ui/Sheet'
 
@@ -29,21 +30,21 @@ function hash(text: string) {
  * Phones (`compact`): a small labelled card beside the greeting, filling the space next to it: the chosen word with its
  * pinyin, meaning and memory emoji (tap it to see how to write it) over the day's three characters, the chosen one inked.
  */
-export function WordOfDay({ current, version, day, compact = false, className = '' }: { current: CourseLessonItem | null; version: '2.0' | '3.0'; day: Date; compact?: boolean; className?: string }) {
+export function WordOfDay({ current, day, compact = false, className = '' }: { current: CourseLessonItem | null; day: Date; compact?: boolean; className?: string }) {
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
   const [order, setOrder] = useState([0, 1, 2]) // order[0] is the chosen word
   const rate = useSettings((st) => st.speechRate)
   const today = dateKey(day)
   const words = useMemo(() => {
-    const lessons = version === '3.0' ? HSK3_LESSONS : HSK2_LESSONS
+    const lessons = LESSONS
     const upTo = current ? lessons.findIndex((l) => l.id === current.id) : lessons.length - 1
     const seen = lessons.slice(0, Math.max(0, upTo) + 1).flatMap((l) => l.words)
     const singles = seen.filter((w) => HAN.test(w.hanzi))
     const pool = [...new Map((singles.length >= 3 ? singles : seen).map((w) => [w.hanzi, w])).values()]
-    // A stable daily shuffle: order the pool by a hash of (day, version, word) and take the first three.
-    return pool.map((w) => ({ w, k: hash(`${today}|${version}|${w.hanzi}`) })).sort((x, y) => x.k - y.k).slice(0, 3).map(({ w }) => w as Word)
-  }, [current, version, today])
+    // A stable daily shuffle: order the pool by a hash of (day, word) and take the first three.
+    return pool.map((w) => ({ w, k: hash(`${today}|3.0|${w.hanzi}`) })).sort((x, y) => x.k - y.k).slice(0, 3).map(({ w }) => w as Word)
+  }, [current, today])
   if (!words.length) return null
   const front = order.find((i) => i < words.length) ?? 0
   const word = words[front]
@@ -97,7 +98,8 @@ export function WordOfDay({ current, version, day, compact = false, className = 
     </div>
     <div className="flex items-end justify-between gap-4">
       <AnimatePresence mode="popLayout" initial={false}>
-        <motion.div key={word.hanzi} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={spring.snappy} className="min-w-0">
+        <img key="baobao" src={art('baobao-books')} alt="" className="-mb-3 -ml-1.5 w-20 shrink-0" />
+        <motion.div key={word.hanzi} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={spring.snappy} className="min-w-0 flex-1">
           <p className="flex items-end gap-3">
             <span lang="zh-CN" className="font-han text-[2rem] leading-none">{word.hanzi}</span>
             <Pinyin text={word.pinyin} className="pb-1 text-title3 font-semibold" />

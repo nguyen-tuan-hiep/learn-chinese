@@ -18,6 +18,7 @@ import { notify } from '@/store/notch'
 import { cheer } from '@/store/mascot'
 import { StrokeOrderGuide } from '@/components/hanzi/StrokeOrder'
 import { LessonHeader } from '@/components/lesson/LessonHeader'
+import { LessonCelebration } from '@/components/mascot/LessonCelebration'
 import { LessonFinishBar } from '@/components/lesson/LessonFinishBar'
 import { LessonSkeleton } from '@/components/lesson/LessonSkeleton'
 import { findCourseLesson, followingLesson } from '@/data/course'
@@ -33,13 +34,15 @@ function HidePinyinSwitch({ on, onChange }: { on: boolean; onChange: (on: boolea
   </button>
 }
 
-/** A textbook lesson (HSK 2.0 or 3.0): header, progress panel, grid of word cards, sticky finish bar. */
+/** A textbook lesson (New HSK): header, progress panel, grid of word cards, sticky finish bar. */
 export function LessonPage() {
   useStudyTimer()
   const { id = '' } = useParams()
   const lesson = findCourseLesson(id)
   const { lessonState, loaded } = useStudyData()
   const [busy, setBusy] = useState<string | null>(null)
+  const [party, setParty] = useState(false)
+  const endParty = useCallback(() => setParty(false), [])
   const [error, setError] = useState('')
   const [showPinyin, setShowPinyin] = useState(true)
   // On "I learned these words" the cards hop one after another, like a wave across the grid.
@@ -63,8 +66,8 @@ export function LessonPage() {
       const remaining = lesson.words.filter((w) => !lessonState.get(w.id)?.done.vocab && !ids.includes(w.id)).length
       if (!complete) return
       if (remaining === 0) {
-        notify({ icon: 'check', text: 'Lesson complete' })
-        cheer('wow', 2400)
+        setParty(true)
+        cheer('starry', 2400)
         void wave.start((i: number) => ({ y: [0, -14, 0], scale: [1, 1.03, 1], transition: { delay: Math.min(i, 12) * 0.05, duration: 0.5, ease: 'easeOut' } }))
       } else if (ids.length === 1) {
         const word = lesson.words.find((w) => w.id === ids[0])
@@ -74,11 +77,12 @@ export function LessonPage() {
     catch { setError('Could not save your progress. Please try again.') }
     finally { setBusy(null) }
   }
-  const writingWord = lesson.words.find((item) => item.id === writing)
+  const writingWord = [...lesson.words, ...lesson.properNouns].find((item) => item.id === writing)
 
   return <div className="mx-auto w-full max-w-3xl min-w-0 pt-5 sm:pt-7 lg:max-w-none">
     <NotchProgressBridge label={`Lesson ${lesson.number} · New words`} done={learned} total={total} />
-    <LessonHeader lesson={lesson} aside={
+    {party && <LessonCelebration title={lesson.title} words={total} done={endParty} />}
+    <LessonHeader lesson={lesson} done={done} aside={
     <section aria-label="Vocabulary progress" className="glass-card flex flex-col justify-center rounded-[2rem] p-5 sm:p-6 lg:w-[22rem] lg:shrink-0 lg:rounded-[2.5rem]">
       <div className="flex items-end justify-between gap-3">
         <div>
@@ -106,6 +110,15 @@ export function LessonPage() {
           </Rise>
         })}</Stagger>}
     </section>
+
+    {lesson.properNouns.length > 0 && <section aria-labelledby="lesson-names-title" className="@container mt-8">
+      <h2 id="lesson-names-title" className="mb-3 text-title3">Proper nouns</h2>
+      <Hint>Names of people, places and things in this lesson. They are not counted as new words or reviewed.</Hint>
+      <div role="list" className="mt-4 grid gap-3 sm:grid-cols-2 @3xl:grid-cols-3">{lesson.properNouns.map((word) =>
+        <div key={word.id} role="listitem" className="min-w-0">
+          <WordCard word={word} showPinyin={showPinyin} remembered={false} onWrite={() => setWriting(word.id)} />
+        </div>)}</div>
+    </section>}
 
     {total > 0 && <LessonFinishBar
       done={done} disabled={busy !== null}

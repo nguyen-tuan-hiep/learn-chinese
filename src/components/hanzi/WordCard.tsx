@@ -18,7 +18,8 @@ interface WordCardProps {
   showPinyin?: boolean
   remembered: boolean
   disabled?: boolean
-  onToggle: () => void
+  /** Marks the word known; without it the card has no circle (a proper noun, shown but not studied). */
+  onToggle?: () => void
   onWrite: () => void
 }
 
@@ -66,7 +67,7 @@ export function WordCard({ word, wordId, showPinyin = true, remembered, disabled
   }, [remembered, reduce, controls])
 
   const toggleFrom = (x: number, y: number) => {
-    if (disabled) return
+    if (disabled || !onToggle) return
     origin.current = { x, y }
     onToggle()
   }
@@ -112,7 +113,7 @@ export function WordCard({ word, wordId, showPinyin = true, remembered, disabled
       {/* Keyboard and screen-reader way to the writing sheet that a tap on the card opens. */}
       <button type="button" onClick={onWrite} className="sr-only focus:not-sr-only focus:rounded-full focus:px-3 focus:text-subhead">How to write {word.hanzi}</button>
       {wordId ? <SaveButton wordId={wordId} hanzi={word.hanzi} /> : <span />}
-      <div className="relative">
+      {onToggle && <div className="relative">
         {/* "+1" floats up out of the circle and fades, instead of sitting on it as a badge. */}
         <AnimatePresence>
           {pop && <motion.span key="plus" aria-hidden="true" initial={{ y: 0, opacity: 0, scale: 0.6 }}
@@ -133,7 +134,7 @@ export function WordCard({ word, wordId, showPinyin = true, remembered, disabled
             </AnimatePresence>
           </span>
         </button>
-      </div>
+      </div>}
     </div>
   </motion.div>
 }

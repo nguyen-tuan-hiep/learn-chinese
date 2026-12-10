@@ -539,6 +539,42 @@ fieldset { min-width: 0; }
   mask-image: radial-gradient(var(--sun), #000 30%, transparent 70%);
 }
 
+/* A card on a painting (the iOS app's ArtTile): the whole picture pinned bottom right, so its scene stays put however
+   tall the card grows; a blurred copy fills the sky left over and the picture's top and left edges fade into it.
+   Set --art: url(...). Day ink in both themes; night dims the painting a little. */
+.art-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+}
+.art-tile::before,
+.art-tile::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.art-tile::before {
+  inset: -24px;
+  z-index: -2;
+  background: var(--art) center / cover;
+  filter: blur(24px);
+}
+.art-tile::after {
+  inset: 0;
+  z-index: -1;
+  background: var(--art) right bottom / contain no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%), linear-gradient(to right, transparent, #000 12%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, transparent, #000 18%), linear-gradient(to right, transparent, #000 12%);
+  mask-composite: intersect;
+}
+:root.dark .art-tile { border-color: rgb(255 255 255 / 0.07); box-shadow: 0 1px 2px rgb(0 0 0 / 0.45); }
+:root.dark .art-tile::before,
+:root.dark .art-tile::after { filter: brightness(0.82); }
+:root.dark .art-tile::before { filter: blur(24px) brightness(0.82); }
+
 /* Liquid glass, for layers that float over content (header, dock, sheets). Content cards stay paper:
    glass only reads when something moves underneath it.
    ::before is the rim: bright where light hits (top-left and bottom), faint along the sides. */
@@ -689,4 +725,9 @@ fieldset { min-width: 0; }
   .ws-row img { position: absolute; inset: 0; width: 100%; height: 100%; }
   .ws-row span { position: relative; display: grid; place-items: center; width: var(--box); font: calc(var(--box) * 0.72) / 1 var(--font-han); }
   .ws-row .ws-faint { color: rgb(29 27 24 / 0.16); }
+}
+
+/* A card far wider than its painting (a banner): only the blurred picture, no sharp copy pinned in a corner. */
+@utility art-blur-only {
+  &::after { display: none; }
 }

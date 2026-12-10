@@ -24,42 +24,34 @@ export interface Lesson {
 
 /** One vocabulary entry of a textbook lesson, as in the course CSVs. */
 export interface Word {
-  /** Progress key, also the review card ref: its lesson id plus the word's index, e.g. `hsk2-1-03-0`. */
+  /** Progress key, also the review card ref: its lesson id plus the word's index, e.g. `hsk3-1-03-0`. */
   id: string
   hanzi: string
-  /** Pinyin as the CSV gives it, syllables separated by spaces (e.g. "xué shēng"). */
+  /** Pinyin as the book file gives it, a word's syllables written together (e.g. "xuéshēng"). */
   pinyin: string
-  /** Part of speech abbreviation from the CSV ("n.", "v.", "adj."…), empty when the CSV has none. */
+  /** Part of speech abbreviation from the book file ("dt.", "đt.", "n."…), empty when it has none. */
   pos: string
-  /** English gloss from the CSV. */
+  /** Vietnamese gloss from the book file. */
   meaning: string
-  /** Memory-aid emoji (editorial, src/data/wordEmoji.json), shown next to the word. */
+  /** Memory-aid emoji from the book file, shown next to the word. */
   emoji?: string
 }
 
-/** A textbook lesson: HSK 2.0 (HSK Standard Course 1–6) or HSK 3.0 (New HSK Course 1–4). */
+/** A lesson of the New HSK (HSK 3.0) textbooks. */
 export interface CourseLesson {
-  /** Course, level and lesson, the same shape for both: `hsk2-1-03`, `hsk3-1-03`. */
+  /** Level and lesson: `hsk3-1-03`. */
   id: string
-  version: '2.0' | '3.0'
   level: number
   number: number
   /** Chinese title. */
   title: string
   titlePinyin?: string
-  /** English navigation title. */
-  titleEn?: string
-  /** Book volume when a level spans two, e.g. "HSK 4B". */
-  volume?: string
+  /** Vietnamese title, when the book file has one. */
+  translation?: string
+  /** The textbook: "HSK 1", "HSK 4A", and its id (`hsk3-4a`). */
+  book: string
+  bookId: string
   words: Word[]
-}
-
-/** A lesson's title as the course's title list gives it (src/data/hsk2Titles.ts, hsk3Titles.ts). */
-export interface LessonTitle {
-  hanzi: string
-  /** English, an editorial translation for navigation. */
-  en: string
-  pinyin: string
-  /** Book volume when a level spans two, e.g. "HSK 4B". */
-  volume?: string
+  /** Names of people, places and brands in the lesson: shown apart from the new words, not studied or counted. */
+  properNouns: Word[]
 }

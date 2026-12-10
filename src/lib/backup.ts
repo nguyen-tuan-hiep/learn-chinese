@@ -6,7 +6,7 @@ import { recoverPendingRestoreSettings } from './restoreJournal'
 
 export interface StudyBackup {
   format: 'learn-chinese'
-  version: 5
+  version: 0
   exportedAt: string
   cards: StoredCard[]
   reviews: StoredReview[]
@@ -24,7 +24,7 @@ export async function exportBackup(): Promise<StudyBackup> {
   const { fsrsModel, fsrsWeights, desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes } = useSettings.getState()
   const srsSettings: SrsSettings = { fsrsModel, fsrsWeights: [...fsrsWeights], desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes }
   return db.transaction('r', [db.cards, db.reviews, db.days, db.lessonState, db.studyPlans, db.planDays, db.planWeeks, db.saved], async () => ({
-    format: 'learn-chinese' as const, version: 5 as const, exportedAt: new Date().toISOString(),
+    format: 'learn-chinese' as const, version: 0 as const, exportedAt: new Date().toISOString(),
     cards: await db.cards.toArray(), reviews: await db.reviews.toArray(), days: await db.days.toArray(), lessons: await db.lessonState.toArray(),
     studyPlan: await db.studyPlans.get('main') ?? null, planDays: await db.planDays.toArray(), planWeeks: await db.planWeeks.toArray(),
     srsSettings,
@@ -90,7 +90,7 @@ function validated<T>(parse: () => T): T {
 export function parseBackup(source: string): StudyBackup {
   if (source.length > 20 * 1024 * 1024) throw new Error('The file is larger than 20 MB.')
   const data = row(JSON.parse(source))
-  if (data.format !== 'learn-chinese' || data.version !== 5) return invalid()
+  if (data.format !== 'learn-chinese' || data.version !== 0) return invalid()
   const cards = unique(list(data.cards).map((value): StoredCard => {
     const c = row(value)
     const k = kind(c.kind), ref = str(c.ref), id = str(c.id)
@@ -157,7 +157,7 @@ export function parseBackup(source: string): StudyBackup {
     return { fsrsModel, fsrsWeights, desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes }
   })()
   const saved = unique(list(data.saved ?? []).map((value) => { const w = row(value); return { wordId: str(w.wordId), savedAt: num(w.savedAt) } }), (w) => w.wordId)
-  return { format: 'learn-chinese', version: 5, exportedAt: date(data.exportedAt).toISOString(), cards, reviews, days, lessons, studyPlan, planDays, planWeeks, srsSettings, saved }
+  return { format: 'learn-chinese', version: 0, exportedAt: date(data.exportedAt).toISOString(), cards, reviews, days, lessons, studyPlan, planDays, planWeeks, srsSettings, saved }
 }
 
 /** Replace atomically after the user reviews and confirms the backup. */

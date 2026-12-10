@@ -1,4 +1,4 @@
-import { HSK3_LESSONS, HSK2_LESSONS, lessonName } from '@/data/course'
+import { LESSONS, lessonName } from '@/data/course'
 
 export type SearchKind = 'lesson' | 'word'
 
@@ -28,16 +28,16 @@ export function fold(text: string) {
 
 let cache: SearchEntry[] | null = null
 
-/** Every lesson (2.0 and 3.0) and word, built once on first search. */
+/** Every lesson and word, built once on first search. */
 export function searchIndex(): SearchEntry[] {
   if (cache) return cache
   const out: SearchEntry[] = []
-  for (const lesson of [...HSK2_LESSONS, ...HSK3_LESSONS]) {
-    const sub = `${lessonName(lesson)} · ${lesson.version}`
+  for (const lesson of LESSONS) {
+    const sub = lessonName(lesson)
     out.push({
       kind: 'lesson', glyph: [...lesson.title].find((c) => HAN.test(c)) ?? '课', title: lesson.title,
-      sub: `${sub}${lesson.titleEn ? ` · ${lesson.titleEn}` : ''}`, to: `/lesson/${lesson.id}`, han: lesson.title,
-      keys: [fold(lesson.titlePinyin ?? ''), fold(lesson.titleEn ?? ''), fold(`hsk${lesson.level}lesson${lesson.number}`), fold(`lesson${lesson.number}`)],
+      sub: `${sub}${lesson.translation ? ` · ${lesson.translation}` : ''}`, to: `/lesson/${lesson.id}`, han: lesson.title,
+      keys: [fold(lesson.titlePinyin ?? ''), fold(lesson.translation ?? ''), fold(`hsk${lesson.level}lesson${lesson.number}`), fold(`lesson${lesson.number}`)],
     })
     for (const word of lesson.words) out.push({
       kind: 'word', glyph: word.hanzi, title: `${word.pinyin} · ${word.meaning}`, sub,
@@ -78,7 +78,7 @@ export function search(query: string, perKind = 6): Record<SearchKind, SearchEnt
   scored.sort((a, b) => b.score - a.score)
   for (const { entry } of scored) {
     const list = result[entry.kind]
-    // The same word appears in 2.0 and 3.0; keep one per glyph and course.
+    // Keep one entry per glyph and destination.
     if (list.length < perKind && !list.some((e) => e.glyph === entry.glyph && e.to === entry.to)) list.push(entry)
   }
   return result

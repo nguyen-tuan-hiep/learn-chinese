@@ -22,9 +22,9 @@ export function CustomStudySheet({ open, onClose, levels, words, value, onPick }
   }, [words])
   const withWords = levels
     .map((level) => ({ level, lessons: level.lessons.filter((l) => counts.has(l.id)) }))
-  const valueLevel = withWords.find((l) => l.lessons.some((x) => x.id === value))?.level.level
-  const [picked, setPicked] = useState<number | null>(null)
-  const shown = withWords.find((l) => l.level.level === (picked ?? valueLevel)) ?? withWords.find((l) => l.lessons.length > 0) ?? withWords[0]
+  const valueLevel = withWords.find((l) => l.lessons.some((x) => x.id === value))?.level.id
+  const [picked, setPicked] = useState<string | null>(null)
+  const shown = withWords.find((l) => l.level.id === (picked ?? valueLevel)) ?? withWords.find((l) => l.lessons.length > 0) ?? withWords[0]
   const levelWords = shown ? shown.lessons.reduce((n, l) => n + (counts.get(l.id) ?? 0), 0) : 0
 
   return <Sheet open={open} onClose={onClose} label="Custom study" tall>
@@ -44,8 +44,8 @@ export function CustomStudySheet({ open, onClose, levels, words, value, onPick }
     </button>
 
     {withWords.length > 1 && <p className="mt-5 mb-2 px-1 text-footnote font-semibold text-secondary-label">HSK level</p>}
-    {withWords.length > 1 && shown && <Segmented label="HSK level" fill value={String(shown.level.level)} onChange={(v) => setPicked(Number(v))} 
-      options={withWords.map((l) => ({ value: String(l.level.level), label: String(l.level.level) }))} />}
+    {withWords.length > 1 && shown && <Segmented label="HSK level" fill value={shown.level.id} onChange={(v) => setPicked(v)} 
+      options={withWords.map((l) => ({ value: l.level.id, label: l.level.shortTitle.replace('HSK ', '') }))} />}
 
     {shown && shown.lessons.length === 0 && <p className="mt-4 rounded-[1.5rem] bg-fill px-4 py-6 text-center text-subhead text-secondary-label text-pretty">
       No {shown.level.shortTitle} words are marked “Known” yet.
@@ -58,7 +58,7 @@ export function CustomStudySheet({ open, onClose, levels, words, value, onPick }
           const n = counts.get(lesson.id) ?? 0
           return <li key={lesson.id} className={i > 0 ? 'border-t border-separator' : ''}>
             <button type="button" onClick={() => onPick(lesson.id)} aria-current={on ? 'true' : undefined}
-              aria-label={`HSK ${lesson.level} · Lesson ${lesson.number}: ${lesson.title}, ${n} known words`}
+              aria-label={`${lesson.book} · Lesson ${lesson.number}: ${lesson.title}, ${n} known words`}
               className={`flex min-h-16 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition-colors ${on ? 'ink-pill' : 'hover:bg-fill'}`}>
               <span aria-hidden="true" style={{ background: levelColor(lesson.level) }} className={`grid size-8 shrink-0 place-items-center rounded-full text-footnote font-semibold tabular-nums ${levelInk(lesson.level)}`}>{lesson.number}</span>
               <span className="min-w-0 flex-1">

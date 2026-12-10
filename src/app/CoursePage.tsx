@@ -19,8 +19,7 @@ export function CoursePage() {
   const [params] = useSearchParams()
   const [error, setError] = useState('')
   const focus = params.get('stage') ?? params.get('level')
-  const { version, levels, current, loaded } = course
-  const is2 = version === '2.0'
+  const { levels, current, loaded } = course
   const skip = async (ids: string[], skipped: boolean) => {
     setError('')
     try { await setSkipped(ids, skipped) } catch { setError('Could not save the change. Please try again.') }
@@ -32,19 +31,19 @@ export function CoursePage() {
   if (!loaded) return <CourseSkeleton />
   const skippedCount = levels.reduce((n, l) => n + l.lessons.filter((x) => x.status === 'skipped').length, 0)
   return <div className="mx-auto w-full min-w-0 max-w-[72rem] space-y-6 pt-6 pb-12 sm:pt-8 lg:space-y-8">
-    <LargeTitle eyebrow={is2 ? 'HSK Standard Course 2.0' : 'New HSK Course 3.0'} title="Lessons" />
+    <LargeTitle eyebrow="New HSK Course 3.0" title="Lessons" />
     {levels.length === 0 ? <Card className="p-6 text-center">
       <BookX aria-hidden="true" className="mx-auto size-8 text-secondary-label" />
       <p className="mt-3 text-headline">No lessons yet</p>
-      <p className="mt-1 text-subhead text-secondary-label">The content for this version is still being written.</p>
+      <p className="mt-1 text-subhead text-secondary-label">The content is still being written.</p>
       <ButtonLink to="/" variant="secondary" className="mt-4">Back to home</ButtonLink>
     </Card> : <div className="space-y-6 lg:space-y-8">
       <Stagger>
-        <Rise><ProgressPanel course={{ version, summary: course.summary, current }} skipped={skippedCount} partLabel="Vocabulary" error={error} /></Rise>
+        <Rise><ProgressPanel course={{ summary: course.summary, current }} skipped={skippedCount} partLabel="Vocabulary" error={error} /></Rise>
       </Stagger>
       <div className="min-w-0 space-y-8">
         <Stagger gap={0.05} delay={0.1} aria-label="Levels" className="space-y-3">
-          {levels.map((level, i) => <Rise key={level.id}><LevelPanel level={level} index={i + 1} focus={focus} onSkip={skip} onLearn={learn} /></Rise>)}
+          {levels.map((level) => <Rise key={level.id}><LevelPanel level={level} focus={focus} onSkip={skip} onLearn={learn} /></Rise>)}
         </Stagger>
       </div>
     </div>}

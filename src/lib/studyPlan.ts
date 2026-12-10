@@ -27,9 +27,9 @@ export function weekGuide(week: number) {
   }
   if (week <= 18) {
     const first = (week - 11) * 2 + 1
-    return { phase: 'HSK 2', focus: 'Practise answering in full sentences about daily life; review the HSK 2.0 word list.', hsk: `HSK 2 · lessons ${first}${first < 15 ? `–${first + 1}` : ''}` }
+    return { phase: 'HSK 2', focus: 'Practise answering in full sentences about daily life; review the HSK 2 word list.', hsk: `HSK 2 · lessons ${first}${first < 15 ? `–${first + 1}` : ''}` }
   }
-  if (week <= 22) return { phase: 'HSK 3–6', focus: 'Keep learning vocabulary by level, practise listening and reading, and review weak word groups.', hsk: 'HSK 2.0 vocabulary' }
+  if (week <= 22) return { phase: 'HSK 3–6', focus: 'Keep learning vocabulary by level, practise listening and reading, and review weak word groups.', hsk: 'HSK vocabulary' }
   return { phase: 'Review', focus: 'Take a timed HSK practice test each week; drill your mistakes and record 3–5 minutes of speech.', hsk: 'HSK practice tests' }
 }
 

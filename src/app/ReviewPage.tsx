@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { BookOpenCheck, X } from 'lucide-react'
 import { Button, ButtonLink, Kbd } from '@/components/ui/Button'
 import { LargeTitle } from '@/components/ui/PageHeader'
-import { BrandMark } from '@/components/layout/BrandMark'
+import { art } from '@/lib/art'
 import { Segmented } from '@/components/ui/Segmented'
 import { ProgressBar } from '@/components/ui/Progress'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
@@ -23,6 +23,8 @@ import { notify } from '@/store/notch'
 import { useStudyTimer } from '@/lib/useStudyTimer'
 import { useSettings } from '@/store/settings'
 import { shuffle } from '@/lib/shuffle'
+import { AnimatePresence, motion } from 'framer-motion'
+import { RatingReaction, ratingMood } from '@/components/mascot/RatingReaction'
 
 type Mode = 'due' | 'all'
 
@@ -70,6 +72,8 @@ function ScheduledReview({ deck, onBrowse }: { deck: ReviewWord[]; onBrowse: () 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [answersThisSession, setAnswersThisSession] = useState(0)
+  const [reaction, setReaction] = useState<Grade | null>(null)
+  const reactionTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const queue = useMemo(() => buildQueue(deck, cards, reviews, now, { extraNew, graded, newCardsPerDay, learnAheadMinutes }), [deck, cards, reviews, now, extraNew, graded, newCardsPerDay, learnAheadMinutes])
 
   // Keep the card on screen until it is graded, even if the queue reorders underneath (new data, clock tick).
@@ -91,7 +95,10 @@ function ScheduledReview({ deck, onBrowse }: { deck: ReviewWord[]; onBrowse: () 
     try {
       const at = new Date()
       const next = await grade(item.card, g, at)
-      if (g === 1) cheer('sad'); else if (g >= 3) cheer('happy')
+      cheer(ratingMood[g])
+      setReaction(g)
+      clearTimeout(reactionTimer.current)
+      reactionTimer.current = setTimeout(() => setReaction(null), 900)
       notify({ icon: 'check', text: item.word.hanzi, zh: true, sub: `back in ${formatInterval(next.due.getTime() - at.getTime())}` })
       setGraded((m) => new Map(m).set(next.id, next))
       last.current = item.word.id
@@ -110,7 +117,7 @@ function ScheduledReview({ deck, onBrowse }: { deck: ReviewWord[]; onBrowse: () 
   const left = counts.fresh + counts.learning + counts.review
 
   if (!item) return <section style={{ '--tint': 'var(--pastel-green)', '--sun': '120% 75% at 50% 130%' } as CSSProperties} className="on-light glass-card glow-tiles relative overflow-hidden rounded-[2.25rem] p-8 text-center sm:p-10">
-    <BrandMark live className="mx-auto size-24" />
+    <img src={art('baobao-sleep')} alt="" className="mx-auto w-32" />
     <h2 className="mt-4 font-display text-title2 font-black">{answersThisSession > 0 ? 'All caught up for now!' : 'No cards due'}</h2>
     <p className="mx-auto mt-2 max-w-md text-callout text-secondary-label text-pretty">
       {answersThisSession > 0 && <>You gave <b className="text-label">{answersThisSession}</b> answer{answersThisSession === 1 ? '' : 's'} this session. </>}
@@ -133,7 +140,14 @@ function ScheduledReview({ deck, onBrowse }: { deck: ReviewWord[]; onBrowse: () 
     <FlashCard card={item.word} revealed={revealed} direction={1} isNew={item.isNew} onFlip={flip} />
     <p role="status" aria-live="polite" className="sr-only">{revealed ? `Back: ${item.word.pinyin}, ${item.word.meaning}. Rate how well you remembered.` : `Front: ${item.word.hanzi}`}</p>
     {/* Phones: the controls ride just above the tab bar, so a tall card never pushes them under it. */}
-    <div className="max-md:sticky max-md:bottom-[calc(5.5rem+env(safe-area-inset-bottom))] max-md:z-10">
+    <div className="relative max-md:sticky max-md:bottom-[calc(5.5rem+env(safe-area-inset-bottom))] max-md:z-10">
+      {/* Baobao's reaction to the last answer, held a moment over the buttons. */}
+      <AnimatePresence>
+        {reaction && <motion.div key={`${reaction}-${answersThisSession}`} initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.3, opacity: 0 }}
+          transition={{ type: 'spring', duration: 0.3, bounce: 0.45 }} className="pointer-events-none absolute right-2 bottom-full z-20 mb-2 size-28">
+          <RatingReaction rating={reaction} className="size-full" />
+        </motion.div>}
+      </AnimatePresence>
       {revealed
         ? <RatingBar card={item.card} onRate={(g) => void rate(g)} disabled={busy} />
         : <div className="flex justify-center"><Button size="lg" onClick={flip} className="min-w-56">Show answer</Button></div>}
@@ -191,13 +205,13 @@ function BrowseDeck({ words }: { words: ReviewWord[] }) {
   </>
 }
 
-/** Flashcard review for HSK 2.0 and 3.0: today's FSRS queue; "Custom study" flips through one lesson's remembered words, or all of them, off the schedule. */
+/** Flashcard review: today's FSRS queue; "Custom study" flips through one lesson's remembered words, or all of them, off the schedule. */
 export function ReviewPage() {
   useStudyTimer()
-  const { loaded, reviewDeck: allWords, version, levels } = useCourse()
+  const { loaded, reviewDeck: allWords, levels } = useCourse()
   const newCardsPerDay = useSettings((state) => state.newCardsPerDay)
   const [params, setParams] = useSearchParams()
-  // `?mode=all` is custom study, `&lesson=<id>` narrows it to one lesson (ignored when that lesson has no remembered words, e.g. after switching version).
+  // `?mode=all` is custom study, `&lesson=<id>` narrows it to one lesson (ignored when that lesson has no remembered words).
   const mode: Mode = params.get('mode') === 'all' ? 'all' : 'due'
   const lessonParam = params.get('lesson')
   const lesson = lessonParam && allWords.some((w) => w.lessonId === lessonParam) ? lessonParam : null
@@ -209,7 +223,6 @@ export function ReviewPage() {
   useEffect(() => { if (loaded) rememberReviewDeck(allWords.length > 0) }, [loaded, allWords.length])
 
   if (!loaded) return <ReviewSkeleton />
-  const is3 = version === '3.0'
   const lessonName = lesson ? allWords.find((w) => w.lessonId === lesson)?.lessonLabel : null
 
   return (
@@ -234,15 +247,13 @@ export function ReviewPage() {
 
       {words.length === 0 ? (
         <section style={{ '--tint': 'var(--pastel-blue)', '--sun': '120% 75% at 50% 130%' } as CSSProperties} className="on-light glass-card glow-tiles relative overflow-hidden rounded-[2.25rem] p-8 text-center sm:p-10">
-          <BrandMark live className="mx-auto size-24" />
+          <img src={art('baobao-empty')} alt="" className="mx-auto w-32" />
           <h2 className="mt-4 text-title3">No flashcards yet</h2>
           <p className="mx-auto mt-2 max-w-md text-callout text-secondary-label text-pretty">
-            {is3 ? 'Mark words as “Known” in an HSK 3.0 lesson and they will show up here.'
-              : 'Finish the new words of a lesson and they become review cards here.'}
+            Mark words as “Known” in a lesson and they will show up here.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <ButtonLink to="/lesson" size="lg">Go to lessons</ButtonLink>
-            {!is3 && <ButtonLink to="/pronunciation?tab=tones" variant="secondary" size="lg">Practise tones</ButtonLink>}
           </div>
         </section>
       ) : mode === 'due' ? <ScheduledReview deck={words} onBrowse={() => setPicking(true)} /> : <BrowseDeck key={lesson ?? 'all'} words={words} />}

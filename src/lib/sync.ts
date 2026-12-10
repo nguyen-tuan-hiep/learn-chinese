@@ -53,6 +53,7 @@ export const useSync = create<SyncState>()(persist(
 /** Turns sync on with this key (new or pasted) and starts over: push everything, pull everything. */
 export async function setSyncKey(key: string | null) {
   await db.syncMeta.put({ id: 'main', cursor: 0, lastPushAt: 0 })
+  localStorage.removeItem(PURGED)
   const old = useSync.getState().key
   useSync.setState({ key, lastSync: null, status: 'idle', error: null, ...(key ? {} : { previous: old }) })
   if (key) void sync()
@@ -181,6 +182,7 @@ async function apply(changes: Change[], device: string) {
     // Cards whose card row or reviews changed here: rebuilt from the merged review log at the end.
     const touched = new Set<string>()
     for (const c of changes) {
+      if (isOldRecord(c)) continue
       // An answer taken back on the device that gave it. No rating, so revive would skip it.
       if (c.kind === 'review' && !c.deleted && c.data?.undone === true) {
         const at = new Date(c.data.review).getTime()
@@ -242,6 +244,44 @@ async function unlock(keys: SyncKeys, c: Change): Promise<Change | null> {
   } catch { return null }
 }
 
+/** A record of the removed HSK 2.0 course (`hsk2-…` word or lesson, or an answer to one). */
+const isOldRecord = (c: Change) => c.id.includes('hsk2-') || String(c.data?.cardId ?? '').includes('hsk2-')
+
+type Reply = { changes: Change[]; cursor: number; more: boolean; empty?: boolean }
+async function post(keys: SyncKeys, body: { since: number; device: string; changes: unknown[] }): Promise<Reply> {
+  const res = await fetch(`${SYNC_URL}/sync`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${keys.auth}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (res.status === 401) throw new Error('This Sync Key is not valid.')
+  if (!res.ok) throw new Error(`Sync failed (${res.status}).`)
+  return res.json()
+}
+
+/** Set once this key's HSK 2.0 records on the server are emptied; cleared with the key. */
+const PURGED = 'hanyu-sync-hsk2-purged'
+
+/**
+ * Once per key: reads every record on the server (as another device, so this device's own come back too) and
+ * replaces each HSK 2.0 one with an empty tombstone, which every device skips.
+ */
+async function purgeOldCourse(keys: SyncKeys, device: string) {
+  const reader = `${device.slice(0, 50)}-purge`
+  const dead: Change[] = []
+  let since = 0
+  for (let more = true; more;) {
+    const body = await post(keys, { since, device: reader, changes: [] })
+    for (const c of body.changes) {
+      const open = await unlock(keys, c)
+      if (open && isOldRecord(open)) dead.push({ kind: c.kind, id: c.id, data: null, updatedAt: Date.now(), deleted: true })
+    }
+    since = body.cursor; more = body.more
+  }
+  for (let i = 0; i < dead.length; i += 500) await post(keys, { since, device: reader, changes: dead.slice(i, i + 500) })
+  localStorage.setItem(PURGED, '1')
+}
+
 let running: Promise<void> | null = null
 let again = false
 
@@ -266,14 +306,7 @@ async function run() {
     const pending = await collect(meta.lastPushAt, device)
     let cursor = meta.cursor
     for (let i = 0, more = true; i < pending.length || more; i += 500) {
-      const res = await fetch(`${SYNC_URL}/sync`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${keys.auth}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ since: cursor, device, changes: await Promise.all(pending.slice(i, i + 500).map((c) => lock(keys, c))) }),
-      })
-      if (res.status === 401) throw new Error('This Sync Key is not valid.')
-      if (!res.ok) throw new Error(`Sync failed (${res.status}).`)
-      const body: { changes: Change[]; cursor: number; more: boolean; empty?: boolean } = await res.json()
+      const body = await post(keys, { since: cursor, device, changes: await Promise.all(pending.slice(i, i + 500).map((c) => lock(keys, c))) })
       // The server holds nothing for this key (dropped after 15 idle days): start over, sending everything this device has.
       if (body.empty && meta.lastPushAt > 0) {
         await db.syncMeta.put({ id: 'main', cursor: 0, lastPushAt: 0 })
@@ -288,6 +321,7 @@ async function run() {
       await db.syncMeta.put({ id: 'main', cursor, lastPushAt: meta.lastPushAt })
     }
     await db.syncMeta.put({ id: 'main', cursor, lastPushAt: started })
+    if (!localStorage.getItem(PURGED)) await purgeOldCourse(keys, device)
     useSync.setState({ status: 'idle', lastSync: Date.now() })
   } catch (e) {
     useSync.setState({ status: 'error', error: e instanceof Error && e.message ? e.message : 'Could not reach the sync server.' })

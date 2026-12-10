@@ -11,6 +11,7 @@ import { charDataOf, type CharData } from '@/components/hanzi/ColoredHanzi'
 import { StrokeOrderGuide } from '@/components/hanzi/StrokeOrder'
 import { riseIn } from '@/components/ui/motion'
 import { levelColor } from '@/lib/palette'
+import { art, artStyle } from '@/lib/art'
 import { useStudyTimer } from '@/lib/useStudyTimer'
 
 /** [character, pinyin, meaning, the part beside the radical or ""] in course order. */
@@ -67,7 +68,8 @@ function RadicalTile({ radical, onOpen }: { radical: Radical; onOpen: () => void
 function Featured({ radical, onOpen }: { radical: Radical; onOpen: () => void }) {
   const built = examples(radical).filter((e) => e[3]).slice(0, 3)
   return <section aria-label="Radical of the day" style={tint(radical)}
-    className="on-light glass-card glow-tiles rad-tint relative flex flex-wrap items-center gap-6 rounded-[2.25rem] p-5 sm:p-7">
+    className="on-light glass-card glow-tiles rad-tint relative flex flex-wrap items-center gap-6 rounded-[2.25rem] p-5 pt-24 sm:p-7 sm:pr-32">
+    <img src={art('baobao-brush')} alt="" className="pointer-events-none absolute top-2.5 right-2 w-[5.75rem] sm:w-28" />
     <div className="relative grid size-32 shrink-0 place-items-center rounded-[1.75rem] bg-(--tile-chip) shadow-(--badge-shadow) sm:size-36">
       <span lang="zh-CN" className="font-han text-[5.5rem] leading-none text-(--rad-ink)">{radical.form}</span>
       {radical.full && <span lang="zh-CN" className="font-han absolute right-3 bottom-2.5 text-subhead text-secondary-label">{radical.full}</span>}
@@ -153,7 +155,11 @@ export function RadicalsPage() {
     <Featured radical={today} onOpen={() => setOpen(today)} />
     <Segmented label="Theme" options={FILTERS} value={filter} onChange={setFilter} />
     {groups.map((g) => <section key={g.id} aria-labelledby={`rad-${g.id}`}>
-      <h2 id={`rad-${g.id}`} className="mb-3.5 font-display text-title3 font-extrabold">{g.label}</h2>
+      {/* The group's painted banner: its name and size on the calm left, the scene on the right. */}
+      <div style={artStyle(art(`radical-${g.id}`)!)} className="on-light art-tile mb-3.5 flex aspect-[2.84] max-w-xl flex-col justify-center rounded-[1.625rem] pl-4.5">
+        <h2 id={`rad-${g.id}`} className="font-display text-title2 font-extrabold">{g.label}</h2>
+        <p className="text-footnote font-semibold text-secondary-label">{RADICALS.filter((r) => r.group === g.id).length} radicals</p>
+      </div>
       <motion.ul className="grid grid-cols-3 gap-3.5 min-[560px]:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7" initial="hidden" animate="show"
         variants={{ hidden: {}, show: { transition: { staggerChildren: 0.03 } } }}>
         {RADICALS.filter((r) => r.group === g.id).map((r) => <RadicalTile key={r.form} radical={r} onOpen={() => setOpen(r)} />)}

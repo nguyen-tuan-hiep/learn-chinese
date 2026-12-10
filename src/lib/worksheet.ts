@@ -62,7 +62,7 @@ export async function printWorksheet(lessons: CourseLesson[]) {
   const sheet = el('div', 'print-sheet')
   for (const lesson of lessons) {
     let heading: HTMLElement | null = lessons.length > 1
-      ? line('ws-heading', `Lesson ${lesson.number} · `, lesson.title, `  ${lesson.titlePinyin}`) : null
+      ? line('ws-heading', `Lesson ${lesson.number} · `, lesson.title, `  ${lesson.titlePinyin ?? ''}`) : null
     for (const word of lesson.words) {
       const chars = [...word.hanzi].filter((c) => HAN.test(c))
       if (!chars.length) continue

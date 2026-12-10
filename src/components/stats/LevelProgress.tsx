@@ -14,7 +14,7 @@ export function LevelProgress({ levels, className = '' }: { levels: CourseLevel[
       {levels.map((lv, i) => {
         const ratio = lv.total ? lv.done / lv.total : 0
         return <motion.div key={lv.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring.smooth, delay: 0.15 + i * 0.05 }}>
-          <Link to={`/lesson?level=${lv.level}`} aria-label={`${lv.shortTitle}: ${lv.done} of ${lv.total} lessons, ${lv.wordsLearned} of ${lv.words} words`}
+          <Link to={`/lesson?stage=${lv.id}`} aria-label={`${lv.shortTitle}: ${lv.done} of ${lv.total} lessons, ${lv.wordsLearned} of ${lv.words} words`}
             style={{ '--tint': levelColor(lv.level) } as CSSProperties}
             className="on-light glass-card glow-tiles relative grid gap-3 rounded-[1.75rem] p-4 transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.97] sm:p-5">
             <span className="flex items-baseline justify-between gap-2">

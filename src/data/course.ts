@@ -1,87 +1,80 @@
 /**
- * Both textbook courses, built from the user-provided CSVs (see scripts/build-book-vocab.mjs):
- * HSK 2.0 = HSK Standard Course 1–6, HSK 3.0 = FLTRP New HSK Course 1–4.
- * Each lesson is a word list; progress is one lessonState row per word (`done.vocab`) plus one per lesson.
+ * The course: New HSK (HSK 3.0), one JSON file per textbook in src/data/books (hsk1.json, hsk2.json, … hsk4a.json,
+ * hsk4b.json), the same files as the iOS app's Baobao/Resources/Data. Each file is one book, as the textbooks are; a
+ * level split into volumes (4A, 4B) numbers its lessons on. Each lesson is a word list; progress is one lessonState row per word (`done.vocab`) plus one
+ * per lesson.
  */
-import hsk2Vocabulary from './hsk2Vocabulary.json'
-import hsk3Vocabulary from './hsk3Vocabulary.json'
-import wordEmoji from './wordEmoji.json'
-import { HSK2_TITLES } from './hsk2Titles'
-import { HSK3_TITLES } from './hsk3Titles'
-import type { CourseLesson, LessonTitle, Word } from './types'
-
-export type HskVersion = '2.0' | '3.0'
+import type { CourseLesson, Word } from './types'
 
 export interface Book {
-  version: HskVersion
+  /** `hsk3-1`, `hsk3-4a`. */
+  id: string
   level: number
-  /** e.g. "HSK Standard Course 4A–4B". */
+  /** "HSK 1", "HSK 4A". */
+  name: string
+  /** e.g. "Giáo trình New HSK 4A". */
   textbook: string
   lessons: CourseLesson[]
 }
 
-type Rows = Record<string, [string, string, string, string][]>
+interface FileWord { hanzi: string; pinyin: string; pos?: string; meaning: string; emoji?: string }
 
-const HSK2_TEXTBOOKS = ['HSK Standard Course 1', 'HSK Standard Course 2', 'HSK Standard Course 3', 'HSK Standard Course 4A–4B', 'HSK Standard Course 5A–5B', 'HSK Standard Course 6A–6B']
-
-/** One id shape for both courses: `hsk2-1-03` (course, level, lesson); a word adds its index, `hsk2-1-03-0`. */
-const lessonId = (version: HskVersion, level: number, number: number) => `${version === '3.0' ? 'hsk3' : 'hsk2'}-${level}-${String(number).padStart(2, '0')}`
-
-const words = (rows: Rows, id: string, level: number, number: number): Word[] =>
-  (rows[`${level}-${number}`] ?? []).map(([hanzi, pinyin, pos, meaning], index) => ({
-    id: `${id}-${index}`, hanzi, pinyin, pos, meaning,
-    emoji: (wordEmoji as Record<string, string>)[hanzi.trim()],
-  }))
-
-/** A course's books: one per level of its title list, one lesson per title, words from its vocabulary rows. */
-function books(version: HskVersion, titles: Record<number, LessonTitle[]>, rows: Rows, textbook: (level: number) => string): Book[] {
-  return Object.entries(titles).map(([key, list]) => {
-    const level = Number(key)
-    return {
-      version, level, textbook: textbook(level),
-      lessons: list.map((title, j): CourseLesson => {
-        const number = j + 1
-        const id = lessonId(version, level, number)
-        return {
-          id, version, level, number, title: title.hanzi, titlePinyin: title.pinyin, titleEn: title.en, volume: title.volume,
-          words: words(rows, id, level, number),
-        }
-      }),
-    }
-  })
+interface BookFile {
+  title: string
+  lessons: { title: string; title_pinyin?: string; title_vi?: string; words: FileWord[]; proper_nouns?: FileWord[] }[]
 }
 
-export const HSK2_BOOKS = books('2.0', HSK2_TITLES, hsk2Vocabulary as unknown as Rows, (level) => HSK2_TEXTBOOKS[level - 1])
-export const HSK3_BOOKS = books('3.0', HSK3_TITLES, hsk3Vocabulary as unknown as Rows, (level) => `New HSK Course ${level}`)
+const files = import.meta.glob<BookFile>('./books/hsk*.json', { eager: true, import: 'default' })
 
-export const booksFor = (version: HskVersion) => version === '3.0' ? HSK3_BOOKS : HSK2_BOOKS
+const volumes = Object.entries(files).flatMap(([path, file]) => {
+  const m = /hsk(\d+)([a-z]?)\.json$/.exec(path)
+  return m ? [{ level: Number(m[1]), volume: m[2], file }] : []
+}).sort((a, b) => a.level - b.level || a.volume.localeCompare(b.volume))
 
-export const HSK2_LESSONS: CourseLesson[] = HSK2_BOOKS.flatMap((book) => book.lessons)
-export const HSK3_LESSONS: CourseLesson[] = HSK3_BOOKS.flatMap((book) => book.lessons)
-const ALL_LESSONS = [...HSK2_LESSONS, ...HSK3_LESSONS]
+/** Ids are `hsk3-<level>-<lesson>` and `…-<index>` per word, as saved progress (and the iOS app) has them. */
+const numbered = new Map<number, number>() // lessons so far in each level
+export const BOOKS: Book[] = volumes.map(({ level, volume, file }) => {
+  const name = `HSK ${level}${volume.toUpperCase()}`, bookId = `hsk3-${level}${volume}`
+  const lessons = file.lessons.map((l): CourseLesson => {
+    const number = (numbered.get(level) ?? 0) + 1
+    numbered.set(level, number)
+    const id = `hsk3-${level}-${String(number).padStart(2, '0')}`
+    const word = (w: FileWord, wid: string): Word => {
+      if (!w.hanzi || !w.meaning) throw new Error(`hsk${level}${volume}.json: a word in ${l.title} has no hanzi or meaning`)
+      return { id: wid, hanzi: w.hanzi, pinyin: w.pinyin, pos: w.pos ?? '', meaning: w.meaning, emoji: w.emoji || undefined }
+    }
+    return {
+      id, level, number, book: name, bookId, title: l.title, titlePinyin: l.title_pinyin || undefined, translation: l.title_vi || undefined,
+      words: l.words.map((w, i) => word(w, `${id}-${i}`)),
+      properNouns: (l.proper_nouns ?? []).map((w, i) => word(w, `${id}-p${i}`)),
+    }
+  })
+  return { id: bookId, level, name, textbook: file.title, lessons }
+})
 
-export const lessonName = (lesson: Pick<CourseLesson, 'level' | 'number'>) => `HSK ${lesson.level} · Lesson ${lesson.number}`
+export const LESSONS: CourseLesson[] = BOOKS.flatMap((book) => book.lessons)
 
-/** Every word of both courses by id, with its lesson. */
+export const lessonName = (lesson: Pick<CourseLesson, 'book' | 'number'>) => `${lesson.book} · Lesson ${lesson.number}`
+
+/** Every word by id, with its lesson. */
 export const WORDS: Map<string, { word: Word; lesson: CourseLesson }> = new Map(
-  ALL_LESSONS.flatMap((lesson) => lesson.words.map((word) => [word.id, { word, lesson }] as const)),
+  LESSONS.flatMap((lesson) => lesson.words.map((word) => [word.id, { word, lesson }] as const)),
 )
 
 export function findCourseLesson(id: string): CourseLesson | undefined {
-  return ALL_LESSONS.find((l) => l.id === id)
+  return LESSONS.find((l) => l.id === id)
 }
 
-/** The lesson after this one in the same course, or undefined at the end. */
+/** The lesson after this one, or undefined at the end. */
 export function followingLesson(lesson: CourseLesson): CourseLesson | undefined {
-  const list = lesson.version === '3.0' ? HSK3_LESSONS : HSK2_LESSONS
-  return list[list.indexOf(lesson) + 1]
+  return LESSONS[LESSONS.indexOf(lesson) + 1]
 }
 
 const CJK = /\p{Script=Han}/u
 
-/** Characters introduced in a lesson for the first time (HSK 2.0 course order). */
+/** Characters introduced in a lesson for the first time (course order). */
 export function newCharacters(lesson: CourseLesson): string[] {
-  const before = new Set(HSK2_LESSONS.slice(0, HSK2_LESSONS.indexOf(lesson)).flatMap((l) => l.words.flatMap((w) => [...w.hanzi])))
+  const before = new Set(LESSONS.slice(0, LESSONS.indexOf(lesson)).flatMap((l) => l.words.flatMap((w) => [...w.hanzi])))
   const out: string[] = []
   for (const w of lesson.words) for (const ch of w.hanzi) if (CJK.test(ch) && !before.has(ch) && !out.includes(ch)) out.push(ch)
   return out

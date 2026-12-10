@@ -1,6 +1,9 @@
 import { cheer } from '@/store/mascot'
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { animate, motion, useMotionValue, useMotionValueEvent, useTransform, type PanInfo } from 'framer-motion'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Splash } from '@/components/mascot/Splash'
+import { StreakCelebration } from '@/components/mascot/StreakCelebration'
+import { useStudyData } from '@/lib/useStudyData'
+import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent, useTransform, type PanInfo } from 'framer-motion'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
 import { useSettings } from '@/store/settings'
@@ -24,12 +27,11 @@ const SearchPalette = lazy(() => import('@/components/search/SearchPalette'))
 import { RouteSkeleton } from './skeletons'
 import { BrandMark } from '@/components/layout/BrandMark'
 import { useScrollCompact } from '@/lib/useScrollCompact'
-import { VersionMenu } from '@/components/layout/VersionMenu'
 
 const SettingsIcon = LINE_ICONS['/settings']
 
 function Brand() {
-  return <Link to="/" className="flex items-center gap-2.5 rounded-full" aria-label="Hànyǔ · Home">
+  return <Link to="/" data-brand className="flex items-center gap-2.5 rounded-full" aria-label="Hànyǔ · Home">
     <BrandMark live className="size-11 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)] hover:-rotate-6 hover:scale-105" />
   </Link>
 }
@@ -126,17 +128,29 @@ export function Layout() {
     return () => window.removeEventListener('keydown', onKey)
   }, [setSearchOpen])
 
-  // Celebrate in the notch when today's first minute keeps the streak, and when the daily goal is reached.
+  // Cheer in the notch when the daily goal is reached; the streak screen below when the streak grows.
   // Only on a change seen while the app is open, not on load.
   const seen = useRef<number | null>(null)
+  const [flame, setFlame] = useState(false)
+  const [splash, setSplash] = useState(true)
+  const endSplash = useCallback(() => setSplash(false), [])
+  const endFlame = useCallback(() => setFlame(false), [])
+  const { days } = useStudyData()
   useEffect(() => {
     if (!loaded) return
     const before = seen.current
     seen.current = minutesToday
     if (before === null || minutesToday <= before) return
-    if (before < 1 && minutesToday >= 1) { cheer('wow', 2400); notify({ icon: 'streak', text: `${streak}-day streak!`, sub: 'Keep it going' }, 3200) }
-    else if (before < goal && minutesToday >= goal) { cheer('happy', 2400); notify({ icon: 'goal', text: 'Daily goal reached', sub: `${goal} min` }, 3200) }
-  }, [loaded, minutesToday, goal, streak])
+    if (before < goal && minutesToday >= goal) { cheer('happy', 2400); notify({ icon: 'goal', text: 'Daily goal reached', sub: `${goal} min` }, 3200) }
+  }, [loaded, minutesToday, goal])
+  // Today's first full minute lights the streak: it grows while the app is open (minutesToday rounds, so it can't tell).
+  const seenStreak = useRef<number | null>(null)
+  useEffect(() => {
+    if (!loaded) return
+    const before = seenStreak.current
+    seenStreak.current = streak
+    if (before !== null && streak > before) { cheer('starry', 2400); setFlame(true) }
+  }, [loaded, streak])
 
   const collapsed = useSettings((s) => s.sidebarCollapsed)
   const setSettings = useSettings((s) => s.set)
@@ -149,9 +163,15 @@ export function Layout() {
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-primary-bg focus:px-4 focus:py-2.5 focus:text-on-primary">Skip to content</a>
 
       <aside className={`fixed inset-y-4 left-4 z-20 hidden flex-col gap-5 overflow-y-auto py-5 text-white transition-[width] duration-200 motion-reduce:transition-none md:flex ${collapsed ? 'w-[5rem] px-3' : 'w-[16rem] px-4'}`}>
-        {/* Logo and course version together, like a workspace switcher; Home stays in the nav below. */}
+        {/* Logo and course name; Home stays in the nav below. */}
         <div className={`flex items-center ${collapsed ? 'flex-col gap-3' : 'gap-1'}`}>
-          <div className="min-w-0 flex-1"><VersionMenu variant={collapsed ? 'compact' : 'brand'} placement={collapsed ? 'right' : 'below-start'} /></div>
+          <div className="flex min-w-0 flex-1 items-center gap-2 py-1 pl-1">
+            <span data-brand className="size-11 shrink-0"><BrandMark live className="size-11" /></span>
+            {!collapsed && <span className="min-w-0 flex-1 leading-tight">
+              <span className="block font-display text-title3 font-black tracking-tight text-white">Hànyǔ</span>
+              <span className="block truncate text-caption font-semibold text-white/70">New HSK 3.0 course</span>
+            </span>}
+          </div>
           <button type="button" onClick={() => setSettings({ sidebarCollapsed: !collapsed })} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="grid size-10 cursor-pointer place-items-center rounded-full text-white/70 hover:bg-(--hover-on-ink) hover:text-white">
             {collapsed ? <PanelLeftOpen aria-hidden="true" className="size-5" /> : <PanelLeftClose aria-hidden="true" className="size-5" />}
@@ -230,6 +250,8 @@ export function Layout() {
 
       <UpdatePrompt />
       {searchUsed.current && <Suspense fallback={null}><SearchPalette /></Suspense>}
+      <AnimatePresence>{flame && <StreakCelebration streak={streak} days={days} close={endFlame} />}</AnimatePresence>
+      {splash && <Splash done={endSplash} />}
 
       <motion.nav aria-label="Main" style={{ x: shift }} className="fixed inset-x-0 bottom-0 z-20 flex md:hidden justify-center px-4 sm:px-8 pb-[max(1rem,env(safe-area-inset-bottom))] standalone:pb-[max(0.5rem,calc(env(safe-area-inset-bottom)-0.5rem))] pointer-events-none">
         {/* Phone tab bar: a clear glass pill of plain icon tabs, the open one filled on an oval; Saved, Stats and Settings live in the menu. */}

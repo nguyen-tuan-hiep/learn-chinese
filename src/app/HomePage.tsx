@@ -12,7 +12,7 @@ import { WordOfDay } from '@/components/home/WordOfDay'
 export function HomePage() {
   const course = useCourse()
   if (!course.loaded) return <HomeSkeleton />
-  const { minutesToday, streak, summary, levels, current, next, version } = course
+  const { minutesToday, streak, summary, levels, current, next } = course
   const now = new Date()
   const date = now.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })
 
@@ -27,7 +27,7 @@ export function HomePage() {
         </p>
       </header>
       {/* Phones: the character of the day sits in the top right corner. */}
-      <WordOfDay compact current={current} version={version} day={now} className="sm:hidden" />
+      <WordOfDay compact current={current} day={now} className="sm:hidden" />
     </Rise>
     {/* The lesson to continue; beside it on wide screens (below it on phones) this week's streak and the character of the day. */}
     <div className="grid items-stretch gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -37,9 +37,9 @@ export function HomePage() {
       <Rise className="min-w-0 [&>section]:h-full"><LessonHero current={current} next={next} /></Rise>
       <Rise className="grid min-w-0 max-sm:hidden! gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-1 lg:grid-rows-2 lg:gap-4">
         <WeekStreak className="flex flex-col justify-center" />
-        <WordOfDay current={current} version={version} day={now} />
+        <WordOfDay current={current} day={now} />
       </Rise>
     </div>
-    <Rise><JourneyList levels={levels} version={version} done={summary.lessonsDone} total={summary.lessonsTotal} /></Rise>
+    <Rise><JourneyList levels={levels} done={summary.lessonsDone} total={summary.lessonsTotal} /></Rise>
   </Stagger>
 }

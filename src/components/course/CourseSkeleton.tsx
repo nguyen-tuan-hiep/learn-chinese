@@ -1,11 +1,9 @@
 import { buildCourse } from '@/lib/courseModel'
-import { useSettings } from '@/store/settings'
 import { Block, Line, SkeletonPage } from '@/components/ui/Skeleton'
 
-/** Placeholder with the real page's shape: header, progress panel, and one bar per level for the chosen HSK version (first level open). */
+/** Placeholder with the real page's shape: header, progress panel, and one bar per level (first level open). */
 export function CourseSkeleton() {
-  const version = useSettings((s) => s.hskVersion)
-  const { levels } = buildCourse(version, new Map())
+  const { levels } = buildCourse(new Map())
   return <SkeletonPage label="Loading lessons" className="mx-auto w-full min-w-0 max-w-[72rem] space-y-6 pt-6 pb-12 sm:pt-8 lg:space-y-8">
     <header>
       <Line className="text-footnote" w="11rem" />

@@ -1,24 +1,23 @@
-import { BrandMark } from '@/components/layout/BrandMark'
+import { art, artStyle } from '@/lib/art'
 import { Link } from 'react-router-dom'
-import { ArrowRight, PartyPopper } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import type { CourseModel } from '@/lib/courseModel'
 import { motion, useReducedMotion } from 'framer-motion'
 import { spring } from '@/components/ui/motion'
 import { ButtonLink } from '@/components/ui/Button'
 import type { CSSProperties } from 'react'
 
-// Same glass-tile language as the HSK level tiles: the level colour rises as a soft sun from the bottom-right,
-// where Baobao sits; text stays on the clean tinted part. Day ink in both themes.
-// Sun yellow: a colour no HSK level uses, so "what to do now" never reads as one of the level tiles below.
+// The home painting (Baobao reading in the bottom right), as on iOS; sun yellow for the dots and bar, a colour no HSK
+// level uses, so "what to do now" never reads as one of the level tiles below. Day ink in both themes.
 const HERO_TINT = '#ffd27a'
-const card = 'on-light glass-card glow-tiles relative overflow-hidden rounded-[2.25rem] p-6 sm:rounded-[2.75rem] sm:px-8 sm:py-5'
+const card = 'on-light relative overflow-hidden rounded-[2.25rem] p-6 sm:rounded-[2.75rem] sm:px-8 sm:py-5'
 
 /** The lesson to continue: eyebrow, the lesson's hanzi and meaning, its progress, and one black "continue" pill. */
 export function LessonHero({ current, next }: Pick<CourseModel, 'current' | 'next'>) {
   const reduce = useReducedMotion()
   if (!current || !next) {
-    return <section className={card} style={{ '--tint': 'var(--pastel-yellow)' } as CSSProperties}>
-      <PartyPopper aria-hidden="true" className="size-8" />
+    return <section className={`${card} glass-card glow-tiles`} style={{ '--tint': 'var(--pastel-yellow)' } as CSSProperties}>
+      <img src={art('baobao-cheer')} alt="" className="w-28" />
       <h2 className="mt-3 text-title1">You have finished the whole path</h2>
       <p className="mt-1 text-callout opacity-70">Keep reviewing your word cards so they stay fresh.</p>
       <ButtonLink to="/review" size="lg" className="mt-5">Review<ArrowRight aria-hidden="true" className="size-4" /></ButtonLink>
@@ -30,12 +29,11 @@ export function LessonHero({ current, next }: Pick<CourseModel, 'current' | 'nex
   // and the font shrinks with the text column (container units) down to a floor, below which it may wrap.
   const ems = [...current.title].reduce((w, ch) => w + (/[\x00-\x7f]/.test(ch) ? 0.62 : 1), 0)
   const titleSize = `max(2rem, min(3.5rem, calc(100cqi / ${(ems * 1.3).toFixed(2)})))`
-  return <section aria-label="Current lesson" style={{ '--tint': HERO_TINT, '--sun': '95% 150% at 100% 120%' } as CSSProperties} className={`${card} flex min-h-[12.5rem] flex-col justify-between gap-4`}>
-    {/* Baobao sits in the glow at the bottom right, fully drawn and alive (blinks, reacts). */}
-    <BrandMark live className="pointer-events-none absolute -right-5 -bottom-7 size-40 rotate-[-8deg] drop-shadow-[0_18px_30px_rgb(21_18_15/0.18)] sm:-right-5 sm:-bottom-9 sm:size-48" />
-    <div className="relative max-w-[72%] @container">
+  return <section aria-label="Current lesson" style={{ ...artStyle(art('home-hero')!), '--tint': HERO_TINT, '--deep': 'oklch(from var(--tint) calc(l - 0.08) calc(c + 0.06) h)', '--tile-track': 'color-mix(in srgb, var(--tint) 55%, white)' } as CSSProperties} className={`${card} art-tile flex min-h-[14.5rem] flex-col justify-between gap-4`}>
+    {/* Clear of Baobao, who reads on the right half of the painting. */}
+    <div className="relative max-w-[62%] @container">
       <p className="flex items-center gap-2 text-footnote font-semibold text-secondary-label">
-        <span aria-hidden="true" className="size-2 rounded-full bg-(--deep)" />{onLesson ? `HSK ${current.level} · Lesson ${current.number}` : 'Next step'}
+        <span aria-hidden="true" className="size-2 rounded-full bg-(--deep)" />{onLesson ? `${current.book} · Lesson ${current.number}` : 'Next step'}
       </p>
       {onLesson
         ? <h2 lang="zh-CN" style={{ fontSize: titleSize }} className="font-han mt-2 leading-tight font-bold break-words">{current.title}</h2>

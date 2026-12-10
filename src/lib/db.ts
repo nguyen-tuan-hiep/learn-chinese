@@ -93,20 +93,34 @@ class HanyuDB extends Dexie {
   saved!: Table<SavedWord, string>
 
   constructor() {
-    super('learn-chinese')
-    this.version(9)
-      .stores({
-        days: 'date', cards: 'id, due, kind, lessonId', reviews: '++id, cardId, date', lessonState: 'lessonId',
-        studyPlans: 'id', planDays: 'date', planWeeks: 'week', restoreJournal: 'id',
-      })
-    // Sync: `updatedAt` (stamped by hooks in sync.ts) finds what changed since the last push.
-    this.version(10)
-      .stores({
-        days: 'date, updatedAt', cards: 'id, due, kind, lessonId, updatedAt', reviews: '++id, cardId, date, updatedAt',
-        lessonState: 'lessonId, updatedAt', remoteDays: 'id, date', syncMeta: 'id',
-      })
-    this.version(11).stores({ saved: 'wordId, updatedAt' })
+    // Version numbers start over in a new database; the old one ("learn-chinese", up to version 12) is copied in once.
+    super('hanyu')
+    this.version(1).stores({
+      days: 'date, updatedAt', cards: 'id, due, kind, lessonId, updatedAt', reviews: '++id, cardId, date, updatedAt',
+      lessonState: 'lessonId, updatedAt', studyPlans: 'id', planDays: 'date', planWeeks: 'week', restoreJournal: 'id',
+      remoteDays: 'id, date', syncMeta: 'id', saved: 'wordId, updatedAt',
+    })
+    this.on('ready', (db) => copyOld(db as HanyuDB))
   }
+}
+
+/** Rows of the removed HSK 2.0 course ("hsk2-…"), left behind when the old database is copied. */
+export const isOldCourse = (row: any) => /^(flash:)?hsk2-/.test(String(row.cardId ?? row.id ?? row.lessonId ?? row.wordId ?? ''))
+
+/** Copies every row of the old database as it is (stamps and all; sync's hooks skip it), then deletes the old one. */
+async function copyOld(db: HanyuDB) {
+  if (!(await Dexie.exists('learn-chinese'))) return
+  const old = new Dexie('learn-chinese')
+  await old.open()
+  // Read first: waiting on the old database inside the new one's transaction would let that transaction close.
+  const rows = new Map<string, any[]>()
+  for (const t of old.tables) rows.set(t.name, (await t.toArray()).filter((r) => !isOldCourse(r)))
+  old.close()
+  await db.transaction('rw', db.tables, async (tx) => {
+    (tx as any).__remote = true
+    for (const t of db.tables) if (rows.has(t.name)) await t.bulkPut(rows.get(t.name)!)
+  })
+  await Dexie.delete('learn-chinese')
 }
 
 export const db = new HanyuDB()

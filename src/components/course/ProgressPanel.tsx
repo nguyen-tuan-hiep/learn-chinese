@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react'
 import type { CourseModel } from '@/lib/courseModel'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { ProgressRing } from '@/components/ui/Progress'
+import { art, artStyle } from '@/lib/art'
 import { levelColor } from '@/lib/palette'
 
 /**
@@ -12,7 +13,7 @@ import { levelColor } from '@/lib/palette'
  * Phones stack the two halves.
  */
 export function ProgressPanel({ course, skipped, partLabel, error, className = '' }: {
-  course: Pick<CourseModel, 'version' | 'summary' | 'current'>
+  course: Pick<CourseModel, 'summary' | 'current'>
   skipped: number
   /** Name of the part to continue, e.g. "Vocabulary". */
   partLabel?: string
@@ -22,10 +23,10 @@ export function ProgressPanel({ course, skipped, partLabel, error, className = '
   const { summary, current } = course
   const pct = summary.lessonsTotal ? summary.lessonsDone / summary.lessonsTotal : 0
   const extra = skipped > 0 ? `${skipped} skipped` : ''
-  const part = `HSK ${current?.level} · Lesson ${current?.number}${partLabel ? ` · ${partLabel}` : ''}`
+  const part = `${current?.book} · Lesson ${current?.number}${partLabel ? ` · ${partLabel}` : ''}`
   const subtitle = current?.subtitle?.replace(/ · \d+ new words?$/, '')
-  return <section aria-label="Course progress" style={{ '--tint': levelColor(current?.level ?? 1), '--sun': '55% 160% at 100% 120%' } as CSSProperties}
-    className={`on-light glass-card glow-tiles relative flex flex-col gap-5 overflow-hidden rounded-[2rem] p-5 sm:rounded-[2.25rem] sm:p-7 lg:flex-row lg:items-center lg:gap-8 ${className}`}>
+  return <section aria-label="Course progress" style={{ ...artStyle(art('path-hero')!), '--tint': levelColor(current?.level ?? 1), '--deep': 'oklch(from var(--tint) calc(l - 0.08) calc(c + 0.06) h)' } as CSSProperties}
+    className={`on-light art-tile relative flex flex-col gap-5 overflow-hidden rounded-[2rem] p-5 sm:rounded-[2.25rem] sm:p-7 sm:pb-36 lg:flex-row lg:items-center lg:gap-8 lg:pb-7 lg:art-blur-only ${className}`}>
     <div className="flex items-center gap-4 lg:shrink-0">
       <ProgressRing from="var(--tint)" to="var(--deep)" value={pct} size={80} stroke={8} label="Course progress">
         <span className="font-display text-title3 leading-none font-extrabold"><AnimatedNumber countUp value={Math.round(pct * 100)} /><span className="text-footnote opacity-60">%</span></span>
