@@ -565,10 +565,6 @@ fieldset { min-width: 0; }
   inset: 0;
   z-index: -1;
   background: var(--art) right bottom / contain no-repeat;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%), linear-gradient(to right, transparent, #000 12%);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to bottom, transparent, #000 18%), linear-gradient(to right, transparent, #000 12%);
-  mask-composite: intersect;
 }
 :root.dark .art-tile { border-color: rgb(255 255 255 / 0.07); box-shadow: 0 1px 2px rgb(0 0 0 / 0.45); }
 :root.dark .art-tile::before,
