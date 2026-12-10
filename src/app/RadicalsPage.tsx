@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { ArrowRight, ChevronLeft, PenLine } from 'lucide-react'
 import { RADICALS, RADICAL_GROUPS, type Radical, type RadicalGroup } from '@/data/radicals'
 import radicalChars from '@/data/radicalChars.json'
+import { LESSONS } from '@/data/course'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Segmented } from '@/components/ui/Segmented'
 import { Sheet } from '@/components/ui/Sheet'
@@ -21,7 +22,10 @@ const CHARS = radicalChars as unknown as Record<string, Example[]>
 // Each theme borrows one of the level pastels, so the page sits in the same palette as the HSK tiles.
 const GROUP_TINT: Record<RadicalGroup, number> = { people: 5, body: 6, mind: 4, nature: 1, action: 2, things: 3 }
 const tint = (r: Radical) => ({ '--tint': levelColor(GROUP_TINT[r.group]) }) as CSSProperties
-const examples = (r: Radical) => CHARS[r.form] ?? []
+// Only characters the course's books use (words and proper nouns): radicalChars.json covers a wider word list,
+// so a new book's characters show up here once its JSON is added.
+const IN_COURSE = new Set(LESSONS.flatMap((l) => [...l.words, ...l.properNouns]).flatMap((w) => [...w.hanzi]))
+const examples = (r: Radical) => (CHARS[r.form] ?? []).filter(([c]) => IN_COURSE.has(c))
 const title = (s: string) => s[0].toUpperCase() + s.slice(1)
 
 type Filter = 'all' | RadicalGroup
