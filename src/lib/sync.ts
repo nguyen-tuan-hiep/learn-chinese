@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Transaction } from 'dexie'
-import { db, type DayLog, type LessonState, type SavedWord, type StoredCard, type StoredReview } from './db'
+import { db, type DayLog, type LessonState, type SavedWord, type StoredCard, type StoredReview, type WordList } from './db'
+import { DEFAULT_LIST, inLists } from './saved'
 import { useSettings } from '@/store/settings'
 import { base32, deriveKeys, hideId, open, seal, type SyncKeys } from './syncCrypto'
 import { replayCard } from './fsrsScheduler'
@@ -15,7 +16,10 @@ import { getScheduler } from './srs'
  *   review  `<cardId>@<reviewISO>` append-only; `{cardId, review, undone: true}` takes one back (iOS undo)
  *   day     `<date>@<device>`     each device writes its own; screens add them up
  *   setting `desiredRetention`, … `{value}`; newer wins
- *   saved   word id               `{wordId, savedAt|null}`; newer wins
+ *   saved   word id               `{wordId, savedAt, lists}` (collection ids); newer wins; unsaved: deleted
+ *   saved   `list:<id>`           a collection: `{wordId: id, savedAt: null, list: {name, icon, color, created}}`; newer wins; deleted: deleted
+ * A deleted record has no data on the server, only its hidden id: the row here stays until its delete is pushed, then goes.
+ * (Older builds sent `savedAt: null` and `removed: true` instead; both are still read as deletes.)
  */
 
 /** The deployed Worker; `npm run dev` in /worker serves it at localhost for development. */
@@ -54,6 +58,7 @@ export const useSync = create<SyncState>()(persist(
 export async function setSyncKey(key: string | null) {
   await db.syncMeta.put({ id: 'main', cursor: 0, lastPushAt: 0 })
   localStorage.removeItem(PURGED)
+  localStorage.removeItem(DELETES_PUSHED)
   const old = useSync.getState().key
   useSync.setState({ key, lastSync: null, status: 'idle', error: null, ...(key ? {} : { previous: old }) })
   if (key) void sync()
@@ -67,7 +72,7 @@ function soon() {
   clearTimeout(timer)
   timer = setTimeout(() => void sync(), 5000)
 }
-for (const table of [db.cards, db.reviews, db.days, db.lessonState, db.saved]) {
+for (const table of [db.cards, db.reviews, db.days, db.lessonState, db.saved, db.lists]) {
   table.hook('creating', (_key, obj: any, tx) => {
     if (isRemote(tx)) return
     obj.updatedAt = Date.now(); delete obj.remote
@@ -128,16 +133,30 @@ async function collect(since: number, device: string): Promise<Change[]> {
   const pick = <T,>(t: { toArray(): Promise<T[]>; where(i: string): any }): Promise<T[]> =>
     since === 0 ? t.toArray() : t.where('updatedAt').above(since).toArray()
   const own = (r: any) => since === 0 || !r.remote
-  const [cards, reviews, days, lessons, saved] = await Promise.all([
+  type Stamped<T> = T & { updatedAt?: number; remote?: number }
+  // Deletes kept from older builds (unsaved rows) go once, whenever they were made.
+  const old = !localStorage.getItem(DELETES_PUSHED)
+  const [cards, reviews, days, lessons, savedNew, listRows, savedOld] = await Promise.all([
     pick<StoredCard>(db.cards), pick<StoredReview>(db.reviews), pick<DayLog & { updatedAt?: number }>(db.days), pick<LessonState>(db.lessonState),
-    pick<SavedWord & { updatedAt?: number; remote?: number }>(db.saved),
+    pick<Stamped<SavedWord>>(db.saved), pick<Stamped<WordList>>(db.lists),
+    old ? db.saved.filter((w) => !w.savedAt).toArray() as Promise<Stamped<SavedWord>[]> : [],
   ])
+  const saved = [...new Map([...savedOld, ...savedNew].map((w) => [w.wordId, w])).values()]
+  const gone = (id: string, at: number): Change => ({ kind: 'saved', id, data: null, updatedAt: at, deleted: true })
   return [
     ...cards.filter(own).map((c): Change => ({ kind: 'card', id: c.id, data: { ...plain(c), id: c.id }, updatedAt: cardStamp(c) })),
     ...lessons.filter(own).map((l): Change => ({ kind: 'lesson', id: l.lessonId, data: plain(l), updatedAt: lessonStamp(l) })),
     ...reviews.filter(own).map((r): Change => ({ kind: 'review', id: `${r.cardId}@${new Date(r.review).toISOString()}`, data: plain(r), updatedAt: r.updatedAt ?? (ms(r.review) || 1) })),
     ...days.map((d): Change => ({ kind: 'day', id: `${d.date}@${device}`, data: { date: d.date, seconds: d.seconds }, updatedAt: d.updatedAt ?? 1 })),
-    ...saved.filter(own).map((w): Change => ({ kind: 'saved', id: w.wordId, data: { wordId: w.wordId, savedAt: w.savedAt ?? null }, updatedAt: w.updatedAt ?? (w.savedAt || 1) })),
+    ...saved.filter(own).map((w): Change => w.savedAt
+      ? { kind: 'saved', id: w.wordId, data: { wordId: w.wordId, savedAt: w.savedAt, lists: inLists(w) }, updatedAt: w.updatedAt ?? w.savedAt }
+      : gone(w.wordId, w.updatedAt ?? 1)),
+    // shortcut: collections ride on the "saved" kind, as older Workers accept no new kinds; give them a kind of their
+    // own once no device runs a build from before collections.
+    ...listRows.filter(own).map((l): Change => l.removed ? gone(`list:${l.id}`, l.updatedAt ?? 1) : {
+      kind: 'saved', id: `list:${l.id}`, updatedAt: l.updatedAt ?? l.created,
+      data: { wordId: `list:${l.id}`, savedAt: null, list: { name: l.name, icon: l.icon ?? null, color: l.color ?? null, created: l.created } },
+    }),
     ...collectSettings(since),
   ]
 }
@@ -171,13 +190,22 @@ function revive(c: Change): any {
     case 'day': return { date: dayKey(d.date), seconds: num(d.seconds) }
     case 'saved': {
       if (d.wordId !== c.id) throw 0
-      return d.savedAt == null ? { wordId: c.id } : { wordId: c.id, savedAt: num(d.savedAt) }
+      if (c.id.startsWith('list:')) {
+        const l = d.list ?? {}, id = c.id.slice(5)
+        if (!id || id === DEFAULT_LIST) throw 0
+        if (l.removed === true) return { id, removed: true }
+        if (typeof l.name !== 'string' || !l.name) throw 0
+        const key = (v: unknown) => (typeof v === 'string' ? v : undefined)
+        return { id, name: l.name, icon: key(l.icon), color: key(l.color), created: typeof l.created === 'number' ? l.created : c.updatedAt }
+      }
+      const lists = Array.isArray(d.lists) ? d.lists.filter((x: unknown) => typeof x === 'string') : undefined
+      return d.savedAt == null ? { wordId: c.id } : { wordId: c.id, savedAt: num(d.savedAt), ...(lists ? { lists } : {}) }
     }
   }
 }
 
 async function apply(changes: Change[], device: string) {
-  await db.transaction('rw', [db.cards, db.reviews, db.lessonState, db.remoteDays, db.saved], async (tx) => {
+  await db.transaction('rw', [db.cards, db.reviews, db.lessonState, db.remoteDays, db.saved, db.lists], async (tx) => {
     (tx as any).__remote = true
     // Cards whose card row or reviews changed here: rebuilt from the merged review log at the end.
     const touched = new Set<string>()
@@ -202,9 +230,16 @@ async function apply(changes: Change[], device: string) {
         const local = await db.lessonState.get(c.id)
         if (local && lessonStamp(local) >= c.updatedAt) continue
         if (row) await db.lessonState.put({ ...row, ...stamp }); else if (local) await db.lessonState.delete(c.id)
+      } else if (c.kind === 'saved' && row && c.id.startsWith('list:')) {
+        const local = await db.lists.get(row.id) as (WordList & { updatedAt?: number }) | undefined
+        if (local && (local.updatedAt ?? local.created) >= c.updatedAt) continue
+        if (row.removed) { if (local) await db.lists.delete(row.id) } else await db.lists.put({ ...row, ...stamp })
       } else if (c.kind === 'saved' && row) {
         const local = await db.saved.get(c.id) as (SavedWord & { updatedAt?: number }) | undefined
-        if (!local || (local.updatedAt ?? local.savedAt ?? 0) < c.updatedAt) await db.saved.put({ ...row, ...stamp })
+        if (local && (local.updatedAt ?? local.savedAt ?? 0) >= c.updatedAt) continue
+        // Unsaved elsewhere (an older build's way of deleting): the row goes. An older app sends no collections: keep these.
+        if (!row.savedAt) { if (local) await db.saved.delete(c.id) }
+        else await db.saved.put({ ...row, lists: row.lists ?? local?.lists, ...stamp })
       } else if (c.kind === 'review' && row) {
         const at = row.review.getTime()
         const dup = await db.reviews.where('cardId').equals(row.cardId).filter((r) => new Date(r.review).getTime() === at).count()
@@ -232,6 +267,7 @@ async function apply(changes: Change[], device: string) {
 /** What the server stores: the id hidden, `{id, data}` sealed. */
 async function lock(keys: SyncKeys, c: Change) {
   const hid = await hideId(keys, c.kind, c.id)
+  if (c.deleted) return { kind: c.kind, id: hid, data: null, updatedAt: c.updatedAt, deleted: true }
   return { kind: c.kind, id: hid, data: await seal(keys, c.kind, hid, { id: c.id, data: c.data }), updatedAt: c.updatedAt }
 }
 
@@ -258,6 +294,27 @@ async function post(keys: SyncKeys, body: { since: number; device: string; chang
   if (!res.ok) throw new Error(`Sync failed (${res.status}).`)
   return res.json()
 }
+
+/**
+ * Saved words and collections deleted on another device. Their ids are hidden and their data is gone, so each is matched
+ * against the hidden ids of the rows here. A word's own record says which collections it is still in.
+ */
+async function forget(keys: SyncKeys, gone: Change[]) {
+  if (!gone.length) return
+  const [words, lists] = await Promise.all([db.saved.toArray(), db.lists.toArray()])
+  const rows = new Map<string, { table: 'saved' | 'lists'; key: string; at: number }>()
+  for (const w of words as (SavedWord & { updatedAt?: number })[]) rows.set(await hideId(keys, 'saved', w.wordId), { table: 'saved', key: w.wordId, at: w.updatedAt ?? w.savedAt ?? 0 })
+  for (const l of lists as (WordList & { updatedAt?: number })[]) rows.set(await hideId(keys, 'saved', `list:${l.id}`), { table: 'lists', key: l.id, at: l.updatedAt ?? l.created })
+  await db.transaction('rw', [db.saved, db.lists], async () => {
+    for (const c of gone) {
+      const r = rows.get(c.id)
+      if (r && r.at < c.updatedAt) await db[r.table].delete(r.key)
+    }
+  })
+}
+
+/** Set once the unsaved rows kept from older builds have been pushed as deletes; cleared with the key. */
+const DELETES_PUSHED = 'hanyu-sync-deletes-pushed'
 
 /** Set once this key's HSK 2.0 records on the server are emptied; cleared with the key. */
 const PURGED = 'hanyu-sync-hsk2-purged'
@@ -314,6 +371,7 @@ async function run() {
         useSync.setState({ status: 'idle' })
         return
       }
+      await forget(keys, body.changes.filter((c) => c.deleted && c.kind === 'saved'))
       const pulled = (await Promise.all(body.changes.map((c) => unlock(keys, c)))).filter((c): c is Change => c !== null)
       applySettings(pulled)
       await apply(pulled, device)
@@ -321,6 +379,10 @@ async function run() {
       await db.syncMeta.put({ id: 'main', cursor, lastPushAt: meta.lastPushAt })
     }
     await db.syncMeta.put({ id: 'main', cursor, lastPushAt: started })
+    // Their deletes are on the server now: the rows go here too.
+    await db.saved.filter((w: any) => !w.savedAt && (w.updatedAt ?? 0) < started).delete()
+    await db.lists.filter((l: any) => !!l.removed && (l.updatedAt ?? 0) < started).delete()
+    localStorage.setItem(DELETES_PUSHED, '1')
     if (!localStorage.getItem(PURGED)) await purgeOldCourse(keys, device)
     useSync.setState({ status: 'idle', lastSync: Date.now() })
   } catch (e) {

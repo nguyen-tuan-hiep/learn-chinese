@@ -73,10 +73,27 @@ export interface LessonState {
   skipped?: boolean
 }
 
-/** A word the learner saved to come back to. Unsaving keeps the row without `savedAt`, so sync can pass it on. */
+/** A word the learner saved to come back to. Unsaving keeps the row without `savedAt` until sync has pushed the delete. */
 export interface SavedWord {
   wordId: string
   savedAt?: number
+  /** The collections it's in (WordList ids, or Default's). None on a saved row means Default. */
+  lists?: string[]
+}
+
+/**
+ * A collection of saved words the learner named (iOS: WordList). Default has no row: it can't be renamed or deleted.
+ * Deleting keeps the row with `removed` until sync has pushed the delete, then it goes.
+ */
+export interface WordList {
+  id: string
+  name: string
+  /** An icon key from COLLECTION_ICONS (the iOS app's SF Symbol names); none shows a folder. */
+  icon?: string
+  /** A colour key from COLLECTION_COLORS; none is plain ink. */
+  color?: string
+  created: number
+  removed?: boolean
 }
 
 class HanyuDB extends Dexie {
@@ -91,6 +108,7 @@ class HanyuDB extends Dexie {
   remoteDays!: Table<RemoteDay, string>
   syncMeta!: Table<SyncMeta, string>
   saved!: Table<SavedWord, string>
+  lists!: Table<WordList, string>
 
   constructor() {
     // Version numbers start over in a new database; the old one ("learn-chinese", up to version 12) is copied in once.
@@ -100,6 +118,7 @@ class HanyuDB extends Dexie {
       lessonState: 'lessonId, updatedAt', studyPlans: 'id', planDays: 'date', planWeeks: 'week', restoreJournal: 'id',
       remoteDays: 'id, date', syncMeta: 'id', saved: 'wordId, updatedAt',
     })
+    this.version(2).stores({ lists: 'id, updatedAt' })
     this.on('ready', (db) => copyOld(db as HanyuDB))
   }
 }

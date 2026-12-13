@@ -119,7 +119,7 @@ export function SettingsPage() {
                 <Button
                   variant="danger"
                   onClick={async () => {
-                    await Promise.all([db.cards.clear(), db.reviews.clear(), db.days.clear(), db.lessonState.clear(), db.remoteDays.clear(), db.saved.clear()])
+                    await Promise.all([db.cards.clear(), db.reviews.clear(), db.days.clear(), db.lessonState.clear(), db.remoteDays.clear(), db.saved.clear(), db.lists.clear()])
                     // Clearing writes no records, so sync would leave this browser empty and out of step: turn it off instead.
                     await setSyncKey(null)
                     setConfirmReset(false)

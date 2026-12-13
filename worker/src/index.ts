@@ -4,6 +4,8 @@
  * Authorization is a token derived from the Sync Key (Bearer); only its SHA-256 is stored.
  * Records arrive end-to-end encrypted: ids are HMACs and `data` is ciphertext, so the server never reads progress.
  * A space no device has synced for IDLE_DAYS is dropped daily; the next device to sync is told (`empty`) and pushes all it has.
+ * A deleted record keeps no data, only its hidden id and stamp, so other devices learn of the delete; it goes for good after
+ * TOMBSTONE_DAYS. A device that hasn't synced in that time keeps what it had.
  */
 
 interface Env { DB: D1Database }
@@ -16,6 +18,7 @@ const MAX_PUSH = 500
 const MAX_DATA = 8_000 // sealed records: base64 of the JSON plus nonce and tag
 const PAGE = 1000
 const IDLE_DAYS = 15
+const TOMBSTONE_DAYS = 30
 /** The next seq: past every seq ever handed out, dropped spaces' included. */
 const NEXT_SEQ = `(SELECT max(coalesce((SELECT max(seq) FROM records), 0), coalesce((SELECT v FROM meta WHERE k = 'seq'), 0)) + 1)`
 
@@ -117,13 +120,14 @@ export default {
     })
   },
 
-  /** Daily (wrangler.toml cron): drops every space no device has synced for IDLE_DAYS. */
+  /** Daily (wrangler.toml cron): drops every space no device has synced for IDLE_DAYS, and deletes older than TOMBSTONE_DAYS. */
   async scheduled(_: ScheduledController, env: Env): Promise<void> {
     const cutoff = Date.now() - IDLE_DAYS * 86_400_000
     await env.DB.batch([
       env.DB.prepare(`INSERT INTO meta (k, v) VALUES ('seq', ${NEXT_SEQ} - 1) ON CONFLICT (k) DO UPDATE SET v = excluded.v`),
       env.DB.prepare('DELETE FROM records WHERE space IN (SELECT space FROM spaces WHERE seen_at < ?1)').bind(cutoff),
       env.DB.prepare('DELETE FROM spaces WHERE seen_at < ?1').bind(cutoff),
+      env.DB.prepare('DELETE FROM records WHERE deleted = 1 AND updated_at < ?1').bind(Date.now() - TOMBSTONE_DAYS * 86_400_000),
     ])
   },
 }

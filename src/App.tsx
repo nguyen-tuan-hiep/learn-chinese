@@ -13,6 +13,7 @@ const PronunciationPage = lazy(() => import('./app/PronunciationPage').then((m) 
 const ReviewPage = lazy(() => import('./app/ReviewPage').then((m) => ({ default: m.ReviewPage })))
 const RadicalsPage = lazy(() => import('./app/RadicalsPage').then((m) => ({ default: m.RadicalsPage })))
 const SavedPage = lazy(() => import('./app/SavedPage').then((m) => ({ default: m.SavedPage })))
+const SavedWordsPage = lazy(() => import('./app/SavedPage').then((m) => ({ default: m.SavedWordsPage })))
 const StatsPage = lazy(() => import('./app/StatsPage').then((m) => ({ default: m.StatsPage })))
 const SettingsPage = lazy(() => import('./app/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const StartPage = lazy(() => import('./app/StartPage').then((m) => ({ default: m.StartPage })))
@@ -53,6 +54,7 @@ export default function App() {
           <Route path="pronunciation" element={<PronunciationPage />} />
           <Route path="radicals" element={<RadicalsPage />} />
           <Route path="saved" element={<SavedPage />} />
+          <Route path="saved/:list" element={<SavedWordsPage />} />
           <Route path="stats" element={<StatsPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="start" element={<StartPage />} />
