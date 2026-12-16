@@ -4,8 +4,9 @@ import { StreakFlame } from '@/components/ui/StreakFlame'
 import { WordsIcon } from '@/components/ui/GlyphIcons'
 
 /** A row on the ink sidebar (desktop) and the phone menu: a light pill when open, a faint wash on hover. */
+/** Short windows get closer rows, so the whole sidebar fits a small laptop. */
 export const sideItem = (isActive: boolean, collapsed = false) =>
-  `group relative flex min-h-12 items-center gap-3 rounded-full py-1.5 text-callout font-semibold transition-colors ${collapsed ? 'justify-center px-1.5' : 'pr-4 pl-1.5'} ${isActive ? 'bg-(--pill-on-ink) shadow-(--pill-on-ink-shadow) text-white' : 'text-white/70 hover:bg-(--hover-on-ink) hover:text-white'}`
+  `group relative flex min-h-12 items-center gap-3 rounded-full py-1.5 text-callout font-semibold transition-colors [@media(max-height:54rem)]:min-h-10 [@media(max-height:54rem)]:py-0 ${collapsed ? 'justify-center px-1.5' : 'pr-4 pl-1.5'} ${isActive ? 'bg-(--pill-on-ink) shadow-(--pill-on-ink-shadow) text-white' : 'text-white/70 hover:bg-(--hover-on-ink) hover:text-white'}`
 
 /** Today's streak and minutes: on the ink sidebar (`ink`), or as a page card in the phone menu (`card`). */
 export function TodayCard({ streak, minutes, goal, tone = 'ink' }: { streak: number; minutes: number; goal: number; tone?: 'ink' | 'card' }) {

@@ -96,6 +96,13 @@ export interface WordList {
   removed?: boolean
 }
 
+/** A badge the learner has earned (lib/achievements). Kept once earned, even if a word is later taken back. */
+export interface Earned {
+  id: string
+  /** When it was reached, in ms. */
+  at: number
+}
+
 class HanyuDB extends Dexie {
   cards!: Table<StoredCard, string>
   reviews!: Table<StoredReview, number>
@@ -109,6 +116,7 @@ class HanyuDB extends Dexie {
   syncMeta!: Table<SyncMeta, string>
   saved!: Table<SavedWord, string>
   lists!: Table<WordList, string>
+  earned!: Table<Earned, string>
 
   constructor() {
     // Version numbers start over in a new database; the old one ("learn-chinese", up to version 12) is copied in once.
@@ -119,6 +127,8 @@ class HanyuDB extends Dexie {
       remoteDays: 'id, date', syncMeta: 'id', saved: 'wordId, updatedAt',
     })
     this.version(2).stores({ lists: 'id, updatedAt' })
+    // Earlier builds skipped the badges the iOS app synced: pull everything once more to get them.
+    this.version(3).stores({ earned: 'id, updatedAt' }).upgrade((tx) => tx.table('syncMeta').toCollection().modify({ cursor: 0 }))
     this.on('ready', (db) => copyOld(db as HanyuDB))
   }
 }

@@ -44,8 +44,8 @@ export default defineConfig(({ command, isPreview }) => {
         // Manifest icons and every .svg are added on their own; this is the one icon iOS asks for besides them.
         includeAssets: ['apple-touch-icon.png'],
         manifest: {
-          name: 'Hànyǔ · Learn Chinese',
-          short_name: 'Hànyǔ',
+          name: 'Baobao · Learn Chinese',
+          short_name: 'Baobao',
           description: 'Learn Chinese from zero: pronunciation, vocabulary and HSK lessons.',
           lang: 'en',
           start_url: './',

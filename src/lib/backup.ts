@@ -1,3 +1,4 @@
+import { startAchievementsOver } from './achievements'
 import { inLists } from './saved'
 import { db, type DayLog, type LessonState, type PlanDay, type PlanWeek, type SavedWord, type StoredCard, type StoredReview, type StudyPlan } from './db'
 import { useSettings, type SrsSettings } from '@/store/settings'
@@ -21,12 +22,14 @@ export interface StudyBackup {
   saved: (Required<Pick<SavedWord, 'wordId' | 'savedAt'>> & { lists?: string[] })[]
   /** The learner's collections (the iOS app's addition; older backups have none). */
   collections?: { id: string; name: string; icon?: string; color?: string }[]
+  /** Badges and when each was earned (older backups have none). */
+  achievements?: { id: string; at: string }[]
 }
 
 export async function exportBackup(): Promise<StudyBackup> {
   const { fsrsModel, fsrsWeights, desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes } = useSettings.getState()
   const srsSettings: SrsSettings = { fsrsModel, fsrsWeights: [...fsrsWeights], desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes }
-  return db.transaction('r', [db.cards, db.reviews, db.days, db.lessonState, db.studyPlans, db.planDays, db.planWeeks, db.saved, db.lists], async () => ({
+  return db.transaction('r', [db.cards, db.reviews, db.days, db.lessonState, db.studyPlans, db.planDays, db.planWeeks, db.saved, db.lists, db.earned], async () => ({
     format: 'learn-chinese' as const, version: 0 as const, exportedAt: new Date().toISOString(),
     cards: await db.cards.toArray(), reviews: await db.reviews.toArray(), days: await db.days.toArray(), lessons: await db.lessonState.toArray(),
     studyPlan: await db.studyPlans.get('main') ?? null, planDays: await db.planDays.toArray(), planWeeks: await db.planWeeks.toArray(),
@@ -34,6 +37,7 @@ export async function exportBackup(): Promise<StudyBackup> {
     saved: (await db.saved.toArray()).filter((w) => w.savedAt).map((w) => ({ wordId: w.wordId, savedAt: w.savedAt!, lists: inLists(w) })),
     collections: (await db.lists.toArray()).filter((l) => !l.removed).sort((a, b) => a.created - b.created)
       .map(({ id, name, icon, color }) => ({ id, name, icon, color })),
+    achievements: (await db.earned.toArray()).map(({ id, at }) => ({ id, at: new Date(at).toISOString() })),
   }))
 }
 
@@ -171,12 +175,17 @@ export function parseBackup(source: string): StudyBackup {
     const c = row(value)
     return typeof c.id === 'string' && c.id && c.id !== 'default' && typeof c.name === 'string' && c.name ? [{ id: c.id, name: c.name, icon: key(c.icon), color: key(c.color) }] : []
   }), (c) => c.id)
-  return { format: 'learn-chinese', version: 0, exportedAt: date(data.exportedAt).toISOString(), cards, reviews, days, lessons, studyPlan, planDays, planWeeks, srsSettings, saved, collections }
+  const achievements = unique(list(data.achievements ?? []).map((value) => {
+    const a = row(value)
+    return { id: str(a.id), at: date(a.at).toISOString() }
+  }), (a) => a.id)
+  return { format: 'learn-chinese', version: 0, exportedAt: date(data.exportedAt).toISOString(), cards, reviews, days, lessons, studyPlan, planDays, planWeeks, srsSettings, saved, collections, achievements }
 }
 
 /** Replace atomically after the user reviews and confirms the backup. */
 export async function restoreBackup(backup: StudyBackup) {
-  await db.transaction('rw', [db.cards, db.reviews, db.days, db.lessonState, db.studyPlans, db.planDays, db.planWeeks, db.restoreJournal, db.saved, db.lists], async () => {
+  startAchievementsOver()
+  await db.transaction('rw', [db.cards, db.reviews, db.days, db.lessonState, db.studyPlans, db.planDays, db.planWeeks, db.restoreJournal, db.saved, db.lists, db.earned], async () => {
     await db.cards.clear(); await db.reviews.clear(); await db.days.clear(); await db.lessonState.clear()
     await db.studyPlans.clear(); await db.planDays.clear(); await db.planWeeks.clear()
     await db.restoreJournal.clear()
@@ -186,6 +195,7 @@ export async function restoreBackup(backup: StudyBackup) {
     await db.planDays.bulkAdd(backup.planDays); await db.planWeeks.bulkAdd(backup.planWeeks)
     await db.saved.clear(); await db.saved.bulkAdd(backup.saved)
     await db.lists.clear(); await db.lists.bulkAdd((backup.collections ?? []).map((c, i) => ({ ...c, created: Date.now() + i })))
+    await db.earned.clear(); await db.earned.bulkAdd((backup.achievements ?? []).map((a) => ({ id: a.id, at: Date.parse(a.at) })))
     await db.restoreJournal.put({
       id: 'srs-settings', settings: { ...backup.srsSettings, fsrsWeights: [...backup.srsSettings.fsrsWeights] },
     })

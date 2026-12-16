@@ -1,5 +1,5 @@
 /**
- * Sync for Hànyǔ (web) and Baobao (iOS). One endpoint, POST /sync:
+ * Sync for Baobao on the web and iOS. One endpoint, POST /sync:
  * the client pushes its changed records and pulls everything newer than its cursor.
  * Authorization is a token derived from the Sync Key (Bearer); only its SHA-256 is stored.
  * Records arrive end-to-end encrypted: ids are HMACs and `data` is ciphertext, so the server never reads progress.

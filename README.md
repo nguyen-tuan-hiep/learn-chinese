@@ -1,4 +1,4 @@
-# Tự học Hànyǔ
+# Baobao · Tự học tiếng Trung
 
 Web app tự học từ vựng tiếng Trung: phát âm, từ vựng theo giáo trình HSK 2.0 và 3.0, ôn tập bằng FSRS. Chạy hoàn toàn trên trình duyệt, cài được như PWA.
 
@@ -13,7 +13,9 @@ Web app tự học từ vựng tiếng Trung: phát âm, từ vựng theo giáo 
 | `/pronunciation` | Luyện âm, thanh điệu và gõ pinyin. Người mới nên bắt đầu ở đây (`/start` chuyển tới phần phù hợp). |
 | `/lesson` | Giáo trình HSK 2.0 / 3.0 (chọn trong Cài đặt). Mỗi bài là một danh sách từ mới kèm nghe, nét chữ. |
 | `/review` | Ôn tập ngắt quãng theo thuật toán FSRS. |
+| `/practice` | Trò chơi ngắn với từ đã học: ghép cặp, nghe, thanh điệu, từ hay quên. Không lưu điểm. |
 | `/stats` | Thống kê thời gian học, chuỗi ngày, lịch sử ôn. |
+| `/achievements` | Huy hiệu đã đạt, dùng chung với app iOS qua đồng bộ. |
 | `/settings` | Mục tiêu hằng ngày, tham số lặp lại ngắt quãng, giọng đọc, giao diện, sao lưu và xoá tiến độ. |
 
 ### Cách học từ vựng
@@ -30,7 +32,7 @@ Dùng [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs). Trong Cài �
 ## Dữ liệu và quyền riêng tư
 
 - Tiến độ lưu trong IndexedDB của trình duyệt (Dexie), không có tài khoản hay đồng bộ.
-- Sao lưu: tải file JSON ở Cài đặt. Bản sao gồm tiến độ bài, thời gian học, lịch sử ôn và cài đặt lặp lại ngắt quãng; không gồm giọng đọc và giao diện.
+- Sao lưu: tải file JSON ở Cài đặt. Bản sao gồm tiến độ bài, huy hiệu, thời gian học, lịch sử ôn và cài đặt lặp lại ngắt quãng; không gồm giọng đọc và giao diện.
 - Khôi phục có bước xem trước và xác nhận thay thế; mọi thay đổi ghi trong một transaction.
 
 ## Chạy tại máy

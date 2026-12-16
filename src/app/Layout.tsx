@@ -2,6 +2,7 @@ import { cheer } from '@/store/mascot'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Splash } from '@/components/mascot/Splash'
 import { StreakCelebration } from '@/components/mascot/StreakCelebration'
+import { NewAchievements } from '@/components/achievements/NewAchievements'
 import { useStudyData } from '@/lib/useStudyData'
 import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent, useTransform, type PanInfo } from 'framer-motion'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
@@ -31,7 +32,7 @@ import { useScrollCompact } from '@/lib/useScrollCompact'
 const SettingsIcon = LINE_ICONS['/settings']
 
 function Brand() {
-  return <Link to="/" data-brand className="flex items-center gap-2.5 rounded-full" aria-label="Hànyǔ · Home">
+  return <Link to="/" data-brand className="flex items-center gap-2.5 rounded-full" aria-label="Baobao · Home">
     <BrandMark live className="size-11 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)] hover:-rotate-6 hover:scale-105" />
   </Link>
 }
@@ -168,7 +169,7 @@ export function Layout() {
           <div className="flex min-w-0 flex-1 items-center gap-2 py-1 pl-1">
             <span data-brand className="size-11 shrink-0"><BrandMark live className="size-11" /></span>
             {!collapsed && <span className="min-w-0 flex-1 leading-tight">
-              <span className="block font-display text-title3 font-black tracking-tight text-white">Hànyǔ</span>
+              <span className="block font-display text-title3 font-black tracking-tight text-white">Baobao</span>
               <span className="block truncate text-caption font-semibold text-white/70">New HSK 3.0 course</span>
             </span>}
           </div>
@@ -177,7 +178,7 @@ export function Layout() {
             {collapsed ? <PanelLeftOpen aria-hidden="true" className="size-5" /> : <PanelLeftClose aria-hidden="true" className="size-5" />}
           </button>
         </div>
-        <nav aria-label="Main" className="flex flex-col gap-1.5">
+        <nav aria-label="Main" className="flex flex-col gap-1.5 [@media(max-height:54rem)]:gap-0.5">
           {NAV.map((n) => {
             const Icon = LINE_ICONS[n.to]
             return <NavLink key={n.to} to={n.to} end={n.end} className={side} title={collapsed ? n.label : undefined}>
@@ -251,10 +252,11 @@ export function Layout() {
       <UpdatePrompt />
       {searchUsed.current && <Suspense fallback={null}><SearchPalette /></Suspense>}
       <AnimatePresence>{flame && <StreakCelebration streak={streak} days={days} close={endFlame} />}</AnimatePresence>
+      <NewAchievements wait={splash || flame} />
       {splash && <Splash done={endSplash} />}
 
       <motion.nav aria-label="Main" style={{ x: shift }} className="fixed inset-x-0 bottom-0 z-20 flex md:hidden justify-center px-4 sm:px-8 pb-[max(1rem,env(safe-area-inset-bottom))] standalone:pb-[max(0.5rem,calc(env(safe-area-inset-bottom)-0.5rem))] pointer-events-none">
-        {/* Phone tab bar: a clear glass pill of plain icon tabs, the open one filled on an oval; Saved, Stats and Settings live in the menu. */}
+        {/* Phone tab bar: a clear glass pill of plain icon tabs, the open one filled on an oval; the other pages live in the menu. */}
         <motion.div initial={false} animate={{ scale: dockCompact ? 0.8 : 1, y: dockCompact ? 8 : 0 }} transition={spring.snappy} style={{ transformOrigin: '50% 100%' }}
           className="pointer-events-auto flex w-full items-end gap-2">
           {/* As wide as the page content (same side padding as <main>), the tabs sharing it evenly. */}
@@ -264,7 +266,7 @@ export function Layout() {
             {bead && <motion.span aria-hidden="true" initial={false} animate={{ x: bead.x, width: bead.width, opacity: bead.on ? 1 : 0 }}
               transition={beadFirst.current ? { duration: 0 } : spring.snappy}
               className="dock-bead pointer-events-none absolute top-1.5 bottom-1.5 left-0 rounded-full" />}
-            {NAV.filter((n) => n.to !== '/stats' && n.to !== '/saved').map((n) => {
+            {NAV.filter((n) => n.tab).map((n) => {
               const Icon = LINE_ICONS[n.to]
               return <NavLink key={n.to} to={n.to} end={n.end} aria-label={n.label} title={n.label}
                 className="group relative grid h-12 min-w-0 flex-1 place-items-center rounded-full text-label transition-transform duration-200 active:scale-90">

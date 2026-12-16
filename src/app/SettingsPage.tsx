@@ -10,6 +10,7 @@ import { SyncSettings } from '@/components/SyncSettings'
 import { IconBadge } from '@/components/settings/IconBadge'
 import { SrsSettings } from '@/components/settings/SrsSettings'
 import { SettingsSection, StackedRow } from '@/components/settings/SettingsSection'
+import { startAchievementsOver } from '@/lib/achievements'
 import { db } from '@/lib/db'
 import { setSyncKey } from '@/lib/sync'
 import { chineseVoices, currentVoiceName, hasChineseVoice, setPreferredVoice, speak } from '@/lib/speech'
@@ -107,7 +108,7 @@ export function SettingsPage() {
 
         <StudyBackup />
 
-        <SettingsSection title="Data" footer="Lesson progress, saved words, study time and review history in this browser will be deleted permanently. Sync is turned off; your other devices keep their progress.">
+        <SettingsSection title="Data" footer="Lesson progress, saved words, achievements, study time and review history in this browser will be deleted permanently. Sync is turned off; your other devices keep their progress.">
           {confirmReset ? (
             <div role="alertdialog" aria-label="Confirm delete progress" className="min-w-0 px-4 py-3">
               <div className="flex min-h-8 items-center gap-3">
@@ -119,7 +120,10 @@ export function SettingsPage() {
                 <Button
                   variant="danger"
                   onClick={async () => {
-                    await Promise.all([db.cards.clear(), db.reviews.clear(), db.days.clear(), db.lessonState.clear(), db.remoteDays.clear(), db.saved.clear(), db.lists.clear()])
+                    startAchievementsOver()
+                    // All at once, so no badge is earned again from progress half erased.
+                    const all = [db.cards, db.reviews, db.days, db.lessonState, db.remoteDays, db.saved, db.lists, db.earned]
+                    await db.transaction('rw', all, () => Promise.all(all.map((t) => t.clear())))
                     // Clearing writes no records, so sync would leave this browser empty and out of step: turn it off instead.
                     await setSyncKey(null)
                     setConfirmReset(false)

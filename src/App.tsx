@@ -15,6 +15,8 @@ const RadicalsPage = lazy(() => import('./app/RadicalsPage').then((m) => ({ defa
 const SavedPage = lazy(() => import('./app/SavedPage').then((m) => ({ default: m.SavedPage })))
 const SavedWordsPage = lazy(() => import('./app/SavedPage').then((m) => ({ default: m.SavedWordsPage })))
 const StatsPage = lazy(() => import('./app/StatsPage').then((m) => ({ default: m.StatsPage })))
+const PracticePage = lazy(() => import('./app/PracticePage').then((m) => ({ default: m.PracticePage })))
+const AchievementsPage = lazy(() => import('./app/AchievementsPage').then((m) => ({ default: m.AchievementsPage })))
 const SettingsPage = lazy(() => import('./app/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const StartPage = lazy(() => import('./app/StartPage').then((m) => ({ default: m.StartPage })))
 
@@ -56,6 +58,8 @@ export default function App() {
           <Route path="saved" element={<SavedPage />} />
           <Route path="saved/:list" element={<SavedWordsPage />} />
           <Route path="stats" element={<StatsPage />} />
+          <Route path="practice" element={<PracticePage />} />
+          <Route path="achievements" element={<AchievementsPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="start" element={<StartPage />} />
         </Route>

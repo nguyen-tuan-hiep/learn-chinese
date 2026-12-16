@@ -6,14 +6,16 @@ import { LearnedCard, TodayCard } from './SidebarParts'
 import { useCourse } from '@/lib/courseModel'
 
 const LINKS = [
+  { to: '/practice', label: 'Practice', sub: 'Games with words you know' },
   { to: '/saved', label: 'Saved', sub: 'Words you saved to come back to' },
   { to: '/stats', label: 'Stats', sub: 'Study time and progress' },
+  { to: '/achievements', label: 'Achievements', sub: 'Badges you have earned' },
   { to: '/settings', label: 'Settings', sub: 'Daily goal, speech and theme' },
 ]
 
 /**
  * The phone menu, lying behind the page: it shows when the page slides aside (Layout drives both, and swipes).
- * Today's streak and words learned in it, then what the five-tab bar has no room for: Saved, Stats and Settings.
+ * Today's streak and words learned in it, then what the five-tab bar has no room for.
  */
 export function MobileMenu({ width, onClose, today }: { width: number; onClose: () => void; today: { streak: number; minutes: number; goal: number } }) {
   const { summary } = useCourse()
@@ -21,7 +23,7 @@ export function MobileMenu({ width, onClose, today }: { width: number; onClose: 
     className="h-full overflow-y-auto px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-label">
     <div className="flex items-center gap-3 px-1">
       <BrandMark live className="size-12 shrink-0" />
-      <p className="font-display text-title1 font-black leading-none tracking-tight">Hànyǔ</p>
+      <p className="font-display text-title1 font-black leading-none tracking-tight">Baobao</p>
     </div>
 
     <div className="mt-6"><TodayCard {...today} tone="card" /></div>

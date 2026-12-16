@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Transaction } from 'dexie'
-import { db, type DayLog, type LessonState, type SavedWord, type StoredCard, type StoredReview, type WordList } from './db'
+import { db, type DayLog, type Earned, type LessonState, type SavedWord, type StoredCard, type StoredReview, type WordList } from './db'
 import { DEFAULT_LIST, inLists } from './saved'
 import { useSettings } from '@/store/settings'
 import { base32, deriveKeys, hideId, open, seal, type SyncKeys } from './syncCrypto'
@@ -16,6 +16,7 @@ import { getScheduler } from './srs'
  *   review  `<cardId>@<reviewISO>` append-only; `{cardId, review, undone: true}` takes one back (iOS undo)
  *   day     `<date>@<device>`     each device writes its own; screens add them up
  *   setting `desiredRetention`, … `{value}`; newer wins
+ *   setting `achievement:<id>`   a badge earned: `{value: ms}`; the earliest date wins
  *   saved   word id               `{wordId, savedAt, lists}` (collection ids); newer wins; unsaved: deleted
  *   saved   `list:<id>`           a collection: `{wordId: id, savedAt: null, list: {name, icon, color, created}}`; newer wins; deleted: deleted
  * A deleted record has no data on the server, only its hidden id: the row here stays until its delete is pushed, then goes.
@@ -72,7 +73,7 @@ function soon() {
   clearTimeout(timer)
   timer = setTimeout(() => void sync(), 5000)
 }
-for (const table of [db.cards, db.reviews, db.days, db.lessonState, db.saved, db.lists]) {
+for (const table of [db.cards, db.reviews, db.days, db.lessonState, db.saved, db.lists, db.earned]) {
   table.hook('creating', (_key, obj: any, tx) => {
     if (isRemote(tx)) return
     obj.updatedAt = Date.now(); delete obj.remote
@@ -136,9 +137,9 @@ async function collect(since: number, device: string): Promise<Change[]> {
   type Stamped<T> = T & { updatedAt?: number; remote?: number }
   // Deletes kept from older builds (unsaved rows) go once, whenever they were made.
   const old = !localStorage.getItem(DELETES_PUSHED)
-  const [cards, reviews, days, lessons, savedNew, listRows, savedOld] = await Promise.all([
+  const [cards, reviews, days, lessons, savedNew, listRows, earned, savedOld] = await Promise.all([
     pick<StoredCard>(db.cards), pick<StoredReview>(db.reviews), pick<DayLog & { updatedAt?: number }>(db.days), pick<LessonState>(db.lessonState),
-    pick<Stamped<SavedWord>>(db.saved), pick<Stamped<WordList>>(db.lists),
+    pick<Stamped<SavedWord>>(db.saved), pick<Stamped<WordList>>(db.lists), pick<Stamped<Earned>>(db.earned),
     old ? db.saved.filter((w) => !w.savedAt).toArray() as Promise<Stamped<SavedWord>[]> : [],
   ])
   const saved = [...new Map([...savedOld, ...savedNew].map((w) => [w.wordId, w])).values()]
@@ -157,6 +158,8 @@ async function collect(since: number, device: string): Promise<Change[]> {
       kind: 'saved', id: `list:${l.id}`, updatedAt: l.updatedAt ?? l.created,
       data: { wordId: `list:${l.id}`, savedAt: null, list: { name: l.name, icon: l.icon ?? null, color: l.color ?? null, created: l.created } },
     }),
+    // shortcut: badges ride on the "setting" kind, as older Workers accept no new kinds (see collections above).
+    ...earned.filter(own).map((e): Change => ({ kind: 'setting', id: `achievement:${e.id}`, data: { value: e.at }, updatedAt: e.updatedAt ?? e.at })),
     ...collectSettings(since),
   ]
 }
@@ -205,7 +208,7 @@ function revive(c: Change): any {
 }
 
 async function apply(changes: Change[], device: string) {
-  await db.transaction('rw', [db.cards, db.reviews, db.lessonState, db.remoteDays, db.saved, db.lists], async (tx) => {
+  await db.transaction('rw', [db.cards, db.reviews, db.lessonState, db.remoteDays, db.saved, db.lists, db.earned], async (tx) => {
     (tx as any).__remote = true
     // Cards whose card row or reviews changed here: rebuilt from the merged review log at the end.
     const touched = new Set<string>()
@@ -217,6 +220,14 @@ async function apply(changes: Change[], device: string) {
         if (typeof c.data.cardId !== 'string' || !Number.isFinite(at)) continue
         const gone = await db.reviews.where('cardId').equals(c.data.cardId).filter((r) => new Date(r.review).getTime() === at).primaryKeys()
         if (gone.length) { await db.reviews.bulkDelete(gone); touched.add(c.data.cardId) }
+        continue
+      }
+      if (c.kind === 'setting') {
+        const id = /^achievement:(.+)$/.exec(c.id)?.[1], at = c.data?.value
+        if (!id || typeof at !== 'number' || !(at > 0)) continue
+        const local = await db.earned.get(id)
+        if (!local) await db.earned.add({ id, at, updatedAt: c.updatedAt, remote: 1 } as Earned)
+        else if (at < local.at) await db.earned.update(id, { at })
         continue
       }
       let row: any
