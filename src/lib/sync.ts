@@ -207,6 +207,13 @@ function revive(c: Change): any {
   }
 }
 
+/**
+ * Whether a card's schedule already counts every one of its reviews. It is then kept: each app spreads its due dates in its
+ * own way, so replaying it here would move the word to another day than on the device that answered it.
+ */
+const covers = (card: StoredCard, reviews: StoredReview[]) =>
+  card.reps === reviews.length && ms(card.last_review) === Math.max(...reviews.map((r) => ms(r.review)))
+
 async function apply(changes: Change[], device: string) {
   await db.transaction('rw', [db.cards, db.reviews, db.lessonState, db.remoteDays, db.saved, db.lists, db.earned], async (tx) => {
     (tx as any).__remote = true
@@ -235,7 +242,8 @@ async function apply(changes: Change[], device: string) {
       const stamp = { updatedAt: c.updatedAt, remote: 1 }
       if (c.kind === 'card') {
         const local = await db.cards.get(c.id)
-        if (local && cardStamp(local) >= c.updatedAt) continue
+        // As new as the one here: the same answer, with the schedule the device that gave it showed (see `covers`).
+        if (local && cardStamp(local) > c.updatedAt) continue
         if (row) { await db.cards.put({ ...row, ...stamp }); touched.add(c.id) } else if (local) await db.cards.delete(c.id)
       } else if (c.kind === 'lesson') {
         const local = await db.lessonState.get(c.id)
@@ -260,14 +268,14 @@ async function apply(changes: Change[], device: string) {
         if (!local || local.updatedAt < c.updatedAt) await db.remoteDays.put({ id: c.id, ...row, updatedAt: c.updatedAt })
       }
     }
-    // The review log holds every answer from every device, so each touched card is replayed from it. Its stamps are
+    // The review log holds every answer from every device, so a touched card missing some is replayed from it. Its stamps are
     // kept: every device merges the same log itself, so there is nothing new to push.
     // shortcut: replays with today's retention, so a card whose history spans a retention change gets today's schedule.
     const scheduler = getScheduler()
     for (const id of touched) {
       const local = await db.cards.get(id)
       const reviews = await db.reviews.where('cardId').equals(id).toArray()
-      if (!local || !reviews.length) continue
+      if (!local || !reviews.length || covers(local, reviews)) continue
       await db.cards.put({ ...replayCard(scheduler, local, reviews), updatedAt: local.updatedAt, remote: local.remote })
     }
   })
@@ -373,6 +381,7 @@ async function run() {
     const started = Date.now()
     const pending = await collect(meta.lastPushAt, device)
     let cursor = meta.cursor
+    const pulled: Change[] = []
     for (let i = 0, more = true; i < pending.length || more; i += 500) {
       const body = await post(keys, { since: cursor, device, changes: await Promise.all(pending.slice(i, i + 500).map((c) => lock(keys, c))) })
       // The server holds nothing for this key (dropped after 15 idle days): start over, sending everything this device has.
@@ -383,12 +392,12 @@ async function run() {
         return
       }
       await forget(keys, body.changes.filter((c) => c.deleted && c.kind === 'saved'))
-      const pulled = (await Promise.all(body.changes.map((c) => unlock(keys, c)))).filter((c): c is Change => c !== null)
-      applySettings(pulled)
-      await apply(pulled, device)
+      pulled.push(...(await Promise.all(body.changes.map((c) => unlock(keys, c)))).filter((c): c is Change => c !== null))
       cursor = body.cursor; more = body.more
-      await db.syncMeta.put({ id: 'main', cursor, lastPushAt: meta.lastPushAt })
     }
+    // All pages at once: a card's reviews can come a page after it.
+    applySettings(pulled)
+    await apply(pulled, device)
     await db.syncMeta.put({ id: 'main', cursor, lastPushAt: started })
     // Their deletes are on the server now: the rows go here too.
     await db.saved.filter((w: any) => !w.savedAt && (w.updatedAt ?? 0) < started).delete()

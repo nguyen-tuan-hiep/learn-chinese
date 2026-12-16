@@ -2,7 +2,7 @@ import { createContext, createElement, useContext, useEffect, useMemo, useState,
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type LessonState } from './db'
 import { dateKey, streakFrom } from './progress'
-import { computeStats, type SrsStats } from './srs'
+import { computeStats, State, type SrsStats } from './srs'
 
 function useSharedStudyData() {
   const [now, setNow] = useState(() => new Date())
@@ -22,7 +22,9 @@ function useSharedStudyData() {
     const total = new Map<string, number>()
     for (const d of [...local, ...remote]) total.set(d.date, (total.get(d.date) ?? 0) + d.seconds)
     const days = [...total].map(([date, seconds]) => ({ date, seconds })).sort((a, b) => a.date.localeCompare(b.date))
-    return { cards, reviews, days, lessons, studyPlan, planDays, planWeeks }
+    // The iOS app also sends a card for each word learned but not answered yet. Here such a word has none: it is new, and
+    // waits for the day's limit on new words instead of counting as due.
+    return { cards: cards.filter((c) => c.state !== State.New), reviews, days, lessons, studyPlan, planDays, planWeeks }
   }, [since])
 
   return useMemo(() => {

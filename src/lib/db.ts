@@ -129,6 +129,8 @@ class HanyuDB extends Dexie {
     this.version(2).stores({ lists: 'id, updatedAt' })
     // Earlier builds skipped the badges the iOS app synced: pull everything once more to get them.
     this.version(3).stores({ earned: 'id, updatedAt' }).upgrade((tx) => tx.table('syncMeta').toCollection().modify({ cursor: 0 }))
+    // Earlier builds worked out other devices' due dates anew, some days off: pull everything once more to get the real ones.
+    this.version(4).stores({}).upgrade((tx) => tx.table('syncMeta').toCollection().modify({ cursor: 0 }))
     this.on('ready', (db) => copyOld(db as HanyuDB))
   }
 }
