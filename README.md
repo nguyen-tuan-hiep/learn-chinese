@@ -60,6 +60,8 @@ npm run db:local
 npm run dev
 ```
 
+Muốn tự deploy server đồng bộ riêng: xem [worker/README.md](worker/README.md).
+
 Build và kiểm tra kiểu:
 
 ```sh
