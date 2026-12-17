@@ -9,6 +9,7 @@ import { PageSkeleton } from './skeletons'
 import { ACHIEVEMENTS, badgesOf, KINDS, sentence, tally, type Kind } from '@/lib/achievements'
 import { db } from '@/lib/db'
 import { useStudyData } from '@/lib/useStudyData'
+import { answerCount } from '@/lib/reviewArchive'
 
 const TITLES: Record<Kind, string> = { streak: 'Streak', words: 'Words learned', levels: 'Levels', known: 'Words remembered', reviews: 'Reviews', time: 'Study time' }
 const UNITS: Record<Kind, string> = { streak: 'days in a row', words: 'words', levels: 'words', known: 'words', reviews: 'reviews', time: 'hours' }
@@ -18,7 +19,7 @@ const day = (at: number, month: 'short' | 'long' = 'short') => new Date(at).toLo
 /** Every badge by kind, as in the iOS app: the next one's progress, and the day each was earned. */
 export function AchievementsPage() {
   const { loaded, cards, lessonState, days } = useStudyData()
-  const rows = useLiveQuery(async () => ({ earned: await db.earned.toArray(), reviews: await db.reviews.count() }), [])
+  const rows = useLiveQuery(async () => ({ earned: await db.earned.toArray(), reviews: await answerCount() }), [])
   const reached = useMemo(() => tally({ lessons: lessonState.values(), cards, days, reviews: rows?.reviews ?? 0 }), [lessonState, cards, days, rows?.reviews])
   if (!loaded || !rows) return <PageSkeleton />
   const earned = new Map(rows.earned.map((e) => [e.id, e.at]))

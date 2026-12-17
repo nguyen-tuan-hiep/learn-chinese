@@ -20,6 +20,20 @@ export type StoredReview = any & {
   date: string // YYYY-MM-DD local
 }
 
+/** A word's answers older than 90 days, folded into one row (lib/reviewArchive): counts, and the card as the last of them left it. */
+export interface ReviewArchive {
+  cardId: string
+  reps: number
+  again: number
+  lapses: number
+  state: number
+  learning_steps: number
+  stability: number
+  difficulty: number
+  /** When the last answer folded in was given. */
+  last_review: Date
+}
+
 export interface DayLog {
   date: string
   seconds: number
@@ -106,6 +120,7 @@ export interface Earned {
 class HanyuDB extends Dexie {
   cards!: Table<StoredCard, string>
   reviews!: Table<StoredReview, number>
+  archive!: Table<ReviewArchive, string>
   days!: Table<DayLog, string>
   lessonState!: Table<LessonState, string>
   studyPlans!: Table<StudyPlan, string>
@@ -131,6 +146,7 @@ class HanyuDB extends Dexie {
     this.version(3).stores({ earned: 'id, updatedAt' }).upgrade((tx) => tx.table('syncMeta').toCollection().modify({ cursor: 0 }))
     // Earlier builds worked out other devices' due dates anew, some days off: pull everything once more to get the real ones.
     this.version(4).stores({}).upgrade((tx) => tx.table('syncMeta').toCollection().modify({ cursor: 0 }))
+    this.version(5).stores({ archive: 'cardId' })
     this.on('ready', (db) => copyOld(db as HanyuDB))
   }
 }

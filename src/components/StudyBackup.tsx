@@ -51,7 +51,7 @@ export function StudyBackup() {
         <p className="min-w-0 truncate text-footnote text-secondary-label">{new Date(pending.exportedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</p>
       </div>
       <dl className="mt-3 grid grid-cols-3 gap-2">
-        {[[pending.cards.length, 'Cards'], [pending.reviews.length, 'Reviews'], [pending.lessons.length, 'Lessons']].map(([count, label]) => <div key={label} className="min-w-0 rounded-2xl bg-fill px-3 py-2.5">
+        {[[pending.cards.length, 'Cards'], [pending.reviews.length + (pending.archive ?? []).reduce((n, a) => n + a.reps, 0), 'Reviews'], [pending.lessons.length, 'Lessons']].map(([count, label]) => <div key={label} className="min-w-0 rounded-2xl bg-fill px-3 py-2.5">
           <dd className="text-title3 font-semibold tabular-nums">{count}</dd>
           <dt className="truncate text-footnote text-secondary-label">{label}</dt>
         </div>)}

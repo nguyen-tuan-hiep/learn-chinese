@@ -2,6 +2,7 @@ import { BOOKS, WORDS, type Book } from '@/data/course'
 import { db, type DayLog, type LessonState, type StoredCard } from './db'
 import { dateKey } from './progress'
 import { MATURE_DAYS } from './srs'
+import { answerCount } from './reviewArchive'
 
 /** Badges, with the same ids, goals and rules as the iOS app (Model/Achievements.swift): both sync the same rows. */
 export const KINDS = ['streak', 'words', 'levels', 'known', 'reviews', 'time'] as const
@@ -85,15 +86,16 @@ const BEGUN = 'hanyu-achievements-begun'
  * earns its own quietly: nothing is returned.
  */
 export async function checkAchievements(progress: Omit<Progress, 'reviews'>): Promise<Achievement[]> {
-  const fresh = await db.transaction('rw', [db.earned, db.reviews], async () => {
+  const fresh = await db.transaction('rw', [db.earned, db.reviews, db.archive], async () => {
     const had = new Set(await db.earned.toCollection().primaryKeys())
     const missing = ACHIEVEMENTS.filter((a) => !had.has(a.id))
     if (!missing.length) return []
-    const reached = tally({ ...progress, reviews: await db.reviews.count() })
+    const reviews = await answerCount(), folded = reviews - await db.reviews.count()
+    const reached = tally({ ...progress, reviews })
     const out = missing.filter((a) => reached.get(a.id)!.at)
     for (const a of out) {
-      // The answer that reached it gives the day.
-      const nth = a.kind === 'reviews' ? await db.reviews.orderBy('date').offset(a.goal - 1).first() : null
+      // The answer that reached it gives the day, unless it is so old that it was folded away.
+      const nth = a.kind === 'reviews' && a.goal > folded ? await db.reviews.orderBy('date').offset(a.goal - 1 - folded).first() : null
       await db.earned.add({ id: a.id, at: nth ? new Date(nth.review).getTime() : reached.get(a.id)!.at! })
     }
     return out

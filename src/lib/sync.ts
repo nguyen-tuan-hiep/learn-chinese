@@ -7,6 +7,7 @@ import { useSettings } from '@/store/settings'
 import { base32, deriveKeys, hideId, open, seal, type SyncKeys } from './syncCrypto'
 import { replayCard } from './fsrsScheduler'
 import { getScheduler } from './srs'
+import { cutoff, oldAnswers, parseArchive, take } from './reviewArchive'
 
 /**
  * Local-first sync with the Worker in /worker. Every device keeps its own data and pushes the records it changed;
@@ -17,6 +18,8 @@ import { getScheduler } from './srs'
  *   day     `<date>@<device>`     each device writes its own; screens add them up
  *   setting `desiredRetention`, … `{value}`; newer wins
  *   setting `achievement:<id>`   a badge earned: `{value: ms}`; the earliest date wins
+ *   setting `archive:<cardId>`   a word's answers over 90 days old, folded into one row (lib/reviewArchive), which deletes
+ *                                their review records; the one reaching furthest wins
  *   saved   word id               `{wordId, savedAt, lists}` (collection ids); newer wins; unsaved: deleted
  *   saved   `list:<id>`           a collection: `{wordId: id, savedAt: null, list: {name, icon, color, created}}`; newer wins; deleted: deleted
  * A deleted record has no data on the server, only its hidden id: the row here stays until its delete is pushed, then goes.
@@ -130,17 +133,17 @@ const ms = (d: unknown) => (d instanceof Date ? d.getTime() : typeof d === 'stri
 const cardStamp = (c: any) => c.updatedAt ?? (Math.max(ms(c.last_review), ms(c.createdAt)) || 1)
 const lessonStamp = (l: any) => l.updatedAt ?? (Math.max(l.done?.vocab ?? 0, l.done?.pronunciation ?? 0) || 1)
 
-async function collect(since: number, device: string): Promise<Change[]> {
+async function collect(since: number, device: string, old: Awaited<ReturnType<typeof oldAnswers>>): Promise<Change[]> {
   const pick = <T,>(t: { toArray(): Promise<T[]>; where(i: string): any }): Promise<T[]> =>
     since === 0 ? t.toArray() : t.where('updatedAt').above(since).toArray()
   const own = (r: any) => since === 0 || !r.remote
   type Stamped<T> = T & { updatedAt?: number; remote?: number }
   // Deletes kept from older builds (unsaved rows) go once, whenever they were made.
-  const old = !localStorage.getItem(DELETES_PUSHED)
+  const unsent = !localStorage.getItem(DELETES_PUSHED)
   const [cards, reviews, days, lessons, savedNew, listRows, earned, savedOld] = await Promise.all([
     pick<StoredCard>(db.cards), pick<StoredReview>(db.reviews), pick<DayLog & { updatedAt?: number }>(db.days), pick<LessonState>(db.lessonState),
     pick<Stamped<SavedWord>>(db.saved), pick<Stamped<WordList>>(db.lists), pick<Stamped<Earned>>(db.earned),
-    old ? db.saved.filter((w) => !w.savedAt).toArray() as Promise<Stamped<SavedWord>[]> : [],
+    unsent ? db.saved.filter((w) => !w.savedAt).toArray() as Promise<Stamped<SavedWord>[]> : [],
   ])
   const saved = [...new Map([...savedOld, ...savedNew].map((w) => [w.wordId, w])).values()]
   const gone = (id: string, at: number): Change => ({ kind: 'saved', id, data: null, updatedAt: at, deleted: true })
@@ -161,6 +164,9 @@ async function collect(since: number, device: string): Promise<Change[]> {
     // shortcut: badges ride on the "setting" kind, as older Workers accept no new kinds (see collections above).
     ...earned.filter(own).map((e): Change => ({ kind: 'setting', id: `achievement:${e.id}`, data: { value: e.at }, updatedAt: e.updatedAt ?? e.at })),
     ...collectSettings(since),
+    // Before the deletes: no device may miss the answers without having the row that counts them.
+    ...(since === 0 ? await db.archive.toArray() : old.rows).map((a): Change => ({ kind: 'setting', id: `archive:${a.cardId}`, data: plain(a), updatedAt: ms(a.last_review) })),
+    ...old.old.map((r): Change => ({ kind: 'review', id: `${r.cardId}@${new Date(r.review).toISOString()}`, data: null, updatedAt: Date.now(), deleted: true })),
   ]
 }
 
@@ -211,11 +217,13 @@ function revive(c: Change): any {
  * Whether a card's schedule already counts every one of its reviews. It is then kept: each app spreads its due dates in its
  * own way, so replaying it here would move the word to another day than on the device that answered it.
  */
-const covers = (card: StoredCard, reviews: StoredReview[]) =>
-  card.reps === reviews.length && ms(card.last_review) === Math.max(...reviews.map((r) => ms(r.review)))
+const covers = (card: StoredCard, reviews: StoredReview[], folded = 0) =>
+  card.reps === reviews.length + folded && ms(card.last_review) === Math.max(...reviews.map((r) => ms(r.review)))
 
 async function apply(changes: Change[], device: string) {
-  await db.transaction('rw', [db.cards, db.reviews, db.lessonState, db.remoteDays, db.saved, db.lists, db.earned], async (tx) => {
+  // First: the answers these count are neither kept nor taken in again.
+  await take(changes.flatMap((c) => (c.kind === 'setting' && c.id.startsWith('archive:') && parseArchive(c.data)) || []))
+  await db.transaction('rw', [db.cards, db.reviews, db.archive, db.lessonState, db.remoteDays, db.saved, db.lists, db.earned], async (tx) => {
     (tx as any).__remote = true
     // Cards whose card row or reviews changed here: rebuilt from the merged review log at the end.
     const touched = new Set<string>()
@@ -261,6 +269,7 @@ async function apply(changes: Change[], device: string) {
         else await db.saved.put({ ...row, lists: row.lists ?? local?.lists, ...stamp })
       } else if (c.kind === 'review' && row) {
         const at = row.review.getTime()
+        if (at <= ((await db.archive.get(row.cardId))?.last_review.getTime() ?? 0)) continue
         const dup = await db.reviews.where('cardId').equals(row.cardId).filter((r) => new Date(r.review).getTime() === at).count()
         if (!dup) { await db.reviews.add({ ...row, ...stamp }); touched.add(row.cardId) }
       } else if (c.kind === 'day' && row && !c.id.endsWith(`@${device}`)) {
@@ -275,8 +284,9 @@ async function apply(changes: Change[], device: string) {
     for (const id of touched) {
       const local = await db.cards.get(id)
       const reviews = await db.reviews.where('cardId').equals(id).toArray()
-      if (!local || !reviews.length || covers(local, reviews)) continue
-      await db.cards.put({ ...replayCard(scheduler, local, reviews), updatedAt: local.updatedAt, remote: local.remote })
+      const archive = await db.archive.get(id)
+      if (!local || !reviews.length || covers(local, reviews, archive?.reps)) continue
+      await db.cards.put({ ...replayCard(scheduler, local, reviews, archive), updatedAt: local.updatedAt, remote: local.remote })
     }
   })
 }
@@ -373,13 +383,16 @@ export function sync(): Promise<void> {
 
 async function run() {
   const { key, device } = useSync.getState()
-  if (!key || !navigator.onLine) return
+  if (!key) return take((await oldAnswers()).rows)
+  if (!navigator.onLine) return
   useSync.setState({ status: 'syncing', error: null })
   try {
     const keys = await deriveKeys(key)
     const meta = (await db.syncMeta.get('main')) ?? { id: 'main' as const, cursor: 0, lastPushAt: 0 }
     const started = Date.now()
-    const pending = await collect(meta.lastPushAt, device)
+    // Old answers are folded only by a device that synced since they were given: it has the others' old answers too.
+    const old = meta.lastPushAt > cutoff().getTime() ? await oldAnswers() : { rows: [], old: [] }
+    const pending = await collect(meta.lastPushAt, device, old)
     let cursor = meta.cursor
     const pulled: Change[] = []
     for (let i = 0, more = true; i < pending.length || more; i += 500) {
@@ -398,6 +411,8 @@ async function run() {
     // All pages at once: a card's reviews can come a page after it.
     applySettings(pulled)
     await apply(pulled, device)
+    // Only now that the server has the folded rows: until then the answers stay, and a failed sync loses nothing.
+    await take(old.rows)
     await db.syncMeta.put({ id: 'main', cursor, lastPushAt: started })
     // Their deletes are on the server now: the rows go here too.
     await db.saved.filter((w: any) => !w.savedAt && (w.updatedAt ?? 0) < started).delete()

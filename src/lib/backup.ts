@@ -1,10 +1,11 @@
 import { startAchievementsOver } from './achievements'
 import { inLists } from './saved'
-import { db, type DayLog, type LessonState, type PlanDay, type PlanWeek, type SavedWord, type StoredCard, type StoredReview, type StudyPlan } from './db'
+import { db, type DayLog, type LessonState, type PlanDay, type PlanWeek, type ReviewArchive, type SavedWord, type StoredCard, type StoredReview, type StudyPlan } from './db'
 import { useSettings, type SrsSettings } from '@/store/settings'
 import { checkParameters } from 'ts-fsrs'
 import { createFsrs6Scheduler, FSRS_MODEL_VERSION } from './fsrsScheduler'
 import { recoverPendingRestoreSettings } from './restoreJournal'
+import { parseArchive } from './reviewArchive'
 
 export interface StudyBackup {
   format: 'learn-chinese'
@@ -12,6 +13,8 @@ export interface StudyBackup {
   exportedAt: string
   cards: StoredCard[]
   reviews: StoredReview[]
+  /** Answers over 90 days old, folded per word (older backups have none). */
+  archive?: ReviewArchive[]
   days: DayLog[]
   lessons: LessonState[]
   studyPlan: StudyPlan | null
@@ -29,9 +32,9 @@ export interface StudyBackup {
 export async function exportBackup(): Promise<StudyBackup> {
   const { fsrsModel, fsrsWeights, desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes } = useSettings.getState()
   const srsSettings: SrsSettings = { fsrsModel, fsrsWeights: [...fsrsWeights], desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes }
-  return db.transaction('r', [db.cards, db.reviews, db.days, db.lessonState, db.studyPlans, db.planDays, db.planWeeks, db.saved, db.lists, db.earned], async () => ({
+  return db.transaction('r', [db.cards, db.reviews, db.archive, db.days, db.lessonState, db.studyPlans, db.planDays, db.planWeeks, db.saved, db.lists, db.earned], async () => ({
     format: 'learn-chinese' as const, version: 0 as const, exportedAt: new Date().toISOString(),
-    cards: await db.cards.toArray(), reviews: await db.reviews.toArray(), days: await db.days.toArray(), lessons: await db.lessonState.toArray(),
+    cards: await db.cards.toArray(), reviews: await db.reviews.toArray(), archive: await db.archive.toArray(), days: await db.days.toArray(), lessons: await db.lessonState.toArray(),
     studyPlan: await db.studyPlans.get('main') ?? null, planDays: await db.planDays.toArray(), planWeeks: await db.planWeeks.toArray(),
     srsSettings,
     saved: (await db.saved.toArray()).filter((w) => w.savedAt).map((w) => ({ wordId: w.wordId, savedAt: w.savedAt!, lists: inLists(w) })),
@@ -120,6 +123,7 @@ export function parseBackup(source: string): StudyBackup {
       last_elapsed_days: num(r.last_elapsed_days), scheduled_days: num(r.scheduled_days), learning_steps: integer(r.learning_steps) }
     return { ...parsed, ...(r.id == null ? {} : { id: integer(r.id) }), cardId, kind: k, date: day(r.date) }
   })
+  const archive = unique(list(data.archive ?? []).map((value) => parseArchive(value) ?? invalid()), (a) => a.cardId)
   const days = unique(list(data.days).map((value): DayLog => { const d = row(value); return { date: day(d.date), seconds: num(d.seconds) } }), (d) => d.date)
   const lessons = unique(list(data.lessons).map((value): LessonState => {
     const l = row(value), done = row(l.done)
@@ -179,17 +183,17 @@ export function parseBackup(source: string): StudyBackup {
     const a = row(value)
     return { id: str(a.id), at: date(a.at).toISOString() }
   }), (a) => a.id)
-  return { format: 'learn-chinese', version: 0, exportedAt: date(data.exportedAt).toISOString(), cards, reviews, days, lessons, studyPlan, planDays, planWeeks, srsSettings, saved, collections, achievements }
+  return { format: 'learn-chinese', version: 0, exportedAt: date(data.exportedAt).toISOString(), cards, reviews, archive, days, lessons, studyPlan, planDays, planWeeks, srsSettings, saved, collections, achievements }
 }
 
 /** Replace atomically after the user reviews and confirms the backup. */
 export async function restoreBackup(backup: StudyBackup) {
   startAchievementsOver()
-  await db.transaction('rw', [db.cards, db.reviews, db.days, db.lessonState, db.studyPlans, db.planDays, db.planWeeks, db.restoreJournal, db.saved, db.lists, db.earned], async () => {
-    await db.cards.clear(); await db.reviews.clear(); await db.days.clear(); await db.lessonState.clear()
+  await db.transaction('rw', [db.cards, db.reviews, db.archive, db.days, db.lessonState, db.studyPlans, db.planDays, db.planWeeks, db.restoreJournal, db.saved, db.lists, db.earned], async () => {
+    await db.cards.clear(); await db.reviews.clear(); await db.archive.clear(); await db.days.clear(); await db.lessonState.clear()
     await db.studyPlans.clear(); await db.planDays.clear(); await db.planWeeks.clear()
     await db.restoreJournal.clear()
-    await db.cards.bulkAdd(backup.cards); await db.reviews.bulkAdd(backup.reviews)
+    await db.cards.bulkAdd(backup.cards); await db.reviews.bulkAdd(backup.reviews); await db.archive.bulkAdd(backup.archive ?? [])
     await db.days.bulkAdd(backup.days); await db.lessonState.bulkAdd(backup.lessons)
     if (backup.studyPlan) await db.studyPlans.add(backup.studyPlan)
     await db.planDays.bulkAdd(backup.planDays); await db.planWeeks.bulkAdd(backup.planWeeks)

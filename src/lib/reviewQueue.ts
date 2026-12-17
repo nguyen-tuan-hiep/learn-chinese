@@ -24,7 +24,8 @@ const isLearning = (c: StoredCard) => c.state === State.Learning || c.state === 
 
 /**
  * Today's FSRS queue over the review deck: due cards (overdue reviews first, then learning steps),
- * then up to the daily limit of new words in lesson order, then learning cards a little early.
+ * then up to the daily limit of new words in lesson order, then learning cards a little early. Those are in the
+ * queue from the start: added once the rest was done, they made the count jump up as the last card was graded.
  * `graded` holds cards graded in this session, which win over the database rows until those catch up.
  */
 export function buildQueue(deck: ReviewWord[], stored: StoredCard[], reviews: StoredReview[], now: Date, options: {
@@ -56,16 +57,13 @@ export function buildQueue(deck: ReviewWord[], stored: StoredCard[], reviews: St
   const limit = Math.max(0, dailyLimit + extraNew - newToday.size)
   const newWords = fresh.slice(0, limit)
 
-  let ahead: StoredCard[] = []
-  if (!due.length && !newWords.length) {
-    const learnAheadMs = aheadMinutes * 60_000
-    const soon = all.filter((c) => isLearning(c) && c.due.getTime() <= now.getTime() + learnAheadMs)
-    ahead = orderDue(soon, new Date(now.getTime() + learnAheadMs))
-  }
+  const ahead = orderDue(all.filter((c) => isLearning(c) && c.due.getTime() > now.getTime()), new Date(now.getTime() + aheadMinutes * 60_000))
   const shown = [...due, ...ahead]
+  const seen = (card: StoredCard): QueueItem => ({ word: words.get(card.ref)!, card, isNew: false })
   const items: QueueItem[] = [
-    ...shown.map((card) => ({ word: words.get(card.ref)!, card, isNew: false })),
+    ...due.map(seen),
     ...newWords.map((word) => ({ word, card: newCard(word.id, word.lessonId, now), isNew: true })),
+    ...ahead.map(seen),
   ]
 
   const later = all.filter((c) => c.due.getTime() > now.getTime()).sort((a, b) => a.due.getTime() - b.due.getTime())

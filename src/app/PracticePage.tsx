@@ -23,12 +23,14 @@ const GAMES: { game: Game; title: string; about: string; icon: LucideIcon; color
 export function PracticePage() {
   const { loaded, reviewDeck } = useCourse()
   const again = useLiveQuery(() => db.reviews.filter((r) => r.rating === 1).toArray(), [])
+  const archive = useLiveQuery(() => db.archive.toArray(), [])
   const [playing, setPlaying] = useState<Game | null>(null)
-  if (!loaded || !again) return <PageSkeleton />
+  if (!loaded || !again || !archive) return <PageSkeleton />
 
   const words = reviewDeck.flatMap((w) => WORDS.get(w.id)?.word ?? [])
   const misses = new Map<string, number>()
   for (const { cardId } of again) misses.set(cardId, (misses.get(cardId) ?? 0) + 1)
+  for (const a of archive) misses.set(a.cardId, (misses.get(a.cardId) ?? 0) + a.again)
   const missed = (id: string) => misses.get(`flash:${id}`) ?? 0
   const tricky = words.filter((w) => missed(w.id)).sort((a, b) => missed(b.id) - missed(a.id) || a.id.localeCompare(b.id)).slice(0, 30)
 

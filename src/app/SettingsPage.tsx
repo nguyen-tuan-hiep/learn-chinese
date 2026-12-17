@@ -122,7 +122,7 @@ export function SettingsPage() {
                   onClick={async () => {
                     startAchievementsOver()
                     // All at once, so no badge is earned again from progress half erased.
-                    const all = [db.cards, db.reviews, db.days, db.lessonState, db.remoteDays, db.saved, db.lists, db.earned]
+                    const all = [db.cards, db.reviews, db.archive, db.days, db.lessonState, db.remoteDays, db.saved, db.lists, db.earned]
                     await db.transaction('rw', all, () => Promise.all(all.map((t) => t.clear())))
                     // Clearing writes no records, so sync would leave this browser empty and out of step: turn it off instead.
                     await setSyncKey(null)
