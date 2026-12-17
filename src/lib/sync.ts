@@ -4,6 +4,7 @@ import type { Transaction } from 'dexie'
 import { db, type DayLog, type Earned, type LessonState, type SavedWord, type StoredCard, type StoredReview, type WordList } from './db'
 import { DEFAULT_LIST, inLists } from './saved'
 import { useSettings } from '@/store/settings'
+import { FSRS_WEIGHTS } from '@/lib/fsrsScheduler'
 import { base32, deriveKeys, hideId, open, seal, type SyncKeys } from './syncCrypto'
 import { replayCard } from './fsrsScheduler'
 import { getScheduler } from './srs'
@@ -92,6 +93,15 @@ for (const table of [db.cards, db.reviews, db.days, db.lessonState, db.saved, db
 // Synced settings, with the range each may take (iOS uses the same names).
 const SETTINGS = { desiredRetention: [0.7, 0.99], newCardsPerDay: [0, 999], maximumInterval: [1, 36500], learnAheadMinutes: [0, 1440], dailyMinutes: [1, 600] } as const
 type SettingKey = keyof typeof SETTINGS
+/** FSRS weights fitted on iOS (which keeps every answer) travel as one more setting, `{value: number[]}`. */
+const WEIGHTS = 'fsrsWeights'
+// What ts-fsrs clamps each weight to; weights outside are refused whole.
+const BOUNDS = [...Array(4).fill([0.001, 100]), [1, 10], [0.001, 4], [0.001, 4], [0.001, 0.75], [0, 4.5], [0, 0.8], [0.001, 3.5], [0.001, 5], [0.001, 0.25], [0.001, 0.9], [0, 4], [0, 1], [1, 6], [0, 2], [0, 2], [0.01, 0.8], [0.1, 0.8]] as [number, number][]
+const isWeights = (v: unknown): v is number[] =>
+  Array.isArray(v) && v.length === BOUNDS.length && v.every((x, i) => typeof x === 'number' && x >= BOUNDS[i][0] && x <= BOUNDS[i][1])
+/** When the weights in use were set (ms), and what they were; none until some other than the defaults have been here. */
+const WEIGHTS_SEEN = 'hanyu-sync-weights'
+const readWeightsSeen = (): { value: string; at: number } | null => { try { return JSON.parse(localStorage.getItem(WEIGHTS_SEEN) ?? 'null') } catch { return null } }
 /** Each synced setting's value and stamp (ms) as last pushed or pulled. */
 const SEEN = 'hanyu-sync-settings'
 const readSeen = (): Record<string, [number, number]> => { try { return JSON.parse(localStorage.getItem(SEEN) ?? '{}') } catch { return {} } }
@@ -106,10 +116,21 @@ function collectSettings(since: number): Change[] {
     if (since === 0 || at > since) out.push({ kind: 'setting', id: k, data: { value: v }, updatedAt: at })
   }
   localStorage.setItem(SEEN, JSON.stringify(seen))
+  const w = state[WEIGHTS], value = JSON.stringify(w), had = readWeightsSeen()
+  if (isWeights(w) && (had || value !== JSON.stringify(FSRS_WEIGHTS))) {
+    const at = had?.value === value ? had.at : since === 0 && !had ? 1 : Date.now()
+    localStorage.setItem(WEIGHTS_SEEN, JSON.stringify({ value, at }))
+    if (since === 0 || at > since) out.push({ kind: 'setting', id: WEIGHTS, data: { value: w }, updatedAt: at })
+  }
   return out
 }
 
 function applySettings(changes: Change[]) {
+  const w = changes.find((c) => c.kind === 'setting' && !c.deleted && c.id === WEIGHTS)
+  if (w && isWeights(w.data?.value) && (readWeightsSeen()?.at ?? 0) < w.updatedAt) {
+    localStorage.setItem(WEIGHTS_SEEN, JSON.stringify({ value: JSON.stringify(w.data.value), at: w.updatedAt }))
+    useSettings.getState().set({ fsrsWeights: w.data.value })
+  }
   const seen = readSeen(), patch: Partial<Record<SettingKey, number>> = {}
   for (const c of changes) {
     if (c.kind !== 'setting' || c.deleted || !(c.id in SETTINGS)) continue

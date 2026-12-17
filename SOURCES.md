@@ -2,13 +2,13 @@
 
 ## Giáo trình New HSK (HSK 3.0)
 
-- Mỗi quyển giáo trình là một file JSON do người dùng cung cấp trong `src/data/books/` (`hsk1.json` … `hsk4a.json`, sau này thêm `hsk4b.json`…), dùng chung với app iOS (`Baobao/Resources/Data`). Mỗi bài có tên tiếng Trung và tiếng Việt; mỗi từ có chữ Hán, pinyin, từ loại, nghĩa tiếng Việt và emoji. Một cấp chia hai quyển (4A, 4B) được ghép thành một cấp, số bài đánh tiếp. Xem thêm [`src/data/LICENSES.md`](src/data/LICENSES.md).
+- Mỗi quyển giáo trình là một file JSON do người dùng cung cấp trong `src/data/books/` (`hsk1.json` … `hsk4b.json`, sau này thêm `hsk5a.json`…), dùng chung với app iOS (`Baobao/Resources/Data`). Mỗi bài có tên tiếng Trung và tiếng Việt; mỗi từ có chữ Hán, pinyin, từ loại, nghĩa tiếng Việt và emoji. Một cấp chia hai quyển (4A, 4B) được ghép thành một cấp, số bài đánh tiếp. Xem thêm [`src/data/LICENSES.md`](src/data/LICENSES.md).
 - Giáo trình HSK 2.0 và tiến độ của nó đã được gỡ khỏi ứng dụng.
 
 ## Cách viết chữ và giao diện
 
 - [Hanzi Writer](https://hanziwriter.org/docs.html): hoạt ảnh và luyện thứ tự nét; dữ liệu nét chữ được tải qua jsDelivr.
-- [Google Fonts](https://fonts.google.com/): Be Vietnam Pro và Noto Serif SC.
+- Font: [LXGW WenKai GB](https://github.com/lxgw/LxgwWenkaiGB) cho chữ Hán và [Nunito](https://fonts.google.com/specimen/Nunito) (SIL OFL).
 
 ## Phát âm và bảng tra cứu
 

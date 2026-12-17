@@ -100,7 +100,7 @@ function validated<T>(parse: () => T): T {
 
 /** Validate before changing any data, and revive dates used by FSRS and IndexedDB. */
 export function parseBackup(source: string): StudyBackup {
-  if (source.length > 20 * 1024 * 1024) throw new Error('The file is larger than 20 MB.')
+  if (source.length > 200 * 1024 * 1024) throw new Error('The file is larger than 200 MB.')
   const data = row(JSON.parse(source))
   if (data.format !== 'learn-chinese' || data.version !== 0) return invalid()
   const cards = unique(list(data.cards).map((value): StoredCard => {

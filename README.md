@@ -1,9 +1,10 @@
 # Baobao · Tự học tiếng Trung
 
-Web app tự học từ vựng tiếng Trung: phát âm, từ vựng theo giáo trình HSK 2.0 và 3.0, ôn tập bằng FSRS. Chạy hoàn toàn trên trình duyệt, cài được như PWA.
+Web app tự học từ vựng tiếng Trung: phát âm, từ vựng theo giáo trình New HSK (HSK 3.0), ôn tập bằng FSRS. Chạy hoàn toàn trên trình duyệt, cài được như PWA.
 
 - Website: https://nguyen-tuan-hiep.github.io/learn-chinese/
 - Repository: https://github.com/nguyen-tuan-hiep/learn-chinese
+- App iOS: https://github.com/nguyen-tuan-hiep/baobao
 
 ## Tính năng
 
@@ -11,12 +12,14 @@ Web app tự học từ vựng tiếng Trung: phát âm, từ vựng theo giáo 
 |---|---|
 | `/` | Trang chủ: gợi ý học tiếp theo tiến độ. |
 | `/pronunciation` | Luyện âm, thanh điệu và gõ pinyin. Người mới nên bắt đầu ở đây (`/start` chuyển tới phần phù hợp). |
-| `/lesson` | Giáo trình HSK 2.0 / 3.0 (chọn trong Cài đặt). Mỗi bài là một danh sách từ mới kèm nghe, nét chữ. |
+| `/lesson` | Giáo trình New HSK 1, 2, 3, 4A, 4B. Mỗi bài là một danh sách từ mới kèm nghe, nét chữ. |
 | `/review` | Ôn tập ngắt quãng theo thuật toán FSRS. |
 | `/practice` | Trò chơi ngắn với từ đã học: ghép cặp, nghe, thanh điệu, từ hay quên. Không lưu điểm. |
+| `/radicals` | Bộ thủ và các chữ chứa chúng. |
+| `/saved` | Từ đã lưu, xếp theo bộ sưu tập. |
 | `/stats` | Thống kê thời gian học, chuỗi ngày, lịch sử ôn. |
 | `/achievements` | Huy hiệu đã đạt, dùng chung với app iOS qua đồng bộ. |
-| `/settings` | Mục tiêu hằng ngày, tham số lặp lại ngắt quãng, giọng đọc, giao diện, sao lưu và xoá tiến độ. |
+| `/settings` | Mục tiêu hằng ngày, tham số lặp lại ngắt quãng, giọng đọc, giao diện, đồng bộ, sao lưu và xoá tiến độ. |
 
 ### Cách học từ vựng
 
@@ -27,11 +30,15 @@ Web app tự học từ vựng tiếng Trung: phát âm, từ vựng theo giáo 
 
 ### Lặp lại ngắt quãng
 
-Dùng [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs). Trong Cài đặt có thể chọn mức nhớ mong muốn, số thẻ mới mỗi ngày, khoảng cách tối đa và giới hạn học trước. Thay đổi chỉ áp dụng cho các lần trả lời sau, lịch đã có không bị đổi.
+Dùng [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs). Trong Cài đặt có thể chọn mức nhớ mong muốn, số thẻ mới mỗi ngày, khoảng cách tối đa và giới hạn học trước. Thay đổi chỉ áp dụng cho các lần trả lời sau, lịch đã có không bị đổi. Ngày học bắt đầu lúc 4 giờ sáng theo giờ của máy, như app iOS.
+
+App iOS có thể tính bộ tham số FSRS riêng cho từng người (Settings › Optimize). Bộ này được đồng bộ sang web và web dùng ngay cho các lần trả lời sau; web không tự tính.
 
 ## Dữ liệu và quyền riêng tư
 
-- Tiến độ lưu trong IndexedDB của trình duyệt (Dexie), không có tài khoản hay đồng bộ.
+- Tiến độ lưu trong IndexedDB của trình duyệt (Dexie), không có tài khoản.
+- Đồng bộ (tùy chọn): các thiết bị dùng chung một Sync Key, dữ liệu mã hóa đầu cuối, server không đọc được nội dung. Ai có key đều xem và sửa được tiến độ, nên hãy giữ kín. Bản trên server bị xoá nếu 15 ngày không thiết bị nào đồng bộ.
+- Lượt ôn cũ hơn 90 ngày được gộp thành một dòng cho mỗi từ; lịch ôn không đổi.
 - Sao lưu: tải file JSON ở Cài đặt. Bản sao gồm tiến độ bài, huy hiệu, thời gian học, lịch sử ôn và cài đặt lặp lại ngắt quãng; không gồm giọng đọc và giao diện.
 - Khôi phục có bước xem trước và xác nhận thay thế; mọi thay đổi ghi trong một transaction.
 
@@ -41,6 +48,15 @@ Yêu cầu Node.js 24 trở lên.
 
 ```sh
 npm install
+npm run dev
+```
+
+Bản dev đồng bộ với server tại máy ở `http://localhost:8787`. Chạy server đó (Cloudflare Worker và D1):
+
+```sh
+cd worker
+npm install
+npm run db:local
 npm run dev
 ```
 
@@ -58,8 +74,8 @@ src/components/  thành phần giao diện dùng chung
 src/data/        dữ liệu giáo trình và tiêu đề bài
 src/lib/         logic: SRS, sao lưu, di chuyển dữ liệu, mô hình giáo trình
 src/store/       trạng thái cài đặt (zustand)
+worker/          server đồng bộ (Cloudflare Worker, D1)
 scripts/         tạo dữ liệu từ vựng, nét chữ, icon, splash
-video/           công cụ quay video giới thiệu
 ```
 
 Nguồn dữ liệu và giấy phép: xem [SOURCES.md](SOURCES.md).

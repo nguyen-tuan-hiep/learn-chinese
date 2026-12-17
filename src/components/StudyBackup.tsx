@@ -33,14 +33,14 @@ export function StudyBackup() {
     footer="Your progress is stored in this browser. A backup includes lesson progress, study time, review history and spaced-repetition settings, but not voice or appearance settings.">
     <ListRow leading={<IconBadge color="var(--color-tint)"><Download /></IconBadge>} title="Download a backup" subtitle="A JSON file, keep it somewhere easy to find"
       trailing={<Button variant="fill" size="sm" disabled={busy} onClick={download}>Download</Button>} />
-    <ListRow leading={<IconBadge color="var(--color-tint)"><Upload /></IconBadge>} title="Restore from file" subtitle={<span title={fileName || undefined}>{fileName || '.json file, up to 20 MB'}</span>}
+    <ListRow leading={<IconBadge color="var(--color-tint)"><Upload /></IconBadge>} title="Restore from file" subtitle={<span title={fileName || undefined}>{fileName || '.json file'}</span>}
       trailing={<>
         <label htmlFor={inputId} className="sr-only">Choose a file to restore</label>
         <input id={inputId} ref={fileInput} type="file" accept=".json,application/json" disabled={busy} className="sr-only" tabIndex={-1} onChange={(e) => {
           const file = e.target.files?.[0]; e.target.value = ''; setPending(null)
           if (file) {
             setFileName(file.name)
-            void run(async () => { if (file.size > 20 * 1024 * 1024) throw new Error('The file is larger than 20 MB.'); setPending(parseBackup(await file.text())) })
+            void run(async () => { if (file.size > 200 * 1024 * 1024) throw new Error('The file is larger than 200 MB.'); setPending(parseBackup(await file.text())) })
           }
         }} />
         <Button variant="fill" size="sm" disabled={busy} onClick={() => fileInput.current?.click()}>Choose file</Button>
