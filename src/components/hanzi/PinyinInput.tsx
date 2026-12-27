@@ -97,10 +97,7 @@ export const PinyinInput = forwardRef<
           </span>
         ) : (
           <span className="text-secondary-label">
-            Enter to check · digits 1–4 after a syllable for the tone, v = ü ·{' '}
-            <a href={`${import.meta.env.BASE_URL}pronunciation?tab=typing`} target="_blank" rel="noreferrer" className="underline hover:text-label">
-              How to type
-            </a>
+            Enter to check · digits 1–4 after a syllable for the tone, v = ü
           </span>
         )}
       </div>

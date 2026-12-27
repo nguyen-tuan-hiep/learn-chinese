@@ -8,7 +8,7 @@ export function Pinyin({ text, className = '', plain = false }: { text: string; 
   // Apostrophes (nǚ'ér) stay in the gaps so syllable splitting doesn't drop them.
   const tokens = text.split(PINYIN_WORD)
   return (
-    <span className={`font-medium ${className}`}>
+    <span className={`font-pinyin font-semibold ${className}`}>
       {tokens.map((tok, i) =>
         i % 2 === 0 ? (
           <span key={i}>{tok}</span>

@@ -1,135 +1,265 @@
-import { useCallback, useState } from 'react'
-import { motion, useAnimationControls } from 'framer-motion'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Check, Layers, Plus, Sparkle, Volume2 } from 'lucide-react'
 import { db } from '@/lib/db'
-import { useParams } from 'react-router-dom'
 import { useStudyData } from '@/lib/useStudyData'
 import { useStudyTimer } from '@/lib/useStudyTimer'
+import { printWorksheet } from '@/lib/worksheet'
+import { speak } from '@/lib/speech'
+import { keptPassage, passage as writePassage, ready, useGemini, type Line, type Passage } from '@/lib/gemini'
 import { ButtonLink, Card } from '@/components/ui/Button'
-import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
-import { Badge } from '@/components/ui/Badge'
-import { Hint } from '@/components/ui/Disclosure'
-import { ProgressBar } from '@/components/ui/Progress'
-import { tintBar } from '@/lib/palette'
-import { Rise, Stagger, spring } from '@/components/ui/motion'
+import { AppIcon } from '@/components/ui/AppIcon'
+import { Segmented } from '@/components/ui/Segmented'
 import { Sheet } from '@/components/ui/Sheet'
-import { WordCard } from '@/components/hanzi/WordCard'
-import { NotchProgressBridge } from '@/components/layout/Notch'
-import { notify } from '@/store/notch'
+import { Baobao } from '@/components/mascot/Baobao'
 import { cheer } from '@/store/mascot'
+import { useSettings } from '@/store/settings'
 import { StrokeOrderGuide } from '@/components/hanzi/StrokeOrder'
-import { LessonHeader } from '@/components/lesson/LessonHeader'
 import { LessonCelebration } from '@/components/mascot/LessonCelebration'
-import { LessonFinishBar } from '@/components/lesson/LessonFinishBar'
 import { LessonSkeleton } from '@/components/lesson/LessonSkeleton'
-import { findCourseLesson, followingLesson } from '@/data/course'
+import { findCourseLesson, followingLesson, LESSONS } from '@/data/course'
+import type { CourseLesson, Word } from '@/data/types'
 
-/** iOS-style switch row; `on` means pinyin is hidden. */
-function HidePinyinSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
-  return <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)}
-    className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 text-left">
-    <span className="text-subhead">Hide pinyin to test yourself</span>
-    <span className={`flex h-[1.9375rem] w-[3.1875rem] shrink-0 items-center rounded-full p-0.5 transition-colors ${on ? 'bg-success justify-end' : 'bg-fill justify-start'}`}>
-      <motion.span layout transition={spring.snappy} className="size-[1.6875rem] rounded-full bg-white shadow-card" />
-    </span>
+type Filter = 'all' | 'toLearn' | 'learned'
+export const TONE = ['', 'var(--color-tone1)', 'var(--color-tone2)', 'var(--color-tone3)', 'var(--color-tone4)', 'var(--color-tone5)']
+const MARKS: Record<string, number> = Object.fromEntries(['āēīōūǖ', 'áéíóúǘ', 'ǎěǐǒǔǚ', 'àèìòùǜ'].flatMap((s, t) => [...s].map((c) => [c, t + 1])))
+/** Tones read off the pinyin marks, one per hanzi (iOS Tones.of). shortcut: unmarked syllables count as the last ones. */
+const tones = (pinyin: string, n: number) => { const found = [...pinyin].map((c) => MARKS[c]).filter(Boolean); return Array.from({ length: n }, (_, i) => found[i] ?? 5) }
+
+/** The hanzi with each character in its tone's colour. */
+export function ToneHanzi({ word }: { word: Pick<Word, 'hanzi' | 'pinyin'> }) {
+  const chars = [...word.hanzi], t = tones(word.pinyin, chars.length)
+  return <>{chars.map((c, i) => <span key={i} style={{ color: TONE[t[i]] }}>{c}</span>)}</>
+}
+
+/** The plain blue speaker of the iOS cards. */
+function Speak({ text, className = 'size-[38px]' }: { text: string; className?: string }) {
+  const rate = useSettings((s) => s.speechRate)
+  return <button type="button" aria-label={`Listen to ${text}`} onClick={(e) => { e.stopPropagation(); void speak(text, rate) }}
+    className={`grid shrink-0 cursor-pointer place-items-center rounded-full text-[#1cb0f6] transition-transform active:scale-90 ${className}`}>
+    <Volume2 aria-hidden="true" className="size-[60%]" strokeWidth={2.6} />
   </button>
 }
 
-/** A textbook lesson (New HSK): header, progress panel, grid of word cards, sticky finish bar. */
+/** The learned circle: dashed while not, a green tick once it is. */
+function LearnedCheck({ learned, onToggle, disabled }: { learned: boolean; onToggle: () => void; disabled?: boolean }) {
+  return <button type="button" disabled={disabled} onClick={(e) => { e.stopPropagation(); onToggle() }} aria-pressed={learned} aria-label={learned ? 'Learned' : 'Not learned'}
+    className="-mr-[3px] -mb-[3px] grid size-11 shrink-0 cursor-pointer place-items-center transition-transform active:scale-90">
+    <AnimatePresence mode="popLayout" initial={false}>
+      {learned ? <motion.span key="on" initial={{ scale: 1.35, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }}
+        className="grid size-[38px] place-items-center rounded-full bg-[#58cc02] text-white"><Check className="size-5" strokeWidth={4} /></motion.span>
+        : <motion.span key="off" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="size-[38px] rounded-full border-[1.5px] border-dashed border-secondary-label/60" />}
+    </AnimatePresence>
+  </button>
+}
+
+/** A word as a card: tone-coloured hanzi and speaker on top, emoji and pinyin, meaning, the learned check in the corner. */
+function WordCard({ word, learned, showPinyin, onToggle, onOpen, disabled }: { word: Word; learned: boolean; showPinyin: boolean; onToggle?: () => void; onOpen: () => void; disabled?: boolean }) {
+  return <div role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === 'Enter') onOpen() }}
+    style={{ '--tint': '#58cc02' } as CSSProperties}
+    className={`glass flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-[22px]! p-3.5 transition-colors ${learned ? 'glass-tint [--tint-mix:22%]' : ''}`}>
+    <div className="flex items-start gap-1.5">
+      <span lang="zh-CN" className={`flex h-[46px] min-w-0 flex-1 items-center truncate font-han leading-none ${[...word.hanzi].length > 2 ? 'text-[30px]' : 'text-[38px]'}`}><ToneHanzi word={word} /></span>
+      <Speak text={word.hanzi} />
+    </div>
+    <div className="flex items-end gap-1.5">
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <p className="flex items-center gap-1.5">
+          {word.emoji && <span aria-hidden="true" className="text-body">{word.emoji}</span>}
+          {/* Hidden pinyin keeps its line, so hiding it doesn't move the card. */}
+          <span className={`truncate font-pinyin text-subhead font-bold text-tint-text transition-opacity ${showPinyin ? '' : 'opacity-0'}`} aria-hidden={!showPinyin}>{word.pinyin}</span>
+        </p>
+        <p className="truncate text-subhead font-semibold text-secondary-label">{word.meaning}</p>
+      </div>
+      {onToggle && <LearnedCheck learned={learned} onToggle={onToggle} disabled={disabled} />}
+    </div>
+  </div>
+}
+
+/** The five tone colours, so the colours on the cards read at a glance. */
+function ToneKey() {
+  return <p aria-label="Hanzi are coloured by tone: first, second, third, fourth and neutral." className="flex gap-3.5 px-1">
+    {['mā', 'má', 'mǎ', 'mà', 'ma'].map((s, i) => <span key={s} aria-hidden="true" className="flex items-center gap-[5px] text-footnote font-bold" style={{ color: TONE[i + 1] }}>
+      <span className="size-2 rounded-full" style={{ background: TONE[i + 1] }} />{s}</span>)}
+  </p>
+}
+
+/** Every course word by its hanzi, to find them in a dialogue. */
+let byHanzi: Map<string, Word> | null = null
+const courseWord = (hanzi: string) => (byHanzi ??= new Map(LESSONS.flatMap((l) => l.words).reverse().map((w) => [w.hanzi, w]))).get(hanzi)
+const SPEAKERS = [['#ff4b4b', '#ea2b2b'], ['#ff9600', '#e07b00'], ['#58cc02', '#58a700'], ['#1cb0f6', '#1899d6']]
+
+/** The AI dialogue of iOS LessonPassage: written by Gemini on request, kept until asked again. Only with a key set. */
+function LessonPassage({ lesson, showPinyin, open }: { lesson: CourseLesson; showPinyin: boolean; open: (w: Word) => void }) {
+  useGemini()
+  const [text, setText] = useState<Passage | null>(() => keptPassage(lesson.id))
+  const [asking, setAsking] = useState(false)
+  const [error, setError] = useState('')
+  const [showVi, setShowVi] = useState(false)
+  useEffect(() => { setText(keptPassage(lesson.id)); setError('') }, [lesson.id])
+  if (!ready()) return null
+  const ask = async () => {
+    setAsking(true); setError('')
+    try { setText(await writePassage(lesson)) } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
+    setAsking(false)
+  }
+  const speakers = [...new Set(text?.lines.map((l) => l.speaker))]
+  const mine = new Set(lesson.words.map((w) => w.hanzi)), names = new Map(lesson.properNouns.map((w) => [w.hanzi, w]))
+  const lineText = (line: Line, ink: string) => line.tokens.map((t, i) => {
+    const word = courseWord(t) ?? names.get(t)
+    if (!word) return <span key={i}>{t}</span>
+    return <button key={i} type="button" onClick={() => open(word)} className={`cursor-pointer ${mine.has(t) ? 'underline decoration-2 underline-offset-4' : ''}`} style={mine.has(t) ? { color: ink } : undefined}>{t}</button>
+  })
+  return <section aria-labelledby="lesson-read" className="space-y-2 pt-2">
+    <div className="flex items-center justify-between">
+      <h2 id="lesson-read" className="text-title3 font-black">Read</h2>
+      {text && !asking && <div className="glass flex gap-0.5 rounded-full! p-1">
+        <button type="button" onClick={() => setShowVi(!showVi)} aria-label={showVi ? 'Hide Vietnamese' : 'Show Vietnamese'} title={showVi ? 'Hide Vietnamese' : 'Show Vietnamese'} className="grid size-10 cursor-pointer place-items-center rounded-full hover:bg-fill"><AppIcon name={showVi ? 'translate' : 'translateOff'} className="size-6" /></button>
+        <button type="button" onClick={() => void ask()} aria-label="New dialogue" title="New" className="grid size-10 cursor-pointer place-items-center rounded-full hover:bg-fill"><AppIcon name="sync" className="size-6" /></button>
+      </div>}
+    </div>
+    <div className="glass space-y-3.5 rounded-card! p-[18px]">
+      {asking && !text && <div className="flex justify-center py-4"><Baobao mood="thinking" className="size-16 animate-pulse" /></div>}
+      {text ? <div className={`space-y-3.5 transition-opacity ${asking ? 'opacity-50' : ''}`}>
+        <div className="pb-1 text-center">
+          <p lang="zh-CN" className="font-han text-[28px] font-bold">{text.title}</p>
+          <p className="text-caption font-bold text-secondary-label">AI dialogue · tap a word</p>
+        </div>
+        {text.lines.map((line, i) => {
+          const who = speakers.indexOf(line.speaker) % SPEAKERS.length, [tint, edge] = SPEAKERS[who], right = who % 2 === 1, ink = TONE[who + 1]
+          const avatar = <span aria-hidden="true" className="grid size-[38px] shrink-0 place-items-center rounded-full font-han text-lg font-bold text-white" style={{ background: tint, boxShadow: `0 4px 0 ${edge}` }}>{[...line.speaker][0]}</span>
+          const bubble = <div style={{ '--tint': tint } as CSSProperties} className="glass glass-tint flex min-w-0 items-start gap-1.5 rounded-[18px]! py-2.5 pr-2.5 pl-3.5 [--tint-mix:22%]">
+            <div className="min-w-0 space-y-1">
+              <p lang="zh-CN" className="font-han text-[22px] leading-snug">{lineText(line, ink)}</p>
+              {showPinyin && <p className="font-pinyin text-footnote font-bold text-secondary-label">{line.pinyin}</p>}
+              {showVi && <p className="border-t pt-1 text-footnote font-semibold text-secondary-label" style={{ borderColor: `color-mix(in srgb, ${tint} 40%, transparent)` }}>{line.vi}</p>}
+            </div>
+            <Speak text={line.tokens.join('')} className="-mt-0.5 -mr-1.5 size-8" />
+          </div>
+          return <div key={i} className={`flex ${right ? 'justify-end pl-7' : 'pr-7'}`}>
+            <div className={`flex min-w-0 flex-col gap-1 ${right ? 'items-end' : 'items-start'}`}>
+              <span lang="zh-CN" className="min-w-[38px] text-center font-han text-[13px] font-bold" style={{ color: ink }}>{line.speaker}</span>
+              <div className="flex items-start gap-2">{right ? <>{bubble}{avatar}</> : <>{avatar}{bubble}</>}</div>
+            </div>
+          </div>
+        })}
+        <p className="text-center text-caption font-semibold text-secondary-label">{[text.model, text.date && new Date(text.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })].filter(Boolean).join(' · ')}</p>
+      </div>
+        : !asking && <>
+          <p className="text-callout font-semibold text-secondary-label">A short dialogue with this lesson's words, written by AI. Tap a word to see it.</p>
+          <button type="button" onClick={() => void ask()} className="chunky cta flex min-h-[58px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl"><AppIcon name="aiGlyph" className="size-6" />Write a Dialogue</button>
+        </>}
+      {error && <p role="alert" className="text-footnote font-semibold text-danger">{error}</p>}
+    </div>
+  </section>
+}
+
+/** A textbook lesson as iOS LessonDetailView: hero with beads, filter, tone key, word cards, proper nouns, AI dialogue, next lesson. */
 export function LessonPage() {
   useStudyTimer()
   const { id = '' } = useParams()
   const lesson = findCourseLesson(id)
   const { lessonState, loaded } = useStudyData()
-  const [busy, setBusy] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   const [party, setParty] = useState(false)
   const endParty = useCallback(() => setParty(false), [])
   const [error, setError] = useState('')
   const [showPinyin, setShowPinyin] = useState(true)
-  // On "I learned these words" the cards hop one after another, like a wave across the grid.
-  const wave = useAnimationControls()
-  // The word whose stroke order is open, by id.
-  const [writing, setWriting] = useState<string | null>(null)
-  const closeWriting = useCallback(() => setWriting(null), [])
+  const [filter, setFilter] = useState<Filter>('all')
+  const [open, setOpen] = useState<Word | null>(null)
+  const close = useCallback(() => setOpen(null), [])
+  const learnedIds = useMemo(() => new Set(lesson?.words.filter((w) => lessonState.get(w.id)?.done.vocab).map((w) => w.id)), [lesson, lessonState])
 
   if (!lesson) return <Card className="mx-auto mt-10 max-w-3xl p-6 text-center"><p className="text-headline">Lesson not found</p><ButtonLink to="/lesson" className="mt-4">Back to lessons</ButtonLink></Card>
-  if (!loaded) return <LessonSkeleton lesson={lesson} />
+  if (!loaded) return <LessonSkeleton />
 
-  const total = lesson.words.length
-  const learned = lesson.words.filter((word) => lessonState.get(word.id)?.done.vocab).length
-  // A lesson is complete when every word is remembered; there is no separate lesson-level flag.
-  const done = total > 0 && learned === total
+  const total = lesson.words.length, done = learnedIds.size, all = total > 0 && done === total
   const next = followingLesson(lesson)
+  const shown = lesson.words.filter((w) => filter === 'all' || (filter === 'learned') === learnedIds.has(w.id))
   const save = async (ids: string[], complete: boolean) => {
-    setBusy(ids.join()); setError('')
+    setBusy(true); setError('')
     try {
       await db.lessonState.bulkPut(ids.map((id) => ({ lessonId: id, done: complete ? { vocab: Date.now() } : {} })))
-      const remaining = lesson.words.filter((w) => !lessonState.get(w.id)?.done.vocab && !ids.includes(w.id)).length
-      if (!complete) return
-      if (remaining === 0) {
-        setParty(true)
-        cheer('starry', 2400)
-        void wave.start((i: number) => ({ y: [0, -14, 0], scale: [1, 1.03, 1], transition: { delay: Math.min(i, 12) * 0.05, duration: 0.5, ease: 'easeOut' } }))
-      } else if (ids.length === 1) {
-        const word = lesson.words.find((w) => w.id === ids[0])
-        if (word) notify({ icon: 'plus', text: word.hanzi, zh: true, sub: `+1 · ${learned + 1}/${total}` })
-      }
+      if (complete && lesson.words.every((w) => learnedIds.has(w.id) || ids.includes(w.id))) { setParty(true); cheer('starry', 2400) }
     }
     catch { setError('Could not save your progress. Please try again.') }
-    finally { setBusy(null) }
+    finally { setBusy(false) }
   }
-  const writingWord = [...lesson.words, ...lesson.properNouns].find((item) => item.id === writing)
+  // Taking them all back drops their schedules: asked first, as on the lesson path.
+  const learnAll = () => { if (!all || confirm(`Mark this lesson as not done? Its ${total} words leave your review schedule.`)) void save(lesson.words.map((w) => w.id), !all) }
+  const tools = <div className="liquid-glass liquid-glass-clear flex rounded-full p-1">
+    <button type="button" onClick={() => printWorksheet([lesson])} aria-label="Writing practice sheet" title="Writing practice sheet" className="grid size-11 cursor-pointer place-items-center rounded-full"><AppIcon name="printer" className="size-[1.6875rem]" /></button>
+    <button type="button" onClick={() => setShowPinyin(!showPinyin)} aria-label={showPinyin ? 'Hide pinyin' : 'Show pinyin'} title={showPinyin ? 'Hide pinyin' : 'Show pinyin'} className="grid size-11 cursor-pointer place-items-center rounded-full"><AppIcon name={showPinyin ? 'eye' : 'eyeOff'} className="size-[1.6875rem]" /></button>
+  </div>
 
-  return <div className="mx-auto w-full max-w-3xl min-w-0 pt-5 sm:pt-7 lg:max-w-none">
-    <NotchProgressBridge label={`Lesson ${lesson.number} · New words`} done={learned} total={total} />
+  return <div className="w-full min-w-0 space-y-[18px] pt-5 pb-6 md:pt-0">
     {party && <LessonCelebration title={lesson.title} words={total} done={endParty} />}
-    <LessonHeader lesson={lesson} done={done} aside={
-    <section aria-label="Vocabulary progress" className="glass-card flex flex-col justify-center rounded-[2rem] p-5 sm:p-6 lg:w-[22rem] lg:shrink-0 lg:rounded-[2.5rem]">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <p className="text-footnote font-medium text-secondary-label">Vocabulary progress</p>
-          <p className="text-title1 leading-tight"><AnimatedNumber value={learned} /><span className="text-title3 text-secondary-label">/{total} words</span></p>
+    <div className="flex items-center justify-between">
+      <Link to={`/lesson?stage=${lesson.bookId}`} aria-label={`Back to ${lesson.book} lessons`} className="liquid-glass liquid-glass-clear grid size-[3.25rem] place-items-center rounded-full transition-transform active:scale-90"><AppIcon name="back" className="size-7" /></Link>
+      {tools}
+    </div>
+
+    {/* Title, one bead per word, and the mascot, who cheers once the lesson is learned. */}
+    <section className="glass relative overflow-hidden rounded-[34px]! p-[22px]">
+      <p className="text-footnote font-bold text-secondary-label">{lesson.book} · Lesson {lesson.number}</p>
+      <h1 lang="zh-CN" className="mt-1.5 line-clamp-2 font-han text-[clamp(1.75rem,9vw,2.75rem)] leading-tight font-bold">{lesson.title}</h1>
+      {lesson.titlePinyin && <p className="mt-0.5 font-pinyin text-subhead font-bold text-tint-text">{lesson.titlePinyin}</p>}
+      {lesson.translation && <p className="mt-0.5 text-subhead font-semibold text-secondary-label">{lesson.translation}</p>}
+      <div className="mt-[18px] space-y-2 pr-[130px]">
+        <div aria-hidden="true" className="flex gap-1">
+          {lesson.words.map((w, i) => { const on = learnedIds.has(w.id)
+            return <span key={w.id} className={`h-2 max-w-6 flex-1 rounded-full transition-[background-color,scale] duration-300 ${on ? 'bg-[#58cc02]' : 'scale-y-70 bg-fill'}`} style={{ transitionDelay: all ? `${i * 25}ms` : '0ms' }} /> })}
         </div>
-        {done && <Badge tone="success">All words learned</Badge>}
+        <p className="text-footnote font-bold tabular-nums text-secondary-label">{done} of {total} words learned</p>
       </div>
-      <ProgressBar color={tintBar} value={total ? learned / total : 0} className="mt-3 bg-[color-mix(in_srgb,var(--tint)_35%,transparent)]!" />
-      <div className="mt-2 border-t border-separator pt-1"><HidePinyinSwitch on={!showPinyin} onChange={(on) => setShowPinyin(!on)} /></div>
-    </section>} />
-
-    <section aria-labelledby="lesson-vocab-title" className="@container mt-6">
-      <h2 id="lesson-vocab-title" className="mb-3 text-title3">New words</h2>
-      <Hint>Listen to each word and read it aloud, then double tap the card (or tap its circle) once you remember it. Remembered words become review cards.</Hint>
-      {error && <p role="alert" className="mt-3 text-subhead text-danger">{error}</p>}
-      {total === 0 ? <Card className="mt-4 rounded-panel p-5 text-subhead text-secondary-label">This lesson has no verified words in the app yet. You can study it in the textbook PDF and come back once the data is added.</Card>
-        : <Stagger gap={0.04} role="list" className="mt-4 grid gap-3 sm:grid-cols-2 @3xl:grid-cols-3">{lesson.words.map((word, i) => {
-          const remembered = !!lessonState.get(word.id)?.done.vocab
-          return <Rise key={word.id} role="listitem" className="min-w-0">
-            <motion.div custom={i} animate={wave} className="h-full">
-              <WordCard word={word} wordId={word.id} showPinyin={showPinyin} remembered={remembered} disabled={busy !== null}
-                onToggle={() => void save([word.id], !remembered)} onWrite={() => setWriting(word.id)} />
-            </motion.div>
-          </Rise>
-        })}</Stagger>}
+      {total > 0 && <button type="button" disabled={busy} onClick={learnAll} className="chunky cta mt-4 inline-flex min-h-[52px] cursor-pointer items-center gap-2 rounded-2xl px-6">
+        {all ? <Check className="size-5" strokeWidth={3.5} /> : <Plus className="size-5" strokeWidth={3.5} />}{all ? 'All learned' : 'Learn all'}</button>}
+      <AnimatePresence initial={false} mode="popLayout">
+        <motion.span key={String(all)} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 16 }}
+          className="pointer-events-none absolute right-0.5 bottom-2 origin-bottom-right"><Baobao mood={all ? 'starry' : 'thinking'} className="size-[108px]" /></motion.span>
+      </AnimatePresence>
     </section>
+    {error && <p role="alert" className="text-subhead text-danger">{error}</p>}
 
-    {lesson.properNouns.length > 0 && <section aria-labelledby="lesson-names-title" className="@container mt-8">
-      <h2 id="lesson-names-title" className="mb-3 text-title3">Proper nouns</h2>
-      <Hint>Names of people, places and things in this lesson. They are not counted as new words or reviewed.</Hint>
-      <div role="list" className="mt-4 grid gap-3 sm:grid-cols-2 @3xl:grid-cols-3">{lesson.properNouns.map((word) =>
-        <div key={word.id} role="listitem" className="min-w-0">
-          <WordCard word={word} showPinyin={showPinyin} remembered={false} onWrite={() => setWriting(word.id)} />
-        </div>)}</div>
-    </section>}
+    <Segmented label="Show words" fill value={filter} onChange={setFilter} options={[
+      { value: 'all', label: <span className="flex items-center gap-1 whitespace-nowrap"><Layers aria-hidden="true" className="size-4" />All {total}</span> },
+      { value: 'toLearn', label: <span className="flex items-center gap-1 whitespace-nowrap"><Sparkle aria-hidden="true" className="size-4" />To learn {total - done}</span> },
+      { value: 'learned', label: <span className="flex items-center gap-1 whitespace-nowrap"><Check aria-hidden="true" className="size-4" />Learned {done}</span> },
+    ]} />
+    <ToneKey />
 
-    {total > 0 && <LessonFinishBar
-      done={done} disabled={busy !== null}
-      status={<><b className="font-semibold text-label">{learned}/{total}</b> words remembered</>}
-      label={done ? 'Unmark' : 'I learned these words'}
-      onClick={() => void save(lesson.words.map((w) => w.id), !done)} />}
+    {total === 0 ? <Card className="p-5 text-subhead text-secondary-label">This lesson has no verified words in the app yet.</Card>
+      : !shown.length ? <div className="flex flex-col items-center gap-2.5 py-7 text-center">
+        <Baobao mood={filter === 'toLearn' ? 'starry' : 'thinking'} className="size-[84px]" />
+        <p className="text-callout font-semibold text-secondary-label">{filter === 'learned' ? 'No words learned yet. Tap the circle on a card to learn it.' : 'Every word in this lesson is learned.'}</p>
+      </div>
+      : <div role="list" className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3.5">{shown.map((w) =>
+        <div key={w.id} role="listitem" className="min-w-0"><WordCard word={w} learned={learnedIds.has(w.id)} showPinyin={showPinyin} disabled={busy}
+          onToggle={() => void save([w.id], !learnedIds.has(w.id))} onOpen={() => setOpen(w)} /></div>)}</div>}
 
-    <nav aria-label="Lesson navigation" className="mt-6 flex justify-end pb-2">{next && <ButtonLink to={`/lesson/${next.id}`} variant="secondary">Next lesson →</ButtonLink>}</nav>
+    {lesson.properNouns.length > 0 && <>
+      <div className="space-y-1 pt-2">
+        <h2 className="text-title3 font-black">Proper nouns</h2>
+        <p className="text-footnote font-semibold text-secondary-label">Names of people, places and things in this lesson. Not counted as new words or reviewed.</p>
+      </div>
+      <div role="list" className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3.5">{lesson.properNouns.map((w) =>
+        <div key={w.id} role="listitem" className="min-w-0"><WordCard word={w} learned={false} showPinyin={showPinyin} onOpen={() => setOpen(w)} /></div>)}</div>
+    </>}
 
-    <Sheet open={!!writingWord} onClose={closeWriting} label={writingWord ? `How to write ${writingWord.hanzi}` : 'How to write'}>
-      {writingWord && <StrokeOrderGuide key={writingWord.id} hanzi={writingWord.hanzi} pinyin={writingWord.pinyin} meaning={writingWord.meaning} onClose={closeWriting} />}
+    <LessonPassage lesson={lesson} showPinyin={showPinyin} open={setOpen} />
+
+    {next && <Link to={`/lesson/${next.id}`} className="glass mt-1.5 flex items-center gap-3.5 rounded-[26px]! p-[18px] transition-transform active:scale-[0.98]">
+      <span className="min-w-0 flex-1">
+        <span className="block text-footnote font-bold text-secondary-label">Next · {next.book} · Lesson {next.number}</span>
+        <span lang="zh-CN" className="block truncate font-han text-2xl font-bold">{next.title}</span>
+        {next.translation && <span className="block truncate text-subhead font-semibold text-secondary-label">{next.translation}</span>}
+      </span>
+      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-[#58cc02] text-white"><AppIcon name="forward" className="size-6" /></span>
+    </Link>}
+
+    <Sheet open={!!open} onClose={close} label={open ? `How to write ${open.hanzi}` : 'How to write'}>
+      {open && <StrokeOrderGuide key={open.id} hanzi={open.hanzi} pinyin={open.pinyin} meaning={open.meaning} wordId={open.id} onClose={close} />}
     </Sheet>
   </div>
 }

@@ -5,8 +5,9 @@ import { Link } from 'react-router-dom'
  * iOS "inset grouped" container: a rounded glass block whose direct children are rows separated by hairlines.
  * `clip` (default) hides anything poking out of the rounded corners; turn it off when rows contain popover menus.
  */
-export function ListGroup({ className = '', clip = true, children }: { className?: string; clip?: boolean; children: ReactNode }) {
-  return <div className={`glass rounded-card divide-y divide-separator ${clip ? 'overflow-hidden' : '[&>:first-child]:rounded-t-[inherit] [&>:last-child]:rounded-b-[inherit]'} ${className}`}>{children}</div>
+export function ListGroup({ className = '', clip = true, plain = false, children }: { className?: string; clip?: boolean; plain?: boolean; children: ReactNode }) {
+  // `plain`: the grey, borderless block of an iOS Form (Settings), with separators inset past the row's icon.
+  return <div className={`${plain ? 'rounded-[1.375rem] bg-fill [&>*+*]:bg-[image:linear-gradient(var(--color-separator),var(--color-separator))] [&>*+*]:bg-no-repeat [&>*+*]:bg-[length:calc(100%-3.25rem)_1px] [&>*+*]:bg-[position:3.25rem_0]' : 'glass rounded-card divide-y divide-separator'} ${clip ? 'overflow-hidden' : '[&>:first-child]:rounded-t-[inherit] [&>:last-child]:rounded-b-[inherit]'} ${className}`}>{children}</div>
 }
 
 interface RowProps {

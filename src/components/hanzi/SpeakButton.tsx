@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { motion } from 'framer-motion'
 import { Volume2 } from 'lucide-react'
 import { speak, type Gender } from '@/lib/speech'
@@ -40,14 +40,14 @@ export function SpeakButton({
           setPlaying(false)
         }
       }}
-      className={`${dims} shrink-0 grid place-items-center rounded-full cursor-pointer transition-colors ${
-        playing ? 'bg-tint-soft text-tint-text' : 'bg-fill text-label hover:bg-separator'
-      } ${className}`}
+      // As iOS: a blue chunky key with a white speaker; a stop square while it plays.
+      style={{ '--face': '#1cb0f6', '--edge': '#1899d6' } as CSSProperties}
+      className={`${dims} chunky shrink-0 grid place-items-center rounded-[32%] cursor-pointer text-white ${className}`}
     >
       {slow ? (
         <span className="text-[11px] font-bold">0.6×</span>
       ) : (
-<Volume2 aria-hidden="true" className={icon} />
+playing ? <span aria-hidden="true" className="size-[40%] rounded-[20%] bg-white" /> : <Volume2 aria-hidden="true" className={icon} strokeWidth={2.6} />
       )}
     </motion.button>
   )

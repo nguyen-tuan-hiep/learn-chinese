@@ -1,12 +1,18 @@
 import { cheer } from '@/store/mascot'
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Splash } from '@/components/mascot/Splash'
+import { EventFall } from '@/components/events/EventScene'
+import { PillDressings } from '@/components/events/PillDressing'
 import { StreakCelebration } from '@/components/mascot/StreakCelebration'
 import { NewAchievements } from '@/components/achievements/NewAchievements'
 import { useStudyData } from '@/lib/useStudyData'
 import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent, useTransform, type PanInfo } from 'framer-motion'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { AppIcon } from '@/components/ui/AppIcon'
+import { StreakCount } from '@/components/home/StreakCount'
+import { CardOptions } from '@/components/review/CardOptions'
+import { PrintMenu } from '@/components/course/PrintMenu'
 import { useSettings } from '@/store/settings'
 import { useCourse } from '@/lib/courseModel'
 import { useReviewQueue } from '@/lib/useReviewQueue'
@@ -18,18 +24,15 @@ import { NAV } from '@/components/layout/nav'
 import { LINE_ICONS, MenuIcon } from '@/components/layout/DockIcons'
 import { MobileMenu } from '@/components/layout/MobileMenu'
 import { sideItem, TodayCard } from '@/components/layout/SidebarParts'
-import { Notch } from '@/components/layout/Notch'
 import { DesktopFrame } from '@/components/layout/DesktopFrame'
-import { notify } from '@/store/notch'
-import { useSearch } from '@/store/search'
 
 // Loaded on first open: it brings in every lesson's vocabulary.
-const SearchPalette = lazy(() => import('@/components/search/SearchPalette'))
 import { RouteSkeleton } from './skeletons'
 import { BrandMark } from '@/components/layout/BrandMark'
 import { useScrollCompact } from '@/lib/useScrollCompact'
 
 const SettingsIcon = LINE_ICONS['/settings']
+const SearchIcon = ({ className }: { className?: string }) => <AppIcon name="search" className={className} />
 
 function Brand() {
   return <Link to="/" data-brand className="flex items-center gap-2.5 rounded-full" aria-label="Baobao · Home">
@@ -39,6 +42,7 @@ function Brand() {
 
 export function Layout() {
   const { pathname, search } = useLocation()
+  const PageIcon = LINE_ICONS['/' + (pathname.split('/')[1] ?? '')]
   // Mobile dock shrinks while scrolling down and comes back on scroll up, like Safari's tab bar.
   const dockCompact = useScrollCompact(pathname)
   // The phone tab bar's oval: where the open tab sits inside the bar (kept at the last spot, faded, when no tab is open).
@@ -113,23 +117,26 @@ export function Layout() {
   const { counts } = useReviewQueue()
   const available = counts.fresh + counts.learning + counts.review
   const goal = useSettings((s) => s.dailyMinutes)
+  // The tab's icon follows the mascot and the event, as the iOS app icon does (Settings › Appearance).
+  const look = useSettings((s) => s.mascot), event = useSettings((s) => s.event)
+  useEffect(() => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+    if (link) link.href = `${import.meta.env.BASE_URL}icons/${look}-${event}.png`
+  }, [look, event])
 
-  // "/" or Ctrl/⌘+K opens search from anywhere (not while typing).
-  const searchOpen = useSearch((st) => st.open)
-  const setSearchOpen = useSearch((st) => st.setOpen)
-  const searchUsed = useRef(false)
-  if (searchOpen) searchUsed.current = true
+  // "/" or Ctrl/⌘+K opens the Search tab from anywhere (not while typing).
+  const navigate = useNavigate()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && e.target.matches('input, textarea, select, [contenteditable="true"]')
-      if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); setSearchOpen(!useSearch.getState().open) }
-      else if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); setSearchOpen(true) }
+      if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); navigate('/search') }
+      else if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); navigate('/search') }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [setSearchOpen])
+  }, [navigate])
 
-  // Cheer in the notch when the daily goal is reached; the streak screen below when the streak grows.
+  // The mascot cheers when the daily goal is reached; the streak screen below when the streak grows.
   // Only on a change seen while the app is open, not on load.
   const seen = useRef<number | null>(null)
   const [flame, setFlame] = useState(false)
@@ -142,7 +149,7 @@ export function Layout() {
     const before = seen.current
     seen.current = minutesToday
     if (before === null || minutesToday <= before) return
-    if (before < goal && minutesToday >= goal) { cheer('happy', 2400); notify({ icon: 'goal', text: 'Daily goal reached', sub: `${goal} min` }, 3200) }
+    if (before < goal && minutesToday >= goal) { cheer('happy', 2400) }
   }, [loaded, minutesToday, goal])
   // Today's first full minute lights the streak: it grows while the app is open (minutesToday rounds, so it can't tell).
   const seenStreak = useRef<number | null>(null)
@@ -158,55 +165,72 @@ export function Layout() {
   const side = ({ isActive }: { isActive: boolean }) => sideItem(isActive, collapsed)
 
   return (
-    <div className={`min-h-dvh max-md:overflow-x-clip transition-[padding] duration-200 [--frame:var(--ink)] motion-reduce:transition-none md:bg-(--frame) md:py-3 md:pr-3 ${collapsed ? 'md:pl-[6.5rem]' : 'md:pl-[17.5rem]'}`}>
+    <div className={`min-h-dvh max-md:overflow-x-clip transition-[padding] duration-200 motion-reduce:transition-none md:bg-(--frame) md:py-3 md:pr-3 ${collapsed ? 'md:pl-[6.5rem]' : 'md:pl-[17.5rem]'}`}>
       {/* Phone: the backdrop stays put behind the page (iOS ignores background-attachment: fixed). */}
       <div aria-hidden="true" className="page-art pointer-events-none fixed inset-0 -z-10 md:hidden" />
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-primary-bg focus:px-4 focus:py-2.5 focus:text-on-primary">Skip to content</a>
 
-      <aside className={`fixed inset-y-4 left-4 z-20 hidden flex-col gap-5 overflow-y-auto py-5 text-white transition-[width] duration-200 motion-reduce:transition-none md:flex ${collapsed ? 'w-[5rem] px-3' : 'w-[16rem] px-4'}`}>
+      <aside className={`fixed inset-y-2.5 left-2.5 z-20 hidden flex-col gap-5 overflow-y-auto rounded-[1.75rem] bg-(--sidebar) py-4 shadow-(--sidebar-shadow) text-label transition-[width] duration-200 motion-reduce:transition-none md:flex ${collapsed ? 'w-[5rem] px-3' : 'w-[16rem] px-4'}`}>
         {/* Logo and course name; Home stays in the nav below. */}
         <div className={`flex items-center ${collapsed ? 'flex-col gap-3' : 'gap-1'}`}>
           <div className="flex min-w-0 flex-1 items-center gap-2 py-1 pl-1">
-            <span data-brand className="size-11 shrink-0"><BrandMark live className="size-11" /></span>
-            {!collapsed && <span className="min-w-0 flex-1 leading-tight">
-              <span className="block font-display text-title3 font-black tracking-tight text-white">Baobao</span>
-              <span className="block truncate text-caption font-semibold text-white/70">New HSK 3.0 course</span>
-            </span>}
+            <span data-brand className="size-10 shrink-0"><BrandMark live className="size-10" /></span>
+            {!collapsed && <span className="min-w-0 flex-1 truncate font-display text-title3 font-black tracking-tight text-label">Baobao</span>}
           </div>
           <button type="button" onClick={() => setSettings({ sidebarCollapsed: !collapsed })} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="grid size-10 cursor-pointer place-items-center rounded-full text-white/70 hover:bg-(--hover-on-ink) hover:text-white">
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="grid size-10 cursor-pointer place-items-center rounded-full text-secondary-label hover:bg-(--hover-on-ink) hover:text-label">
             {collapsed ? <PanelLeftOpen aria-hidden="true" className="size-5" /> : <PanelLeftClose aria-hidden="true" className="size-5" />}
           </button>
         </div>
+        {/* Today's streak under the name, as the iPad sidebar has it. */}
+        <div>
+          {collapsed
+            ? <Link to="/stats" title={`Today ${minutesToday}/${goal} min · ${streak}-day streak`} className="grid place-items-center gap-0.5 rounded-3xl bg-(--card-on-ink) shadow-(--card-on-ink-shadow) py-3 text-label">
+              <StreakFlame className="size-6" lit={minutesToday > 0} /><b className="text-footnote font-extrabold tabular-nums">{streak}</b>
+              <span className="sr-only">{streak}-day streak, {minutesToday} of {goal} minutes today</span>
+            </Link>
+            : <TodayCard streak={streak} minutes={minutesToday} goal={goal} />}
+        </div>
         <nav aria-label="Main" className="flex flex-col gap-1.5 [@media(max-height:54rem)]:gap-0.5">
-          {NAV.map((n) => {
+          {NAV.filter((n) => n.tab).map((n) => {
             const Icon = LINE_ICONS[n.to]
             return <NavLink key={n.to} to={n.to} end={n.end} className={side} title={collapsed ? n.label : undefined}>
               {({ isActive }) => <>
                 <span aria-hidden="true" className="relative grid size-10 shrink-0 place-items-center">
                   <Icon active={isActive} className="size-6" />
-                  {collapsed && n.to === '/review' && available > 0 && <span className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-danger ring-2 ring-(--ink)" />}
+                  {collapsed && n.to === '/review' && available > 0 && <span className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-danger ring-2 ring-(--frame)" />}
                 </span>
                 <span className={collapsed ? 'sr-only' : ''}>{n.label}</span>
-                {!collapsed && n.to === '/review' && available > 0 && <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-danger px-1.5 py-0.5 text-caption font-bold tabular-nums text-white">{available}</span>}
+                {!collapsed && n.to === '/review' && available > 0 && <span className="ml-auto text-subhead font-semibold tabular-nums text-tertiary-label">{available}</span>}
               </>}
             </NavLink>
           })}
-        </nav>
-        <div className="mt-auto space-y-3">
-          {collapsed
-            ? <Link to="/stats" title={`Today ${minutesToday}/${goal} min · ${streak}-day streak`} className="grid place-items-center gap-0.5 rounded-3xl bg-(--card-on-ink) shadow-(--card-on-ink-shadow) py-3 text-white">
-              <StreakFlame className="size-6" lit={minutesToday > 0} /><b className="text-footnote font-extrabold tabular-nums">{streak}</b>
-              <span className="sr-only">{streak}-day streak, {minutesToday} of {goal} minutes today</span>
-            </Link>
-            : <TodayCard streak={streak} minutes={minutesToday} goal={goal} />}
+          {/* Search last of the tabs, as iPad's sidebar has it; / still opens it. */}
+          <NavLink to="/search" className={side} title={collapsed ? 'Search (/)' : undefined}>
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center"><SearchIcon className="size-6" /></span>
+            <span className={collapsed ? 'sr-only' : ''}>Search</span>
+          </NavLink>
+          {!collapsed && <p className="mt-4 mb-1 px-3 text-footnote font-bold text-tertiary-label">Library</p>}
+          {NAV.filter((n) => !n.tab).map((n) => {
+            const Icon = LINE_ICONS[n.to]
+            return <NavLink key={n.to} to={n.to} end={n.end} className={side} title={collapsed ? n.label : undefined}>
+              {({ isActive }) => <>
+                <span aria-hidden="true" className="relative grid size-10 shrink-0 place-items-center">
+                  <Icon active={isActive} className="size-6" />
+                  {collapsed && n.to === '/review' && available > 0 && <span className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-danger ring-2 ring-(--frame)" />}
+                </span>
+                <span className={collapsed ? 'sr-only' : ''}>{n.label}</span>
+                {!collapsed && n.to === '/review' && available > 0 && <span className="ml-auto text-subhead font-semibold tabular-nums text-tertiary-label">{available}</span>}
+              </>}
+            </NavLink>
+          })}
           <NavLink to="/settings" className={side} title={collapsed ? 'Settings' : undefined}>
             {({ isActive }) => <>
               <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center"><SettingsIcon active={isActive} className="size-6" /></span>
               <span className={collapsed ? 'sr-only' : ''}>Settings</span>
             </>}
           </NavLink>
-        </div>
+        </nav>
       </aside>
 
       {/* A solid bar in the page colour: no blur, so nothing scrolling under it smears into grey. */}
@@ -218,23 +242,23 @@ export function Layout() {
       {!menuOpen && <motion.div aria-hidden="true" {...swipe} className="fixed top-[calc(env(safe-area-inset-top)+4rem)] bottom-0 left-0 z-20 w-4 touch-pan-y md:hidden" />}
       <motion.header style={{ x: shift }} className="sticky top-0 z-20 bg-paper pt-[env(safe-area-inset-top)] md:hidden">
         {/* Three slots: menu at the left, Baobao centred, search at the right; quiet grey glyphs, no chips. */}
-        <div className="mx-auto grid h-16 max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-2 sm:px-6">
+        <div className="mx-auto grid h-[4.5rem] max-w-[51.25rem] grid-cols-[1fr_auto_1fr] items-center px-4 md:px-7">
           <button ref={menuButton} type="button" onClick={openMenu} aria-label="Menu" title="Menu" aria-expanded={menuOpen} aria-controls="mobile-menu"
-            className="grid size-11 cursor-pointer place-items-center justify-self-start rounded-full text-secondary-label transition-transform hover:text-label active:scale-90"><MenuIcon className="size-6" /></button>
-          <Brand />
-          <button type="button" onClick={() => setSearchOpen(true)} className="grid size-11 cursor-pointer place-items-center justify-self-end rounded-full text-secondary-label transition-transform hover:text-label active:scale-90" aria-label="Search" title="Search"><Search aria-hidden="true" className="size-6" strokeWidth={1.9} /></button>
+            className="liquid-glass liquid-glass-clear grid size-[3.25rem] cursor-pointer place-items-center justify-self-start rounded-full transition-transform active:scale-90"><MenuIcon className="size-[1.625rem]" /></button>
+          {/* As iOS: the open page's icon in the middle of the bar; Baobao waits there for the opening to land. */}
+          <span data-brand className="grid size-11 place-items-center">{PageIcon ? <PageIcon active className="size-[1.875rem]" /> : <Brand />}</span>
+          <span className="justify-self-end">{pathname === '/' && <StreakCount className="liquid-glass liquid-glass-clear min-h-[3.25rem] px-3" />}{pathname === '/review' && <CardOptions />}{pathname === '/lesson' && <PrintMenu />}</span>
         </div>
-        <Notch hideAtRest className="absolute top-[env(safe-area-inset-top)] left-1/2 -translate-x-1/2" />
       </motion.header>
 
       {/* While aside, the page paints its own backdrop so the menu behind never shows through it. */}
       <motion.div style={{ x: shift }} className={`md:min-h-[calc(100dvh-1.5rem)] ${shifted ? 'max-md:relative max-md:z-10 max-md:min-h-dvh max-md:page-art' : ''} md:rounded-[2.5rem] md:page-art md:relative md:isolate`}>
         {/* Inside the sheet: the sheet isolates, so the frame's blur must share its stacking context to sit under the notch. */}
         <DesktopFrame left={collapsed ? 'left-[6.5rem]' : 'left-[17.5rem]'} />
-        {/* Sticks to the top of the window while the sheet scrolls, so events stay visible. */}
-        <div className="sticky top-3 z-20 hidden h-0 md:block"><Notch size="lg" onOpen={() => setSearchOpen(true)} className="absolute top-0 left-1/2 -translate-x-1/2" /></div>
-      <main id="main-content" className="mx-auto w-full max-w-6xl min-w-0 px-4 max-md:-mt-3 pb-[calc(8rem+env(safe-area-inset-bottom))] sm:px-8 md:pt-6 md:pb-14">
+      {/* One column for every page, as iOS readable(): 820 wide with 28 at the sides on iPad and desktop, 16 on a phone. */}
+      <main id="main-content" className="mx-auto w-full max-w-[51.25rem] min-w-0 px-4 max-md:-mt-3 pb-[calc(8rem+env(safe-area-inset-bottom))] md:px-7 md:pt-[4.5rem] md:pb-14">
         <AudioStatus />
+        <PillDressings />
         {/* Each page springs in; while its code downloads, a placeholder of the same shape holds its place. */}
         <motion.div key={pathname} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={spring.smooth}>
           <Suspense fallback={<RouteSkeleton pathname={pathname} />}><Outlet /></Suspense>
@@ -250,15 +274,15 @@ export function Layout() {
       </motion.button>}
 
       <UpdatePrompt />
-      {searchUsed.current && <Suspense fallback={null}><SearchPalette /></Suspense>}
       <AnimatePresence>{flame && <StreakCelebration streak={streak} days={days} close={endFlame} />}</AnimatePresence>
       <NewAchievements wait={splash || flame} />
       {splash && <Splash done={endSplash} />}
+      <EventFall />
 
-      <motion.nav aria-label="Main" style={{ x: shift }} className="fixed inset-x-0 bottom-0 z-20 flex md:hidden justify-center px-4 sm:px-8 pb-[max(1rem,env(safe-area-inset-bottom))] standalone:pb-[max(0.5rem,calc(env(safe-area-inset-bottom)-0.5rem))] pointer-events-none">
+      <motion.nav aria-label="Main" style={{ x: shift }} className="fixed inset-x-0 bottom-0 z-20 flex md:hidden justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] standalone:pb-[max(0.5rem,calc(env(safe-area-inset-bottom)-0.5rem))] pointer-events-none">
         {/* Phone tab bar: a clear glass pill of plain icon tabs, the open one filled on an oval; the other pages live in the menu. */}
         <motion.div initial={false} animate={{ scale: dockCompact ? 0.8 : 1, y: dockCompact ? 8 : 0 }} transition={spring.snappy} style={{ transformOrigin: '50% 100%' }}
-          className="pointer-events-auto flex w-full items-end gap-2">
+          className="pointer-events-auto flex w-full items-center gap-3">
           {/* As wide as the page content (same side padding as <main>), the tabs sharing it evenly. */}
           <div ref={dock} className="liquid-glass liquid-glass-clear relative flex w-full gap-0.5 rounded-full p-1.5">
             {/* One oval slides to the open tab. Measured with offsetLeft (not a shared layoutId), so the bar's own
@@ -277,6 +301,11 @@ export function Layout() {
               </NavLink>
             })}
           </div>
+          {/* Search in a circle of its own at the right, apart from the tabs, as iOS sets the search tab. */}
+          <Link to="/search" aria-label="Search" aria-current={pathname === '/search' ? 'page' : undefined}
+            className="liquid-glass liquid-glass-clear grid size-[3.75rem] shrink-0 cursor-pointer place-items-center rounded-full text-label transition-transform active:scale-90">
+            <span className={`grid size-12 place-items-center rounded-full ${pathname === '/search' ? 'dock-bead' : ''}`}><SearchIcon className="size-6" /></span>
+          </Link>
         </motion.div>
       </motion.nav>
     </div>

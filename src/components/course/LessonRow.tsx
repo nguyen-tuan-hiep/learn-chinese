@@ -73,7 +73,7 @@ export function LessonRow({ lesson, onSkip, onLearn }: { lesson: CourseLessonIte
       title={<motion.span layoutId={`lesson-title-${lesson.id}`} lang="zh-CN" className={`font-han block truncate text-title3 ${current ? 'font-medium' : ''}`}>{lesson.title}</motion.span>}
       subtitle={pct ? <>{subtitle}
         {/* Started lessons show how far along they are right under their name. */}
-        <span className="mt-1.5 flex max-w-56 items-center gap-2"><ProgressBar color={tintBar} value={lesson.progress} className="h-1.5 flex-1" /><span className="shrink-0 text-caption font-semibold text-secondary-label tabular-nums">{pct}%</span></span></> : subtitle}
+        <span className="mt-1.5 flex max-w-56 items-center gap-2"><ProgressBar color={tintBar} value={lesson.progress} className="h-2.5 flex-1" /><span className="shrink-0 text-caption font-semibold text-secondary-label tabular-nums">{pct}%</span></span></> : subtitle}
       trailing={trailing} />
     {onSkip && <RowMenu lesson={lesson} onSkip={onSkip} onLearn={onLearn} />}
   </motion.div>

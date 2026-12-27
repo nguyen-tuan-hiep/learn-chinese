@@ -9,9 +9,12 @@ import { StudyDataProvider } from './lib/useStudyData'
 
 const CoursePage = lazy(() => import('./app/CoursePage').then((m) => ({ default: m.CoursePage })))
 const LessonPage = lazy(() => import('./app/LessonPage').then((m) => ({ default: m.LessonPage })))
+const ChatPage = lazy(() => import('./app/ChatPage').then((m) => ({ default: m.ChatPage })))
+const ChatThreadPage = lazy(() => import('./app/ChatPage').then((m) => ({ default: m.ChatThreadPage })))
 const PronunciationPage = lazy(() => import('./app/PronunciationPage').then((m) => ({ default: m.PronunciationPage })))
 const ReviewPage = lazy(() => import('./app/ReviewPage').then((m) => ({ default: m.ReviewPage })))
 const RadicalsPage = lazy(() => import('./app/RadicalsPage').then((m) => ({ default: m.RadicalsPage })))
+const SearchPage = lazy(() => import('./app/SearchPage').then((m) => ({ default: m.SearchPage })))
 const SavedPage = lazy(() => import('./app/SavedPage').then((m) => ({ default: m.SavedPage })))
 const SavedWordsPage = lazy(() => import('./app/SavedPage').then((m) => ({ default: m.SavedWordsPage })))
 const StatsPage = lazy(() => import('./app/StatsPage').then((m) => ({ default: m.StatsPage })))
@@ -53,14 +56,18 @@ export default function App() {
           <Route path="review" element={<ReviewPage />} />
           <Route path="lesson" element={<CoursePage />} />
           <Route path="lesson/:id" element={<LessonRoute />} />
+          <Route path="chat" element={<ChatPage />} />
+          <Route path="chat/:id" element={<ChatThreadPage />} />
           <Route path="pronunciation" element={<PronunciationPage />} />
           <Route path="radicals" element={<RadicalsPage />} />
+          <Route path="search" element={<SearchPage />} />
           <Route path="saved" element={<SavedPage />} />
           <Route path="saved/:list" element={<SavedWordsPage />} />
           <Route path="stats" element={<StatsPage />} />
           <Route path="practice" element={<PracticePage />} />
           <Route path="achievements" element={<AchievementsPage />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="settings/:page" element={<SettingsPage />} />
           <Route path="start" element={<StartPage />} />
         </Route>
       </Routes>

@@ -4,7 +4,6 @@ import type { CSSProperties } from 'react'
 import type { CourseModel } from '@/lib/courseModel'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
 import { ProgressRing } from '@/components/ui/Progress'
-import { art, artStyle } from '@/lib/art'
 import { levelColor } from '@/lib/palette'
 
 /**
@@ -25,8 +24,8 @@ export function ProgressPanel({ course, skipped, partLabel, error, className = '
   const extra = skipped > 0 ? `${skipped} skipped` : ''
   const part = `${current?.book} · Lesson ${current?.number}${partLabel ? ` · ${partLabel}` : ''}`
   const subtitle = current?.subtitle?.replace(/ · \d+ new words?$/, '')
-  return <section aria-label="Course progress" style={{ ...artStyle(art('path-hero')!), '--tint': levelColor(current?.level ?? 1), '--deep': 'oklch(from var(--tint) calc(l - 0.08) calc(c + 0.06) h)' } as CSSProperties}
-    className={`on-light art-tile relative flex flex-col gap-5 overflow-hidden rounded-[2rem] p-5 sm:rounded-[2.25rem] sm:p-7 sm:pb-36 lg:flex-row lg:items-center lg:gap-8 lg:pb-7 lg:art-blur-only ${className}`}>
+  return <section aria-label="Course progress" style={{ '--tint': levelColor(current?.level ?? 1), '--deep': 'oklch(from var(--tint) calc(l - 0.08) calc(c + 0.06) h)' } as CSSProperties}
+    className={`glass relative flex flex-col gap-5 overflow-hidden rounded-[1.625rem] p-5 sm:p-6 lg:flex-row lg:items-center lg:gap-8 ${className}`}>
     <div className="flex items-center gap-4 lg:shrink-0">
       <ProgressRing from="var(--tint)" to="var(--deep)" value={pct} size={80} stroke={8} label="Course progress">
         <span className="font-display text-title3 leading-none font-extrabold"><AnimatedNumber countUp value={Math.round(pct * 100)} /><span className="text-footnote opacity-60">%</span></span>
@@ -43,7 +42,7 @@ export function ProgressPanel({ course, skipped, partLabel, error, className = '
         <span lang="zh-CN" className="font-han mt-1 block truncate text-title1 leading-tight">{current.title}</span>
         {subtitle && <p className="mt-0.5 truncate text-subhead text-secondary-label">{subtitle}</p>}
       </div>
-      <Link to={current.to} className="ink-pill inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center gap-2 self-start rounded-full pr-5 pl-6 text-callout font-bold shadow-(--cta-shadow) transition-transform active:scale-[0.97] sm:self-auto">
+      <Link to={current.to} className="chunky cta inline-flex min-h-12 shrink-0 cursor-pointer items-center justify-center gap-2 self-start rounded-2xl pr-5 pl-6 text-callout sm:self-auto">
         Continue<ArrowRight aria-hidden="true" className="size-4" strokeWidth={2.4} />
       </Link>
     </div> : <div className="flex min-w-0 flex-1 items-start gap-3">

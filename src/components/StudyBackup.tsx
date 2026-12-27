@@ -1,6 +1,5 @@
 import { useId, useRef, useState } from 'react'
 import { exportBackup, parseBackup, restoreBackup, type StudyBackup as Backup } from '@/lib/backup'
-import { Download, TriangleAlert, Upload } from 'lucide-react'
 import { Button } from './ui/Button'
 import { ListRow } from './ui/ListGroup'
 import { IconBadge } from './settings/IconBadge'
@@ -31,9 +30,9 @@ export function StudyBackup() {
   })
   return <SettingsSection title="Backup" aria-busy={busy}
     footer="Your progress is stored in this browser. A backup includes lesson progress, study time, review history and spaced-repetition settings, but not voice or appearance settings.">
-    <ListRow leading={<IconBadge color="var(--color-tint)"><Download /></IconBadge>} title="Download a backup" subtitle="A JSON file, keep it somewhere easy to find"
+    <ListRow leading={<IconBadge icon="download" />} title="Download a backup" subtitle="A JSON file, keep it somewhere easy to find"
       trailing={<Button variant="fill" size="sm" disabled={busy} onClick={download}>Download</Button>} />
-    <ListRow leading={<IconBadge color="var(--color-tint)"><Upload /></IconBadge>} title="Restore from file" subtitle={<span title={fileName || undefined}>{fileName || '.json file'}</span>}
+    <ListRow leading={<IconBadge icon="upload" />} title="Restore from file" subtitle={<span title={fileName || undefined}>{fileName || '.json file'}</span>}
       trailing={<>
         <label htmlFor={inputId} className="sr-only">Choose a file to restore</label>
         <input id={inputId} ref={fileInput} type="file" accept=".json,application/json" disabled={busy} className="sr-only" tabIndex={-1} onChange={(e) => {
@@ -58,7 +57,7 @@ export function StudyBackup() {
       </dl>
       <p className="mt-2 px-1 text-footnote text-secondary-label">{pending.srsSettings.fsrsModel} · {pending.srsSettings.fsrsWeights.length} parameters · {Math.round(pending.srsSettings.desiredRetention * 100)}% retention</p>
       <div role="note" className="mt-3 flex items-start gap-3 px-1">
-        <IconBadge color="var(--color-warning)"><TriangleAlert /></IconBadge>
+        <IconBadge icon="warning" />
         <p className="min-w-0 flex-1 text-footnote leading-relaxed text-secondary-label">Restoring replaces all progress in this browser. Download a backup of it first if you want to keep it.</p>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">

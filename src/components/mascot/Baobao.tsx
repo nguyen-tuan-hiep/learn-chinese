@@ -1,5 +1,8 @@
 import { motion } from 'framer-motion'
-import { useId } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
+import { fit } from '@/lib/gfx'
+import { useSettings, type MascotName } from '@/store/settings'
+import { paintMascot } from './mascots'
 
 /** Baobao's faces, as the iOS app draws them (Shared/BaobaoMark.swift). */
 export type Mood = 'idle' | 'happy' | 'sad' | 'thinking' | 'starry' | 'cool'
@@ -37,7 +40,33 @@ const lens = (x: number) => `M${x + 4} 106H${x + 34}Q${x + 38} 106 ${x + 38} 110
  * Baobao, the steamed-bun mascot, flat style, in a 200×200 box: the same drawing as the iOS app. Pure: the caller
  * animates it through `mood`, `pose` and `blink`.
  */
-export function Baobao({ mood = 'idle', pose = {}, blink = false, className = '', style }: { mood?: Mood; pose?: Pose; blink?: boolean; className?: string; style?: React.CSSProperties }) {
+type Props = { mood?: Mood; pose?: Pose; blink?: boolean; className?: string; style?: React.CSSProperties }
+
+/** The picked mascot (Settings › Appearance), or `only` this one: Baobao in SVG, the others drawn in a canvas as on iOS. */
+export function Baobao({ only, ...props }: Props & { only?: MascotName }) {
+  const picked = useSettings((s) => s.mascot)
+  const look = only ?? picked
+  return look === 'baobao' ? <Bun {...props} /> : <MascotCanvas look={look} {...props} />
+}
+
+function MascotCanvas({ look, mood = 'idle', pose = {}, blink = false, className = '', style }: Props & { look: MascotName }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const { armL, armR, top, glassesY, warmth } = pose
+  useLayoutEffect(() => {
+    const draw = () => ref.current && paintMascot(fit(ref.current, 240, 240).translate(20, 20), look, mood, blink, { armL, armR, top, glassesY, warmth })
+    draw()
+    const ro = new ResizeObserver(draw)
+    if (ref.current) ro.observe(ref.current)
+    return () => ro.disconnect()
+  }, [look, mood, blink, armL, armR, top, glassesY, warmth])
+  // Drawn a little past its box, as the SVG's overflow is visible: a raised arm or a tail stays whole.
+  // `relative` only when the caller does not place it: with both, `relative` won and the mascot pushed its neighbours.
+  return <span aria-hidden="true" className={`${/(^|\s)(absolute|fixed)(\s|$)/.test(className) ? '' : 'relative'} inline-block ${className}`} style={style}>
+    <canvas ref={ref} className="absolute -inset-[10%] size-[120%]" />
+  </span>
+}
+
+function Bun({ mood = 'idle', pose = {}, blink = false, className = '', style }: Props) {
   const id = useId().replace(/:/g, '')
   const { armL = 0, armR = 0, top = 1, glassesY = 0, warmth: w = 0 } = pose
   const openMouth = <>

@@ -154,6 +154,18 @@ const ms = (d: unknown) => (d instanceof Date ? d.getTime() : typeof d === 'stri
 const cardStamp = (c: any) => c.updatedAt ?? (Math.max(ms(c.last_review), ms(c.createdAt)) || 1)
 const lessonStamp = (l: any) => l.updatedAt ?? (Math.max(l.done?.vocab ?? 0, l.done?.pronunciation ?? 0) || 1)
 
+/** Reviews taken back after they were pushed, as [cardId, review ms, undone ms], until the next push carries them (as iOS). */
+const UNDONE = 'syncUndone'
+const undoneQueue = (): [string, number, number][] => { try { return JSON.parse(localStorage.getItem(UNDONE) ?? '[]') } catch { return [] } }
+/** An answer was taken back. If its review already reached the server, the next push marks it undone there, so other devices drop it too. */
+export async function undone(cardId: string, review: Date, at = new Date()) {
+  if (!useSync.getState().key) return
+  const meta = await db.syncMeta.get('main')
+  if (!meta || review.getTime() >= meta.lastPushAt) return
+  localStorage.setItem(UNDONE, JSON.stringify([...undoneQueue(), [cardId, review.getTime(), at.getTime()]]))
+  soon()
+}
+
 async function collect(since: number, device: string, old: Awaited<ReturnType<typeof oldAnswers>>): Promise<Change[]> {
   const pick = <T,>(t: { toArray(): Promise<T[]>; where(i: string): any }): Promise<T[]> =>
     since === 0 ? t.toArray() : t.where('updatedAt').above(since).toArray()
@@ -188,6 +200,10 @@ async function collect(since: number, device: string, old: Awaited<ReturnType<ty
     // Before the deletes: no device may miss the answers without having the row that counts them.
     ...(since === 0 ? await db.archive.toArray() : old.rows).map((a): Change => ({ kind: 'setting', id: `archive:${a.cardId}`, data: plain(a), updatedAt: ms(a.last_review) })),
     ...old.old.map((r): Change => ({ kind: 'review', id: `${r.cardId}@${new Date(r.review).toISOString()}`, data: null, updatedAt: Date.now(), deleted: true })),
+    ...undoneQueue().map(([cardId, review, at]): Change => {
+      const when = new Date(review).toISOString()
+      return { kind: 'review', id: `${cardId}@${when}`, data: { cardId, review: when, undone: true }, updatedAt: at }
+    }),
   ]
 }
 
@@ -435,6 +451,8 @@ async function run() {
     // Only now that the server has the folded rows: until then the answers stay, and a failed sync loses nothing.
     await take(old.rows)
     await db.syncMeta.put({ id: 'main', cursor, lastPushAt: started })
+    // Pushed: drop the undone reviews this run carried, keeping any taken back while it ran.
+    localStorage.setItem(UNDONE, JSON.stringify(undoneQueue().filter((u) => u[2] >= started)))
     // Their deletes are on the server now: the rows go here too.
     await db.saved.filter((w: any) => !w.savedAt && (w.updatedAt ?? 0) < started).delete()
     await db.lists.filter((l: any) => !!l.removed && (l.updatedAt ?? 0) < started).delete()

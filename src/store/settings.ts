@@ -3,6 +3,9 @@ import { persist } from 'zustand/middleware'
 import { FSRS_MODEL_VERSION, FSRS_WEIGHTS } from '@/lib/fsrsScheduler'
 
 export type Theme = 'system' | 'light' | 'dark'
+/** The mascots and seasonal events of Settings › Appearance, as on iOS (Mascot, SeasonEvent). */
+export type MascotName = 'baobao' | 'huhu' | 'fengfeng' | 'miaomiao' | 'pixel' | 'gungun' | 'longlong' | 'jiujiu'
+export type EventName = 'none' | 'spring' | 'summer' | 'autumn' | 'winter' | 'lunarNewYear' | 'dragonBoat' | 'midAutumn' | 'halloween' | 'christmas'
 
 /** Anki-like FSRS defaults. Existing due dates are not rewritten when these change. */
 export interface SrsSettings {
@@ -28,10 +31,19 @@ interface Settings {
   dailyMinutes: number
   speechRate: number
   theme: Theme
+  /** Who keeps you company on every page. */
+  mascot: MascotName
+  /** A scene to tap on Home and something falling over the app. */
+  event: EventName
   /** Preferred zh-CN voice name; null = automatic. */
   voice: string | null
   /** Sidebar shows icons only (tablet and desktop). */
   sidebarCollapsed: boolean
+  /** How a level shows its lessons: a winding path of stops, or the compact list (iOS LessonLayout). */
+  lessonLayout: 'path' | 'list'
+  /** Review cards (iOS card options): what the front asks from, and a field to type the pinyin before turning it. */
+  cardFront: 'hanzi' | 'meaning'
+  typePinyin: boolean
   /** Scheduler model associated with the persisted parameters. */
   fsrsModel: typeof FSRS_MODEL_VERSION
   /** Exact FSRS-6 parameters used for scheduling; persisted so backups are reproducible. */
@@ -53,8 +65,13 @@ export const useSettings = create<Settings>()(
       dailyMinutes: 15,
       speechRate: 0.8,
       theme: 'system',
+      mascot: 'baobao',
+      event: 'none',
       voice: null,
       sidebarCollapsed: false,
+      lessonLayout: 'path',
+      cardFront: 'hanzi',
+      typePinyin: false,
       ...DEFAULT_SRS_SETTINGS,
       set: (patch) => set(patch),
     }),
@@ -63,8 +80,8 @@ export const useSettings = create<Settings>()(
       // Numbering started over; settings saved under an older number are kept as they are.
       version: 0,
       migrate: (state) => state as Settings,
-      partialize: ({ dailyMinutes, speechRate, theme, voice, sidebarCollapsed, fsrsModel, fsrsWeights, desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes }) => ({
-        dailyMinutes, speechRate, theme, voice, sidebarCollapsed,
+      partialize: ({ dailyMinutes, speechRate, theme, mascot, event, voice, sidebarCollapsed, lessonLayout, cardFront, typePinyin, fsrsModel, fsrsWeights, desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes }) => ({
+        dailyMinutes, speechRate, theme, mascot, event, voice, sidebarCollapsed, lessonLayout, cardFront, typePinyin,
         fsrsModel, fsrsWeights, desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes,
       }),
     },

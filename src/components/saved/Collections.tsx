@@ -36,7 +36,8 @@ export const COLLECTION_COLORS: Record<string, string> = {
 export function CollectionIcon({ icon, color, size = 40 }: { icon?: string; color?: string; size?: number }) {
   const Icon = COLLECTION_ICONS[icon ?? ''] ?? Folder, tint = COLLECTION_COLORS[color ?? '']
   return <span aria-hidden="true" className="grid shrink-0 place-items-center"
-    style={{ width: size, height: size, borderRadius: size * 0.3, color: tint ?? 'var(--color-label)', background: tint ? `color-mix(in srgb, ${tint} 16%, transparent)` : 'var(--color-fill)' }}>
+    // As iOS: a solid tile in the collection's colour (sky blue when it has none) with a white glyph.
+    style={{ width: size, height: size, borderRadius: size * 0.3, color: '#fff', background: tint ?? '#1cb0f6' }}>
     <Icon style={{ width: size * 0.45, height: size * 0.45 }} strokeWidth={2.2} />
   </span>
 }

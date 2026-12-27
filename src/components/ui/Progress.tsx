@@ -8,8 +8,8 @@ type Tone = 'jade' | 'white' | 'gradient'
 export function ProgressBar({ value, className = '', tone = 'jade', color }: { value: number; className?: string; tone?: Tone; color?: string }) {
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100)
   const fill = color ? '' : tone === 'white' ? 'bg-white' : tone === 'gradient' ? '' : 'bg-tint'
-  return <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className={`h-2 overflow-hidden rounded-full ${tone === 'white' ? 'bg-white/25' : 'bg-fill'} ${className}`}>
-    <motion.div className={`h-full rounded-full ${fill}`} style={color ? { background: color } : tone === 'gradient' ? { background: 'var(--bar-gradient)' } : undefined} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.7, ease: EASE }} />
+  return <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className={`bar-track ${/(^|\s)h-/.test(className) ? '' : 'h-3.5'} ${tone === 'white' ? 'bg-white/25!' : ''} ${className}`}>
+    <motion.div data-empty={pct ? undefined : ''} className={`bar-fill ${fill}`} style={color ? { background: color } : tone === 'gradient' ? { background: 'var(--bar-gradient)' } : undefined} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.7, ease: EASE }} />
   </div>
 }
 

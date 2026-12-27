@@ -5,8 +5,8 @@ import { ListGroup } from '@/components/ui/ListGroup'
 /** A Settings section: small secondary header and an inset-grouped list, rising in as part of a Stagger. */
 export function SettingsSection({ title, footer, clip = true, "aria-busy": busy, children }: { title: string; footer?: ReactNode; clip?: boolean; "aria-busy"?: boolean; children: ReactNode }) {
   return <Rise className="mt-7" aria-busy={busy}>
-    <h2 className="px-4 pb-2 text-footnote font-medium text-secondary-label">{title}</h2>
-    <ListGroup clip={clip}>{children}</ListGroup>
+    <h2 className="px-4 pb-2 text-footnote font-semibold text-secondary-label">{title}</h2>
+    <ListGroup plain clip={clip}>{children}</ListGroup>
     {footer && <p className="px-4 pt-2 text-footnote text-secondary-label">{footer}</p>}
   </Rise>
 }

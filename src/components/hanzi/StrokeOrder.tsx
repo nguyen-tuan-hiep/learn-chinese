@@ -1,27 +1,170 @@
 import { useEffect, useState } from 'react'
-import { Volume2, X } from 'lucide-react'
-import { Button } from '@/components/ui/Button'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Check, Copy, Volume2 } from 'lucide-react'
 import { speak } from '@/lib/speech'
+import { db } from '@/lib/db'
+import { getScheduler } from '@/lib/srs'
+import { explain, keptAnswer, ready, useGemini, type Answer, type Compare } from '@/lib/gemini'
+import { Baobao } from '@/components/mascot/Baobao'
+import { useStudyData } from '@/lib/useStudyData'
+import { WORDS } from '@/data/course'
 import { useSettings } from '@/store/settings'
 import { Segmented } from '@/components/ui/Segmented'
+import { AppIcon } from '@/components/ui/AppIcon'
+import { SaveMenu } from '@/components/saved/Collections'
 import { strokesOf } from './ColoredHanzi'
-import { Pinyin } from './Pinyin'
-import { StrokeWriter, type WriterMode } from './StrokeWriter'
+import { StrokeWriter } from './StrokeWriter'
 
 const HAN = /\p{Script=Han}/u
+const DAY = 86_400_000
 
-/** One small frame of the stroke sequence: strokes written so far in the label colour, the current one in the tint, the rest faint. */
+/** The plain blue speaker beside a sentence. */
+function Listen({ text, size = 'size-10' }: { text: string; size?: string }) {
+  const rate = useSettings((s) => s.speechRate)
+  return <button type="button" onClick={() => void speak(text, rate)} aria-label={`Listen to ${text}`} className={`grid shrink-0 cursor-pointer place-items-center rounded-full text-[#1cb0f6] active:scale-90 ${size}`}>
+    <Volume2 aria-hidden="true" className="size-[60%]" strokeWidth={2.6} /></button>
+}
+
+const Heading = ({ children }: { children: string }) => <h4 className="pt-1 text-footnote font-black tracking-wide text-secondary-label uppercase">{children}</h4>
+
+/** The word's AI explanation, as iOS WordAI: asked for on request, kept per word. */
+function WordAI({ word }: { word: { id: string; hanzi: string; pinyin: string; meaning: string } }) {
+  useGemini()
+  const [answer, setAnswer] = useState<Answer | null>(() => keptAnswer(word.id))
+  const [asking, setAsking] = useState(false)
+  const [error, setError] = useState('')
+  const ask = async () => {
+    setAsking(true); setError('')
+    try { setAnswer(await explain(word, WORDS.get(word.id)?.lesson.book)) } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
+    setAsking(false)
+  }
+  const compare = (title: string, items: Compare[]) => <div className="space-y-2.5"><Heading>{title}</Heading>
+    {items.map((c, i) => <div key={i} className="space-y-1 rounded-[14px] bg-fill p-3">
+      <div className="flex items-center gap-2">
+        <p className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+          <span lang="zh-CN" className="font-han text-[22px]">{c.hanzi}</span>
+          <span className="font-pinyin text-subhead font-bold text-tint-text">{c.pinyin}</span>
+          <span className="text-subhead font-semibold text-secondary-label">{c.vi}</span>
+        </p>
+        <Listen text={c.hanzi} size="size-[34px]" />
+      </div>
+      <p className="text-subhead font-semibold">{c.difference}</p>
+    </div>)}
+  </div>
+  return <section className="space-y-2">
+    <div className="flex items-center justify-between">
+      <h3 className="flex items-center gap-1.5 text-headline font-black"><AppIcon name="ai" className="size-6" />Ask AI</h3>
+      {answer && !asking && ready() && <button type="button" onClick={() => void ask()} className="glass flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full! px-3.5 text-subhead font-bold"><AppIcon name="sync" className="size-5" />Ask Again</button>}
+    </div>
+    <div className="glass space-y-3.5 rounded-card! p-[18px]">
+      {asking && <div className="flex justify-center"><Baobao mood="thinking" className="size-10 animate-pulse" /></div>}
+      {answer ? <div className={`space-y-3.5 transition-opacity ${asking ? 'opacity-50' : ''}`}>
+        <p className="text-body font-semibold">{answer.meaning}</p>
+        {answer.hanviet && <p className="flex items-baseline gap-2"><span className="text-footnote font-bold text-secondary-label">Hán Việt</span><span className="text-body font-black">{answer.hanviet}</span></p>}
+        {answer.examples.map((e, i) => <div key={i} className="flex items-start gap-2">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <p lang="zh-CN" className="font-han text-[22px]">{e.hanzi}</p>
+            <p className="font-pinyin text-subhead font-bold text-tint-text">{e.pinyin}</p>
+            <p className="text-subhead font-semibold text-secondary-label">{e.vi}</p>
+          </div>
+          <Listen text={e.hanzi} />
+        </div>)}
+        {!!answer.similar?.length && compare('Similar Words', answer.similar)}
+        {!!answer.lookalike?.length && compare('Look-Alikes', answer.lookalike)}
+        {answer.tip && <div className="space-y-1"><Heading>Memory Trick</Heading><p className="text-callout font-semibold">💡 {answer.tip}</p></div>}
+        <p className="text-caption font-semibold text-secondary-label">{[answer.model, answer.date && new Date(answer.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })].filter(Boolean).join(' · ')}</p>
+      </div>
+        : !ready() ? <p className="text-callout font-semibold text-secondary-label">Add a free Gemini key in Settings › AI to get an explanation, example sentences and a memory tip for this word.</p>
+        : !asking && <button type="button" onClick={() => void ask()} className="chunky cta flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl"><AppIcon name="aiGlyph" className="size-6" />Explain This Word</button>}
+      {error && <p role="alert" className="text-footnote font-semibold text-danger">{error}</p>}
+    </div>
+  </section>
+}
+
+const pct = (x: number) => `${Math.round(x * 100)}%`
+const day = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+const time = (d: unknown) => new Date(d as string).getTime()
+
+/**
+ * Recall over time, as iOS WordMemory: from the first kept review to now (each review lifts it back to 100%), then on
+ * as if never reviewed again. A log keeps the stability the card had before it, so the next log (or the card) has the one after.
+ */
+export function memoryLine(reviews: { at: number; before: number }[], after: number, start: { at: number; stability: number } | null, now: number) {
+  const f = getScheduler()
+  const segs = [...(start ? [start] : []), ...reviews.map((r, i) => ({ at: r.at, stability: i + 1 < reviews.length ? reviews[i + 1].before : after }))]
+  if (!segs.length || segs[0].at >= now) return []
+  const from = segs[0].at
+  const times = [...Array.from({ length: 61 }, (_, i) => from + ((now - from) * i) / 60), ...reviews.flatMap((r) => [r.at - 1, r.at])].filter((t) => t >= from && t <= now).sort((a, b) => a - b)
+  return times.map((t) => { const s = segs.filter((g) => g.at <= t).at(-1)!; return { t, r: f.forgetting_curve(Math.max(0, (t - s.at) / DAY), s.stability) } })
+}
+
+if (import.meta.env.DEV) {
+  const now = 10 * DAY, line = memoryLine([{ at: 0, before: 0 }, { at: 5 * DAY, before: 3 }], 9, null, now)
+  const i = line.findIndex((p) => p.t === 5 * DAY)
+  console.assert(line[i - 1].r < 0.97 && line[i].r === 1 && line.at(-1)!.t === now, 'memoryLine: a review lifts recall back to 100%', line)
+}
+
+/** One word's memory, as iOS WordMemory. Hidden for words not being learned. */
+function WordMemory({ wordId }: { wordId: string }) {
+  const id = `flash:${wordId}`
+  const data = useLiveQuery(async () => ({ card: await db.cards.get(id), logs: await db.reviews.where('cardId').equals(id).toArray(), archive: await db.archive.get(id) }), [id])
+  if (!data?.card) return null
+  const { card, archive } = data
+  const logs = data.logs.map((l) => ({ at: time(l.review), before: Number(l.stability) || 0, rating: l.rating })).sort((a, b) => a.at - b.at)
+  const note = (t: string) => <p className="text-callout font-semibold text-secondary-label">{t}</p>
+  let body
+  if (card.state === 0) body = note('Not reviewed yet. Its memory curve starts with the first review.')
+  else if (card.state === 1) body = note('Still learning. Its memory curve shows once the first short steps are done.')
+  else {
+    const now = Date.now(), last = time(card.last_review), due = time(card.due), f = getScheduler()
+    const past = memoryLine(logs, card.stability, archive ? { at: time(archive.last_review), stability: archive.stability } : null, now)
+    const start = past[0]?.t ?? now, span = Math.max(14 * DAY, 2 * (due - now), now - start)
+    const ahead = Array.from({ length: 61 }, (_, i) => { const t = now + (span * i) / 60; return { t, r: f.forgetting_curve(Math.max(0, (t - last) / DAY), card.stability) } })
+    const end = ahead.at(-1)!.t, low = Math.min(...[...past, ...ahead].map((p) => p.r)) - 0.03
+    const W = 600, H = 180, L = 44, B = 22
+    const x = (t: number) => L + 6 + ((t - start) / (end - start)) * (W - L - 12), y = (r: number) => 6 + ((1 - r) / (1 - low)) * (H - B - 12)
+    const ys = [0, 1, 2, 3].map((k) => 1 - ((1 - low) * k) / 3)
+    const days = now - start > 0.25 * (end - start) ? [start, now, end] : [now, end]
+    const nextIn = due <= now ? 'Now' : Math.round((due - now) / DAY) < 1 ? new Date(due).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : Math.round((due - now) / DAY) === 1 ? 'Tomorrow' : `In ${Math.round((due - now) / DAY)} days`
+    const Row = ({ dot, label, value }: { dot: string; label: string; value: string }) => <div className="flex items-center gap-2.5 text-callout font-semibold">
+      <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: dot }} /><span className="min-w-0 flex-1">{label}</span><span className="tabular-nums text-secondary-label">{value}</span></div>
+    body = <>
+      <svg role="img" aria-label={`Memory of this word: ${pct(ahead[0].r)} now, ${pct(ahead.at(-1)!.r)} by ${day(end)} without review`} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full overflow-visible">
+        {ys.map((v) => <g key={v}><line x1={L} x2={W} y1={y(v)} y2={y(v)} stroke="var(--color-fill)" strokeWidth="1.5" />
+          <text x={L - 8} y={y(v) + 4} textAnchor="end" className="fill-secondary-label text-[11px] font-bold">{pct(v)}</text></g>)}
+        {days.map((t) => <text key={t} x={x(t)} y={H - 4} textAnchor={t === end ? 'end' : t === start || days.length === 2 ? 'start' : 'middle'} className="fill-secondary-label text-[11px] font-bold">{t === now ? 'Now' : day(t)}</text>)}
+        {due > now && <line x1={x(due)} x2={x(due)} y1={6} y2={H - B} stroke="var(--color-tertiary-label)" strokeWidth="2" strokeDasharray="4 5" />}
+        <line x1={x(now)} x2={x(now)} y1={6} y2={H - B} stroke="var(--color-fill)" strokeWidth="1.5" />
+        <polyline fill="none" stroke="#1cb0f6" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" points={past.map((p) => `${x(p.t)},${y(p.r)}`).join(' ')} />
+        <polyline fill="none" stroke="#1cb0f6" strokeOpacity="0.6" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="2 5" points={ahead.map((p) => `${x(p.t)},${y(p.r)}`).join(' ')} />
+        {logs.filter((l) => l.at >= start).map((l) => <circle key={l.at} cx={x(l.at)} cy={y(1)} r="3.5" fill="#1cb0f6" />)}
+        <circle cx={x(now)} cy={y(ahead[0].r)} r="5" fill="#1cb0f6" />
+      </svg>
+      <div className="space-y-2.5">
+        <Row dot="#1cb0f6" label="Remembered now" value={pct(ahead[0].r)} />
+        <Row dot="rgb(28 176 246 / 0.4)" label={`By ${day(end)} without review`} value={pct(ahead.at(-1)!.r)} />
+        <Row dot="var(--color-tertiary-label)" label="Next review" value={nextIn} />
+      </div>
+    </>
+  }
+  return <section className="space-y-2">
+    <h3 className="flex items-center gap-1.5 text-headline font-black"><AppIcon name="brain" className="size-6" />Memory</h3>
+    <div className="glass space-y-4 rounded-card! p-[18px]">{body}</div>
+  </section>
+}
+
+/** One small frame of the stroke sequence: strokes written so far in the label colour, the current one orange, the rest faint. */
 function StrokeFrame({ strokes, step }: { strokes: string[]; step: number }) {
   return <li className="relative">
-    <svg viewBox="0 0 1024 1024" className="block size-14 rounded-lg border border-separator bg-(--glass-thin) sm:size-16" role="img" aria-label={`Stroke ${step + 1}`}>
+    <svg viewBox="0 0 1024 1024" className="glass block size-[54px] rounded-2xl! p-1" role="img" aria-label={`Stroke ${step + 1}`}>
       <g stroke="var(--color-separator)" strokeWidth="6" strokeDasharray="28 24" aria-hidden="true">
         <line x1="512" y1="0" x2="512" y2="1024" /><line x1="0" y1="512" x2="1024" y2="512" />
       </g>
       <g transform="translate(0, 900) scale(1, -1)">
-        {strokes.map((d, i) => <path key={i} d={d} fill={i < step ? 'var(--color-label)' : i === step ? 'var(--color-tint)' : 'var(--color-separator)'} />)}
+        {strokes.map((d, i) => <path key={i} d={d} fill={i < step ? 'var(--color-label)' : i === step ? '#ff9600' : 'var(--color-separator)'} />)}
       </g>
     </svg>
-    <span className="absolute top-0.5 left-1 text-[10px] font-semibold text-secondary-label tabular-nums">{step + 1}</span>
+    <span className="absolute top-1 left-1.5 text-[10px] font-bold text-secondary-label tabular-nums">{step + 1}</span>
   </li>
 }
 
@@ -36,53 +179,77 @@ function StrokeSequence({ char }: { char: string }) {
   }, [char])
   if (strokes === null) return <p className="text-sm text-secondary-label">No stroke order data for this character yet.</p>
   return <section aria-label={`Stroke order of ${char}`}>
-    <h3 className="text-headline">Stroke order{strokes ? <span className="text-subhead font-normal text-secondary-label"> · {strokes.length} stroke{strokes.length === 1 ? '' : 's'}</span> : null}</h3>
+    <h3 className="flex items-center gap-2 text-headline font-black"><AppIcon name="brush" className="size-6" />Stroke order{strokes ? <span className="text-subhead font-semibold text-secondary-label"> · {strokes.length} stroke{strokes.length === 1 ? '' : 's'}</span> : null}</h3>
     {/* Same height before and after the data arrives, so nothing below moves. */}
-    <ol className="mt-2 flex min-h-14 flex-wrap gap-2 sm:min-h-16">
+    <ol className="mt-3 flex min-h-[54px] flex-wrap gap-2.5">
       {strokes ? strokes.map((_, i) => <StrokeFrame key={i} strokes={strokes} step={i} />)
-        : Array.from({ length: 6 }, (_, i) => <li key={i} className="skeleton size-14 rounded-lg sm:size-16" />)}
+        : Array.from({ length: 6 }, (_, i) => <li key={i} className="skeleton size-[54px] rounded-2xl" />)}
     </ol>
   </section>
 }
 
+/** A course word's learned circle, on its own: it reads and changes the word's progress (iOS WordLearned). */
+function WordLearned({ wordId }: { wordId: string }) {
+  const { lessonState } = useStudyData()
+  const learned = !!lessonState.get(wordId)?.done.vocab
+  return <button type="button" aria-pressed={learned} aria-label={learned ? 'Learned' : 'Not learned'}
+    onClick={() => void db.lessonState.put({ lessonId: wordId, done: learned ? {} : { vocab: Date.now() } })}
+    className="grid size-11 shrink-0 cursor-pointer place-items-center transition-transform active:scale-90">
+    {learned ? <span className="grid size-[38px] place-items-center rounded-full bg-[#58cc02] text-white"><Check className="size-5" strokeWidth={4} /></span>
+      : <span className="size-[38px] rounded-full border-[1.5px] border-dashed border-secondary-label/60" />}
+  </button>
+}
+
 /**
- * How to write a word: pick a character, watch its strokes drawn in order or trace them,
- * and read the numbered stroke sequence.
+ * How to write a word, as iOS WordSheet: the word with its reading (and, for a course word, save and the learned circle),
+ * its strokes drawn in order, listen and copy, the numbered stroke sequence, and the word's characters to pick along the bottom.
  */
-export function StrokeOrderGuide({ hanzi, pinyin, meaning, onClose }: { hanzi: string; pinyin?: string; meaning?: string; onClose?: () => void }) {
-  const chars = [...hanzi].filter((c) => HAN.test(c))
+export function StrokeOrderGuide({ hanzi, pinyin, meaning, wordId, ai = true, onClose }: { hanzi: string; pinyin?: string; meaning?: string; wordId?: string; ai?: boolean; onClose?: () => void }) {
+  const head = hanzi.split(/[（(]/)[0]
+  const chars = [...head].filter((c) => HAN.test(c))
   const rate = useSettings((s) => s.speechRate)
   const [index, setIndex] = useState(0)
-  const [mode, setMode] = useState<WriterMode>('animate')
-  const [, setResult] = useState<number | null>(null)
+  const [copied, setCopied] = useState(false)
   const char = chars[Math.min(index, chars.length - 1)]
-  if (!char) return <p className="text-sm text-secondary-label">This word has no Chinese characters to practise writing.</p>
-  return <div className="space-y-5">
-    <header className="flex items-start gap-3">
-      <div className="min-w-0">
-        <p className="text-footnote font-medium text-secondary-label">How to write</p>
-        <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
-          <span lang="zh-CN" className="font-han text-4xl leading-tight">{hanzi}</span>
-          {pinyin && <Pinyin text={pinyin} className="text-title3 font-semibold" />}
-        </p>
-        {meaning && <p className="mt-0.5 text-sm text-secondary-label">{meaning}</p>}
+  // Radicals and proper nouns aren't words in the course, so they can't be saved or learned.
+  const course = !!wordId && WORDS.has(wordId)
+  // The sheet's full height, so the character picker along the bottom stays put whatever is above it.
+  return <div className={`flex flex-col gap-5 ${chars.length > 1 ? 'min-h-[calc(88dvh-4.5rem)] md:min-h-[calc(100dvh-2.5rem)]' : ''}`}>
+    <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center">
+      <span>{course && <SaveMenu wordId={wordId!} hanzi={hanzi} />}</span>
+      <p className="text-center text-headline font-black">How to write</p>
+      {onClose && <button type="button" onClick={onClose} aria-label="Close" className="grid size-11 cursor-pointer place-items-center rounded-full transition-transform active:scale-90"><AppIcon name="close" className="size-7" /></button>}
+    </div>
+    <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
+        <span lang="zh-CN" className={`font-han leading-none ${chars.length > 2 ? 'text-5xl' : 'text-[64px]'}`}>{hanzi}</span>
+        <span className="min-w-0 space-y-0.5">
+          {pinyin && <span className="block font-pinyin text-title2 font-black text-tint-text">{pinyin}</span>}
+          {meaning && <span className="block text-subhead font-semibold text-secondary-label">{meaning}</span>}
+        </span>
       </div>
-      <span className="ml-auto flex shrink-0 items-center">
-        {onClose && <button type="button" onClick={onClose} aria-label="Close" className="glass-thin grid size-11 cursor-pointer place-items-center rounded-full text-secondary-label transition-colors hover:text-label"><X aria-hidden="true" className="size-5" /></button>}
-      </span>
-    </header>
-
-    {chars.length > 1 && <Segmented label="Pick a character to see how to write it" value={String(index)} className="mx-auto w-fit"
-      onChange={(v) => { setIndex(Number(v)); setResult(null) }}
-      options={chars.map((c, i) => ({ value: String(i), label: <span lang="zh-CN" className="font-han text-lg">{c}</span> }))} />}
-
-    <div className="flex flex-col items-center gap-3">
-      <Segmented<WriterMode> label="Mode" value={mode} onChange={(m) => { setMode(m); setResult(null) }}
-        options={[{ value: 'animate', label: 'Watch' }, { value: 'trace', label: 'Trace' }]} />
-      <StrokeWriter key={`${char}-${mode}`} char={char} mode={mode} size={260} onComplete={setResult} onRestart={() => setResult(null)}
-        actions={<Button variant="ghost" size="sm" onClick={() => void speak(hanzi, rate)}><Volume2 aria-hidden="true" className="size-4" />Listen</Button>} />
+      {course && <WordLearned wordId={wordId!} />}
     </div>
 
-    <StrokeSequence char={char} />
+    {!char ? <p className="text-sm text-secondary-label">This word has no Chinese characters to practise writing.</p> : <>
+      <div className="flex flex-col items-center gap-3.5">
+        <div className="glass rounded-[28px]! p-1.5"><StrokeWriter key={char} char={char} mode="animate" size={260} /></div>
+        <div className="flex gap-3">
+          <button type="button" onClick={() => void speak(hanzi, rate)} aria-label={`Listen to ${hanzi}`} style={{ '--face': '#1cb0f6', '--edge': '#1899d6' } as React.CSSProperties}
+            className="chunky grid size-12 cursor-pointer place-items-center rounded-2xl text-white"><Volume2 aria-hidden="true" className="size-6" strokeWidth={2.6} /></button>
+          <button type="button" onClick={() => { void navigator.clipboard?.writeText(hanzi); setCopied(true); setTimeout(() => setCopied(false), 1200) }} aria-label={copied ? 'Copied' : `Copy ${hanzi}`}
+            style={{ '--face': '#ce82ff', '--edge': '#a568cc' } as React.CSSProperties} className="chunky grid size-12 cursor-pointer place-items-center rounded-2xl text-white">
+            {copied ? <Check aria-hidden="true" className="size-6" strokeWidth={3} /> : <Copy aria-hidden="true" className="size-6" strokeWidth={2.6} />}</button>
+        </div>
+      </div>
+      <StrokeSequence char={char} />
+    </>}
+    {ai && <WordAI word={{ id: wordId ?? hanzi, hanzi, pinyin: pinyin ?? '', meaning: meaning ?? '' }} />}
+    {course && <WordMemory wordId={wordId!} />}
+    {/* The word's characters along the bottom, as iOS. */}
+    {char && chars.length > 1 && <div className="sticky bottom-0 z-10 mt-auto -mb-4 flex justify-center pt-2 pb-5 sm:-mb-5">
+        <Segmented label="Pick a character" value={String(index)} onChange={(v) => setIndex(Number(v))} className="liquid-glass"
+          options={chars.map((c, i) => ({ value: String(i), label: <span lang="zh-CN" className="px-3 font-han text-2xl">{c}</span> }))} />
+      </div>}
   </div>
 }

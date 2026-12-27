@@ -5,25 +5,25 @@ type Variant = 'primary' | 'secondary' | 'tinted' | 'fill' | 'ghost' | 'danger' 
 type Size = 'sm' | 'md' | 'lg'
 
 const styles: Record<Variant, string> = {
-  primary: 'ink-pill shadow-(--cta-shadow) hover:brightness-125',
-  good: 'bg-success text-[#04260f] hover:brightness-110',
-  danger: 'bg-danger text-white hover:brightness-110',
-  secondary: 'glass text-label hover:brightness-[1.03]',
-  tinted: 'bg-tint-soft text-jade hover:brightness-[0.97]',
+  primary: 'chunky cta',
+  good: 'chunky [--face:var(--color-success)] [--edge:var(--primary-edge)] text-white font-display font-black uppercase tracking-wide',
+  danger: 'chunky [--face:var(--color-danger)] [--edge:var(--danger-edge)] text-white font-display font-black uppercase tracking-wide',
+  secondary: 'glass text-label font-bold hover:brightness-[1.03]',
+  tinted: 'bg-tint-soft text-tint-text font-bold active:scale-[0.96] hover:brightness-[0.97]',
   /* Quiet grey well, like the select and segmented controls inside settings rows. */
-  fill: 'bg-fill text-label hover:brightness-[0.97]',
-  ghost: 'text-secondary-label hover:text-label hover:bg-fill',
+  fill: 'bg-fill text-label active:scale-[0.96] hover:brightness-[0.97]',
+  ghost: 'text-secondary-label active:scale-[0.96] hover:text-label hover:bg-fill',
 }
 const sizes: Record<Size, string> = {
-  sm: 'min-h-9 px-3.5 text-subhead rounded-full',
-  md: 'min-h-11 px-5 text-subhead rounded-full',
-  lg: 'min-h-12 px-6 text-callout rounded-full',
+  sm: 'min-h-9 px-3.5 text-subhead rounded-xl',
+  md: 'min-h-11 px-5 text-subhead rounded-2xl',
+  lg: 'min-h-12 px-6 text-callout rounded-2xl',
 }
-const base = 'inline-flex items-center justify-center gap-2 font-semibold transition-[transform,background-color,opacity,filter] duration-200 ease-[cubic-bezier(0.34,1.4,0.64,1)] active:scale-[0.96] disabled:active:scale-100 disabled:opacity-50 disabled:saturate-50 disabled:cursor-not-allowed cursor-pointer select-none'
+const base = 'inline-flex items-center justify-center gap-2 font-semibold transition-[scale,background-color,opacity,filter] duration-200 ease-[cubic-bezier(0.34,1.4,0.64,1)] disabled:active:scale-100 disabled:opacity-50 disabled:saturate-50 disabled:cursor-not-allowed cursor-pointer select-none'
 
 export const buttonClass = (variant: Variant = 'primary', size: Size = 'md', className = '') => `${base} ${sizes[size]} ${styles[variant]} ${className}`
 
-/** Pill button. `primary` is the solid ink pill; use one per screen. */
+/** Button. `primary` is the chunky green one (iOS InkPillStyle); use one per screen. */
 export function Button({ variant = 'primary', size = 'md', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }) {
   return <button {...props} className={buttonClass(variant, size, className)} />
 }

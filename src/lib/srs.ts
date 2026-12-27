@@ -31,13 +31,21 @@ export function applyGrade(card: StoredCard, grade: Grade, now = new Date()): { 
   }
 }
 
-export async function grade(card: StoredCard, rating: Grade, now = new Date()): Promise<StoredCard> {
+export async function grade(card: StoredCard, rating: Grade, now = new Date()): Promise<StoredCard & { reviewAt: Date }> {
   const { card: next, review } = applyGrade(card, rating, now)
   await db.transaction('rw', db.cards, db.reviews, async () => {
     await db.cards.put(next)
     await db.reviews.add(review)
   })
-  return next
+  return { ...next, reviewAt: new Date(review.review) }
+}
+
+/** Takes back an answer: the card goes back to how it was before, and its review row goes. (The caller tells sync, see `undone`.) */
+export async function ungrade(before: StoredCard, review: Date) {
+  await db.transaction('rw', db.cards, db.reviews, async () => {
+    await db.cards.put(before)
+    await db.reviews.where('cardId').equals(before.id).filter((r) => new Date(r.review).getTime() === review.getTime()).delete()
+  })
 }
 
 /** Due cards, interleaved so the same word's cards don't sit next to each other. */

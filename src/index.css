@@ -10,26 +10,28 @@
 /* Visual language: Apple system colors, frosted panels and one restrained accent.
    Light values here; dark overrides in :root.dark. */
 @theme static {
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Nunito", ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-display: "Nunito", var(--font-sans);
+  /* Pinyin in the system rounded face: Nunito has no ǐ ǒ ǖ. */
+  --font-pinyin: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
   --font-han: "LXGW WenKai GB", "KaiTi", "楷体", serif;
 
   /* Visual language "Paper & Ink": warm paper, black ink, pastel cards. Light values here, dark overrides in :root.dark. */
-  --color-label: #15120f;
-  --color-secondary-label: #5f594f;
-  --color-tertiary-label: #8a8378;
-  --color-tint: #15120f;
-  --color-tint-text: #15120f;
-  --color-tint-soft: rgb(21 18 15 / 0.08);
-  --color-success: #2f9e4f;
-  --color-success-text: #1d6d36;
-  --color-success-soft: #9ee8b7;
-  --color-danger: #d93a2f;
-  --color-danger-text: #b3261e;
-  --color-danger-soft: #f7d4d0;
-  --color-warning: #e08a00;
-  --color-warning-text: #8a5200;
-  --color-warning-soft: #ecd386;
+  --color-label: #4b4b4b;
+  --color-secondary-label: #777777;
+  --color-tertiary-label: #afafaf;
+  --color-tint: #1cb0f6;
+  --color-tint-text: #1899d6;
+  --color-tint-soft: #ddf4ff;
+  --color-success: #58cc02;
+  --color-success-text: #58a700;
+  --color-success-soft: #d7ffb8;
+  --color-danger: #ff4b4b;
+  --color-danger-text: #ea2b2b;
+  --color-danger-soft: #ffdfe0;
+  --color-warning: #ff9600;
+  --color-warning-text: #e07b00;
+  --color-warning-soft: #fff0d4;
   --color-yellow: #e0a800;
   --color-pink: #d6336c;
   --color-purple: #7b4fc4;
@@ -48,8 +50,8 @@
   --pastel-peach: #fec7a5;
   --pastel-brown: #efcdaf;
   /* Streak, Duolingo-style: orange flame with a yellow core on a soft apricot chip (ink text on it). */
-  --color-streak: #ff9d35;
-  --color-streak-core: #fed756;
+  --color-streak: #ff9600;
+  --color-streak-core: #ffc800;
   --color-streak-soft: #fee3c5;
   /* Warm progress fill: the flame's yellow core into its orange. */
   --streak-gradient: linear-gradient(90deg, var(--color-streak-core), var(--color-streak));
@@ -80,12 +82,12 @@
   --color-feature-settings-soft: rgb(21 18 15 / 0.08);
 
   /* HSK levels cycle through the pastels. */
-  --color-level-1: #a8e6cf;
-  --color-level-2: #a7d8ff;
-  --color-level-3: #c2c4ff;
-  --color-level-4: #e0bdfb;
-  --color-level-5: #ffb8d9;
-  --color-level-6: #ffaa9a;
+  --color-level-1: #03c3a8;
+  --color-level-2: #08bdd2;
+  --color-level-3: #29b2ff;
+  --color-level-4: #88a1ff;
+  --color-level-5: #e877d7;
+  --color-level-6: #ff7b5a;
   --color-level-1-soft: var(--color-level-1);
   --color-level-2-soft: var(--color-level-2);
   --color-level-3-soft: var(--color-level-3);
@@ -103,20 +105,20 @@
   --tone-bg-3: var(--pastel-green);
   --tone-bg-4: var(--pastel-blue);
   --tone-bg-5: var(--pastel-lilac);
-  --color-fill: rgb(21 18 15 / 0.06);
-  --color-separator: rgb(21 18 15 / 0.1);
+  --color-fill: rgb(75 75 75 / 0.07);
+  --color-separator: #e5e5e5;
   /* Hairline round white surfaces so they read against the cream page. */
-  --color-edge: rgb(21 18 15 / 0.1);
-  --color-primary-bg: #15120f;
+  --color-edge: #e5e5e5;
+  --color-primary-bg: #58cc02;
   --color-on-primary: #ffffff;
 
   /* Legacy names, remapped so pages not yet redesigned already match. */
-  --color-paper: #f2f2f7;
+  --color-paper: #ffffff;
   --color-surface: #ffffff;
   --color-sunken: rgb(21 18 15 / 0.05);
   --color-ink: var(--color-label);
   --color-muted: var(--color-secondary-label);
-  --color-line: rgb(21 18 15 / 0.1);
+  --color-line: #e5e5e5;
   --color-jade: var(--color-success-text);
   --color-jade-soft: var(--color-success-soft);
   --color-gold: var(--color-warning-text);
@@ -127,11 +129,11 @@
   --color-blue-soft: var(--pastel-blue);
 
   /* Pinyin tones on white: red, orange, green, blue, grey. */
-  --color-tone1: #c0392b;
-  --color-tone2: #b45f06;
-  --color-tone3: #1e7a3c;
-  --color-tone4: #1f5fb0;
-  --color-tone5: #5f594f;
+  --color-tone1: #ea2b2b;
+  --color-tone2: #e07b00;
+  --color-tone3: #58a700;
+  --color-tone4: #1899d6;
+  --color-tone5: #777777;
 
   --shadow-card: var(--elevation-1);
   --shadow-lift: var(--glass-edge), var(--elevation-2);
@@ -167,9 +169,20 @@
 }
 
 :root {
+  /* Duolingo-like raised surfaces (iOS Shared/Tokens.swift Ink): a face, a thick outline and a lower edge. */
+  --card-edge: #e5e5e5;
+  --seg-edge: #84d8ff;
+  --primary-edge: #49a902;
+  --danger-edge: #d43e3e;
+  --tint-edge: #1792cc;
+  /* The page runs to the window's edges, as on iPad; the sidebar floats over it. */
+  --frame: #ffffff;
+  --sidebar: #fafafa;
+  --sidebar-active: #e2e2e2;
+  --sidebar-shadow: 0 6px 28px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.04);
   color-scheme: light;
-  --elevation-1: 0 2px 8px rgb(21 18 15 / 0.05), 0 10px 28px rgb(21 18 15 / 0.07);
-  --elevation-2: 0 4px 12px rgb(21 18 15 / 0.08), 0 18px 40px rgb(21 18 15 / 0.14);
+  --elevation-1: 0 4px 0 var(--card-edge);
+  --elevation-2: 0 4px 0 var(--card-edge);
   --hero: var(--pastel-green);
   --accent-gradient: linear-gradient(135deg, #fec7a5 0%, #ffbfd6 100%);
 
@@ -179,10 +192,10 @@
   --glass-regular: #ffffff;
   --glass-blur: 28px;
   --glass-sheen: linear-gradient(transparent, transparent);
-  --glass-border: 1px solid transparent;
+  --glass-border: 2px solid var(--card-edge);
   /* The glass edge: nothing by day (paper has no rim); a lit top edge and hairline rim at night. */
   --glass-edge: 0 0 #0000;
-  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
+  --glass-shadow: 0 4px 0 var(--card-edge);
   /* Small decorative bits that need their own day/night strength. */
   --day-off: rgb(21 18 15 / 0.1);
   --day-ring: rgb(21 18 15 / 0.16);
@@ -190,45 +203,51 @@
   /* The app's black ink, the same in both themes (sidebar frame, island, search, text on pastel). */
   --ink: #15120f;
   /* "Up next" outline: dark ink by day; none at night, where the lit edge and badge are enough. */
-  --next-ring: var(--ink);
+  --next-ring: var(--color-tint);
   /* Lift under the main call-to-action pill. */
-  --cta-shadow: 0 8px 20px rgb(21 18 15 / 0.22);
+  --cta-shadow: 0 4px 0 var(--primary-edge);
   --badge-shadow: 0 2px 8px rgb(21 18 15 / 0.12);
   --scrim: rgb(0 0 0 / 0.3);
   /* Floating bars (phone dock): the same rim as a card, plus a soft drop. */
-  --dock-tint: rgb(255 255 255 / 0.22);
+  --dock-tint: rgb(255 255 255 / 0.6);
   --dock-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0) 40%, rgb(255 255 255 / 0) 70%, rgb(255 255 255 / 0.25));
   --dock-rim: linear-gradient(135deg, rgb(255 255 255 / 1), rgb(255 255 255 / 0.3) 30%, rgb(255 255 255 / 0.15) 60%, rgb(255 255 255 / 0.85));
-  --dock-shadow: inset 0 0 8px rgb(255 255 255 / 0.35), 0 10px 28px rgb(21 18 15 / 0.12);
+  --dock-shadow: inset 0 0 8px rgb(255 255 255 / 0.35), 0 0 0 1px rgb(0 0 0 / 0.06), 0 4px 16px rgb(21 18 15 / 0.14); /* a hairline and a closer shadow: on a white page the clear glass otherwise vanishes */
   --glass-solid: #ffffff;
   /* Body of content cards (.glass, .glass-card): plain paper by day, charcoal glass lit from above at night. */
   --card-fill: var(--glass-regular);
   /* Segmented pickers: a soft track, the chosen option a solid ink pill. */
-  --seg-track: var(--color-fill);
-  --seg-track-shadow: none;
-  --seg-pill: var(--ink-bg);
-  --seg-pill-shadow: none;
+  --seg-track: var(--card-fill);
+  --seg-track-shadow: inset 0 0 0 2px var(--card-edge);
+  --seg-pill: var(--color-tint-soft);
+  --seg-pill-shadow: inset 0 0 0 2px var(--seg-edge), 0 3px 0 var(--seg-edge);
   /* Selected item on the black ink (sidebar, and segmented pickers at night): flat, like the day pill; only a hairline top edge. */
-  --pill-on-ink: rgb(255 255 255 / 0.14);
-  --pill-on-ink-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  --pill-on-ink: var(--color-tint-soft);
+  --pill-on-ink-shadow: inset 0 0 0 2px var(--seg-edge), 0 3px 0 var(--seg-edge);
   /* Hover sits clearly below the selected pill, so the two never read alike. */
-  --hover-on-ink: rgb(255 255 255 / 0.05);
-  --card-on-ink: rgb(255 255 255 / 0.06);
+  --hover-on-ink: var(--color-fill);
+  --card-on-ink: var(--card-fill);
   /* Cards on the ink share the night glass card's language: no border, a lit top edge, a hairline rim. */
-  --card-on-ink-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(255 255 255 / 0.04);
+  --card-on-ink-shadow: inset 0 0 0 2px var(--card-edge), 0 4px 0 var(--card-edge);
   /* Tracks on the ink are recessed, like the night segmented track. */
-  --track-on-ink: rgb(0 0 0 / 0.32);
-  --track-on-ink-shadow: inset 0 1px 2px rgb(0 0 0 / 0.45), inset 0 -1px 0 rgb(255 255 255 / 0.05);
+  --track-on-ink: var(--color-separator);
+  --track-on-ink-shadow: none;
   /* Ink pills (selected states, the main call to action): dark ink by day, light at night; paper (.on-light) keeps dark. */
-  --ink-bg: #15120f;
+  --ink-bg: #1cb0f6;
   --ink-fg: #ffffff;
 
-  --backdrop-base: #f2f2f7;
+  --backdrop-base: #ffffff;
   /* The page's backdrop: iOS grouped grey (dark mode: black on phones, dark grey on desktop). */
-  --page-art: #f2f2f7;
+  --page-art: #ffffff;
 }
 
 :root.dark {
+  --card-edge: #37464f;
+  --seg-edge: #3f85a7;
+  --frame: #131f24;
+  --sidebar: #1a2a31;
+  --sidebar-active: #2c3e46;
+  --sidebar-shadow: 0 6px 28px rgb(0 0 0 / 0.35), 0 0 0 1px rgb(255 255 255 / 0.05);
   color-scheme: dark;
   /* Night pastels: each day pastel's own hue, deepened (OKLCH L .42, C .08), solid so nothing turns grey over the navy glass. */
   --night-blue: #1b5274;
@@ -239,22 +258,22 @@
   --night-peach: #6f3f20;
   --night-brown: #5f4831;
   --color-streak-soft: #e3c49a;
-  --color-label: #f5f1e8;
+  --color-label: #f1f7fb;
   /* Neutral greys (iOS dark), no blue cast; ≥4.5:1 on the lightest card. */
-  --color-secondary-label: #aeaeb2;
-  --color-tertiary-label: #8e8e93;
-  --color-tint: #f5f1e8;
-  --color-tint-text: #f5f1e8;
-  --color-tint-soft: rgb(245 241 232 / 0.12);
-  --color-success: #4cc16c;
-  --color-success-text: #7fdc98;
-  --color-success-soft: var(--night-green);
-  --color-danger: #ff6a5e;
-  --color-danger-text: #ff9b94;
-  --color-danger-soft: rgb(255 106 94 / 0.22);
-  --color-warning: #f5a623;
-  --color-warning-text: #ffcb78;
-  --color-warning-soft: var(--night-yellow);
+  --color-secondary-label: #a9bac4;
+  --color-tertiary-label: #6f858f;
+  --color-tint: #1cb0f6;
+  --color-tint-text: #49c0f8;
+  --color-tint-soft: #20394a;
+  --color-success: #58cc02;
+  --color-success-text: #79d933;
+  --color-success-soft: #2b4a1a;
+  --color-danger: #ff4b4b;
+  --color-danger-text: #ff7878;
+  --color-danger-soft: #4a2529;
+  --color-warning: #ff9600;
+  --color-warning-text: #ffb143;
+  --color-warning-soft: #4a3a1a;
   --color-yellow: #ffd60a;
   --color-pink: #ff6b9a;
   --color-purple: #c79bff;
@@ -276,107 +295,111 @@
   --color-feature-pronunciation-soft: var(--night-blue);
   --color-feature-stats-soft: var(--night-pink);
   --color-feature-settings-soft: rgb(245 241 232 / 0.1);
-  --color-level-1: #a8e6cf;
-  --color-level-2: #a7d8ff;
-  --color-level-3: #c2c4ff;
-  --color-level-4: #e0bdfb;
-  --color-level-5: #ffb8d9;
-  --color-level-6: #ffaa9a;
-  --color-level-1-soft: color-mix(in srgb, var(--color-level-1) 28%, #1c1c1e);
-  --color-level-2-soft: color-mix(in srgb, var(--color-level-2) 28%, #1c1c1e);
-  --color-level-3-soft: color-mix(in srgb, var(--color-level-3) 28%, #1c1c1e);
-  --color-level-4-soft: color-mix(in srgb, var(--color-level-4) 28%, #1c1c1e);
-  --color-level-5-soft: color-mix(in srgb, var(--color-level-5) 28%, #1c1c1e);
-  --color-level-6-soft: color-mix(in srgb, var(--color-level-6) 28%, #1c1c1e);
-  --gradient-level-1: color-mix(in srgb, var(--color-level-1) 28%, #1c1c1e);
-  --gradient-level-2: color-mix(in srgb, var(--color-level-2) 28%, #1c1c1e);
-  --gradient-level-3: color-mix(in srgb, var(--color-level-3) 28%, #1c1c1e);
-  --gradient-level-4: color-mix(in srgb, var(--color-level-4) 28%, #1c1c1e);
-  --gradient-level-5: color-mix(in srgb, var(--color-level-5) 28%, #1c1c1e);
-  --gradient-level-6: color-mix(in srgb, var(--color-level-6) 28%, #1c1c1e);
+  --color-level-1: #03c3a8;
+  --color-level-2: #08bdd2;
+  --color-level-3: #29b2ff;
+  --color-level-4: #88a1ff;
+  --color-level-5: #e877d7;
+  --color-level-6: #ff7b5a;
+  --color-level-1-soft: color-mix(in srgb, var(--color-level-1) 28%, #202f36);
+  --color-level-2-soft: color-mix(in srgb, var(--color-level-2) 28%, #202f36);
+  --color-level-3-soft: color-mix(in srgb, var(--color-level-3) 28%, #202f36);
+  --color-level-4-soft: color-mix(in srgb, var(--color-level-4) 28%, #202f36);
+  --color-level-5-soft: color-mix(in srgb, var(--color-level-5) 28%, #202f36);
+  --color-level-6-soft: color-mix(in srgb, var(--color-level-6) 28%, #202f36);
+  --gradient-level-1: color-mix(in srgb, var(--color-level-1) 28%, #202f36);
+  --gradient-level-2: color-mix(in srgb, var(--color-level-2) 28%, #202f36);
+  --gradient-level-3: color-mix(in srgb, var(--color-level-3) 28%, #202f36);
+  --gradient-level-4: color-mix(in srgb, var(--color-level-4) 28%, #202f36);
+  --gradient-level-5: color-mix(in srgb, var(--color-level-5) 28%, #202f36);
+  --gradient-level-6: color-mix(in srgb, var(--color-level-6) 28%, #202f36);
   --tone-bg-1: var(--night-pink);
   --tone-bg-2: var(--night-yellow);
   --tone-bg-3: var(--night-green);
   --tone-bg-4: var(--night-blue);
   --tone-bg-5: var(--night-lilac);
-  --color-fill: rgb(245 241 232 / 0.08);
-  --color-separator: rgb(245 241 232 / 0.12);
-  --color-edge: rgb(245 241 232 / 0.1);
-  --color-primary-bg: #f3eee4;
-  --color-on-primary: #15120f;
-  --color-paper: #000000;
-  --color-surface: #1c1c1e;
+  --color-fill: rgb(229 244 255 / 0.1);
+  --color-separator: #37464f;
+  --color-edge: #37464f;
+  --color-primary-bg: #58cc02;
+  --color-on-primary: #ffffff;
+  --color-paper: #131f24;
+  --color-surface: #202f36;
   --color-sunken: rgb(245 241 232 / 0.05);
-  --color-line: rgb(245 241 232 / 0.12);
+  --color-line: #37464f;
   --color-blue-soft: var(--night-blue);
-  --color-tone1: #ff9b94;
-  --color-tone2: #ffcb78;
-  --color-tone3: #7ff0a1;
-  --color-tone4: #9bd6ff;
-  --color-tone5: rgb(245 241 232 / 0.78);
+  --color-tone1: #ff7878;
+  --color-tone2: #ffb143;
+  --color-tone3: #79d933;
+  --color-tone4: #49c0f8;
+  --color-tone5: #c4ced4;
 
-  --elevation-1: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 28px rgb(0 0 0 / 0.35);
-  --elevation-2: 0 2px 6px rgb(0 0 0 / 0.4), 0 18px 44px rgb(0 0 0 / 0.45);
+  --elevation-1: 0 4px 0 var(--card-edge);
+  --elevation-2: 0 4px 0 var(--card-edge);
   --hero: var(--night-green);
   --accent-gradient: linear-gradient(135deg, var(--night-peach), var(--night-pink));
 
-  --glass-ultrathin: rgb(255 255 255 / 0.04);
-  --glass-thin: rgb(255 255 255 / 0.06);
-  --glass-regular: rgb(255 255 255 / 0.08);
+  --glass-ultrathin: #202f36;
+  --glass-thin: #202f36;
+  --glass-regular: #202f36;
   /* No sheen at night either: like the day, surfaces are flat and the lit edge carries the glass. */
   --glass-sheen: linear-gradient(transparent, transparent);
-  --glass-border: 1px solid transparent;
+  --glass-border: 2px solid var(--card-edge);
   /* Lit top edge, a faint rim all round, then a soft drop: layered glass on black, like iOS dark icons. */
-  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.05);
-  --glass-shadow: var(--glass-edge), 0 10px 30px rgb(0 0 0 / 0.45);
+  --glass-edge: 0 0 #0000;
+  --glass-shadow: 0 4px 0 var(--card-edge);
   --day-off: rgb(255 255 255 / 0.18);
   --day-ring: rgb(255 255 255 / 0.28);
   --art-opacity: 0.35;
-  --next-ring: transparent;
-  --cta-shadow: 0 8px 20px rgb(0 0 0 / 0.45);
+  --next-ring: var(--color-tint);
+  --cta-shadow: 0 4px 0 var(--primary-edge);
   --badge-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
   --scrim: rgb(0 0 0 / 0.5);
   --dock-tint: rgb(37 37 39 / 0.78);
   --dock-sheen: linear-gradient(transparent, transparent);
   --dock-rim: linear-gradient(transparent, transparent);
   --dock-shadow: var(--glass-edge), 0 12px 30px rgb(0 0 0 / 0.45);
-  --glass-solid: #1c1c1e;
+  --glass-solid: #202f36;
   /* Barely-there fall-off (about as visible as the day card's shadow); the lit top edge does the work. */
-  --card-fill: linear-gradient(180deg, #252527, #1f1f21);
-  --seg-track: var(--color-fill);
-  --seg-track-shadow: var(--track-on-ink-shadow);
-  --seg-pill: var(--pill-on-ink);
-  --seg-pill-shadow: var(--pill-on-ink-shadow), 0 1px 3px rgb(0 0 0 / 0.3);
+  --card-fill: #202f36;
+  --seg-track: var(--card-fill);
+  --seg-track-shadow: inset 0 0 0 2px var(--card-edge);
+  --seg-pill: var(--color-tint-soft);
+  --seg-pill-shadow: inset 0 0 0 2px var(--seg-edge), 0 3px 0 var(--seg-edge);
   /* At night a black pill reads as a hole in the card; ink turns to light, as iOS dark buttons do. */
-  --ink-bg: #f5f1e8;
-  --ink-fg: #15120f;
+  --ink-bg: #1cb0f6;
+  --ink-fg: #ffffff;
 
-  --backdrop-base: #000000;
+  --backdrop-base: #131f24;
   /* At night glass only blurs and lifts, no saturation boost. */
   --glass-saturate: 1;
-  --page-art: #000000;
+  --page-art: #131f24;
 }
 
 
 /* Content on a light surface in both themes (paper word cards; glow tiles by day): day ink, day tone colours.
    Glow tiles turn to night glass in dark mode, so they keep the night ink there. */
 .on-light:not(:root.dark .glow-tiles) {
-  --seg-track: rgb(21 18 15 / 0.06);
-  --seg-track-shadow: none;
-  --seg-pill: #15120f;
-  --seg-pill-shadow: none;
-  --ink-bg: #15120f;
+  --seg-track: #ffffff;
+  --seg-track-shadow: inset 0 0 0 2px #e5e5e5;
+  --seg-pill: #ddf4ff;
+  --seg-edge: #84d8ff;
+  --color-tint-soft: #ddf4ff;
+  --color-tint-text: #1899d6;
+  --card-fill: #ffffff;
+  --card-edge: #e5e5e5;
+  --ink-bg: #1cb0f6;
   --ink-fg: #ffffff;
-  --color-label: #15120f;
-  --color-secondary-label: #5f594f;
-  --color-tertiary-label: #8a8378;
-  --color-fill: rgb(21 18 15 / 0.06);
-  --color-separator: rgb(21 18 15 / 0.1);
-  --color-tone1: #c0392b;
-  --color-tone2: #b45f06;
-  --color-tone3: #1e7a3c;
-  --color-tone4: #1f5fb0;
-  --color-tone5: #5f594f;
+  --color-label: #4b4b4b;
+  --color-secondary-label: #777777;
+  --color-tertiary-label: #afafaf;
+  --color-fill: rgb(75 75 75 / 0.07);
+  --color-separator: #e5e5e5;
+  --color-tone1: #ea2b2b;
+  --color-tone2: #e07b00;
+  --color-tone3: #58a700;
+  --color-tone4: #1899d6;
+  --color-tone5: #777777;
   color: var(--color-label);
 }
 
@@ -421,11 +444,6 @@
   --hero: var(--pastel-green);
 }
 
-/* Desktop: a dark grey sheet at night, so it stays apart from the near-black frame around it. */
-@media (min-width: 48rem) {
-  :root.dark { --page-art: #1c1c1e; --color-paper: #1c1c1e; --color-surface: #2c2c2e; --glass-solid: #2c2c2e; }
-}
-
 /* Paints --page-art; fixed, so on desktop the light stays put while the sheet scrolls. */
 @utility page-art {
   background: var(--page-art);
@@ -441,8 +459,7 @@ html {
 /* Desktop: the sheet sits in a fixed black frame. Paint the canvas the frame's colour, so the rubber-band
    bounce at the top and bottom of the page shows black rather than the cream backdrop. */
 @media (min-width: 48rem) {
-  html { background: #15120f; }
-  :root.dark { background: #15120f; }
+  html { background: var(--frame); }
 }
 
 html,
@@ -482,16 +499,24 @@ fieldset { min-width: 0; }
   background: var(--card-fill);
   border: var(--glass-border);
   box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate, 1.8));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate, 1.8));
 }
+/* A raised card that is a button sinks onto its edge when pressed (iOS SoftStyle). */
+:is(button, a).glass:active:not(:disabled), :is(button, a).glass-card:active:not(:disabled), :is(button, a).glass-thick:active:not(:disabled) { translate: 0 3px; box-shadow: 0 1px 0 var(--card-edge); }
+/* A chunky button: a vivid face on a darker edge it presses into (iOS Chunky). Set --face and --edge. */
+.chunky { background: var(--face); box-shadow: 0 4px 0 var(--edge); transition: translate 80ms, box-shadow 80ms, filter 150ms; }
+.chunky:hover { filter: brightness(1.06); }
+/* The one strong action on a screen: chunky green, heavy capitals (iOS InkPillStyle). Pair with .chunky. */
+.cta { --face: var(--color-primary-bg); --edge: var(--primary-edge); color: #fff; font-family: var(--font-display); font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; }
+.chunky:active:not(:disabled) { translate: 0 3px; box-shadow: 0 1px 0 var(--edge); }
 .glass-ultrathin { background: var(--glass-sheen), var(--glass-ultrathin); }
 .glass-thin { background: var(--glass-sheen), var(--glass-thin); }
 /* Thick = the opaque card body (flashcards, menus, raised panels). */
 .glass-thick { background: var(--card-fill); }
 /* Tinted glass: pair with .glass and set --tint (a pastel). Pair with .on-pastel so dark mode gets the deep pastel and light text. */
 /* --tint-mix / --tint-mix-dark: how much pastel; less lets the sky through so the tile reads as glass. */
-.glass-tint { background: var(--glass-sheen), color-mix(in srgb, var(--tint) var(--tint-mix, 62%), transparent); }
+/* --glass-border and --glass-shadow are resolved at :root, so the tinted edge is set here (iOS GlassCard tint: the outline and lower edge in the tint). */
+.glass-tint { --card-edge: color-mix(in srgb, var(--tint) 50%, white); border-color: var(--card-edge); box-shadow: 0 4px 0 var(--card-edge); background: var(--glass-sheen), color-mix(in srgb, var(--tint) var(--tint-mix, 62%), var(--card-fill)); }
+:root.dark .glass-tint { --card-edge: color-mix(in srgb, var(--tint) 50%, #202f36); }
 /* Light pastel tiles: a see-through pastel straight over the sky mixes with its blue and turns muddy,
    so a white frost sits under the pastel and keeps it clean, more of it over the night sky.
    (A colour may only be the last background layer, hence the one-colour gradient.) */
@@ -511,7 +536,7 @@ fieldset { min-width: 0; }
   --tile-track: color-mix(in srgb, var(--tint) 55%, white);
   /* Small raised chips on a tile (radical of the day). */
   --tile-chip: rgb(255 255 255 / 0.7);
-  --tile-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(0 0 0 / 0.04);
+  --tile-shadow: inset 0 0 0 2px var(--card-edge), 0 4px 0 var(--card-edge);
   isolation: isolate;
   /* border-box: the card's 1px transparent border would otherwise show the gradient's repeat as a coloured top line. */
   background:
@@ -521,7 +546,7 @@ fieldset { min-width: 0; }
   box-shadow: var(--tile-shadow);
 }
 :root.dark .glow-tiles {
-  --tile-base: #1c1c1e;
+  --tile-base: #202f36;
   --tile-wash: 14%;
   --tile-track: color-mix(in srgb, var(--tint) 22%, transparent);
   --tile-chip: rgb(255 255 255 / 0.08);
@@ -546,8 +571,8 @@ fieldset { min-width: 0; }
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 0.7);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  border: 2px solid var(--card-edge);
+  box-shadow: 0 4px 0 var(--card-edge);
 }
 .art-tile::before,
 .art-tile::after {
@@ -566,7 +591,7 @@ fieldset { min-width: 0; }
   z-index: -1;
   background: var(--art) right bottom / contain no-repeat;
 }
-:root.dark .art-tile { border-color: rgb(255 255 255 / 0.07); box-shadow: 0 1px 2px rgb(0 0 0 / 0.45); }
+:root.dark .art-tile { border-color: #37464f; box-shadow: 0 4px 0 #37464f; }
 :root.dark .art-tile::before,
 :root.dark .art-tile::after { filter: brightness(0.82); }
 :root.dark .art-tile::before { filter: blur(24px) brightness(0.82); }
@@ -620,7 +645,7 @@ fieldset { min-width: 0; }
 .liquid-glass.liquid-glass-clear, :root.dark .liquid-glass.liquid-glass-clear { --lg-tint: var(--dock-tint); --lg-sheen: var(--dock-sheen); --lg-rim: var(--dock-rim); --lg-shadow: var(--dock-shadow); }
 /* The phone header's scroll edge: a frosted wash that fades to nothing below the glyphs (App Store style). */
 /* The open tab's oval on the clear dock: a quiet grey wash under the filled icon. */
-.dock-bead { background: rgb(21 18 15 / 0.08); }
+.dock-bead { background: var(--color-tint-soft); }
 :root.dark .dock-bead { background: var(--pill-on-ink); box-shadow: var(--pill-on-ink-shadow); }
 .liquid-glass::before {
   content: '';
@@ -727,3 +752,34 @@ fieldset { min-width: 0; }
 @utility art-blur-only {
   &::after { display: none; }
 }
+
+/* What falls over the app during a seasonal event (EventFall): each piece drifts down (or up), sways, and scraps tumble. */
+.event-fall { position: absolute; left: var(--x); top: 0; animation: event-fall var(--fall) linear var(--delay) infinite; }
+.event-fall-up { animation-name: event-rise; }
+.event-fall > span { display: block; animation: event-sway 4.49s ease-in-out var(--delay) infinite alternate; }
+.event-fall-tumble > span { animation: event-sway 4.49s ease-in-out var(--delay) infinite alternate, event-spin 7.85s linear var(--delay) infinite, event-flip 0.92s ease-in-out var(--delay) infinite alternate; }
+@keyframes event-fall { from { translate: 0 -12px } to { translate: 0 calc(100vh + 12px) } }
+@keyframes event-rise { from { translate: 0 calc(100vh + 12px) } to { translate: 0 -12px } }
+@keyframes event-sway { from { translate: -10px 0 } to { translate: 10px 0 } }
+@keyframes event-spin { to { rotate: 360deg } }
+@keyframes event-flip { from { scale: 1 1 } to { scale: 1 0.35 } }
+
+/* The lessons' path (iOS LessonPath): grey stops for lessons not reached, the road under them. */
+:root { --grey-face: #e5e5e5; --grey-edge: #cfcfcf; --path-road: #ededed; --group: #f7f7f7; }
+:root.dark { --grey-face: #37464f; --grey-edge: #283740; --path-road: #2a3a42; --group: #202f36; }
+/* The current stop's ring ripples out; its Start bubble bobs. */
+.path-pulse { box-shadow: 0 0 0 0 color-mix(in srgb, var(--face) 45%, transparent); animation: path-pulse 2s ease-out infinite; }
+@keyframes path-pulse { to { box-shadow: 0 0 0 16px transparent; } }
+.path-bob { translate: -50% 0; animation: path-bob 1.4s ease-in-out infinite; white-space: nowrap; }
+@keyframes path-bob { 50% { translate: -50% -5px; } }
+@media (prefers-reduced-motion: reduce) { .path-pulse, .path-bob { animation: none; } }
+
+/* iOS ProgressBar: a grey capsule track and a filled capsule, never thinner than it is tall, with a glossy streak along its top. */
+.bar-track { overflow: hidden; border-radius: 9999px; background: var(--color-fill); container-type: size; }
+.bar-fill { position: relative; height: 100%; border-radius: 9999px; min-width: 100cqh; }
+.bar-fill::after { content: ''; position: absolute; left: 50cqh; right: 50cqh; top: 22%; height: 25%; border-radius: 9999px; background: rgb(255 255 255 / 0.35); }
+.bar-fill[data-empty] { min-width: 0; }
+
+/* The event's dressing over a green button (PillDressing.tsx): past its edges, taking no clicks. */
+@layer components { .cta { position: relative; } }
+.pill-dress { position: absolute; left: -8px; top: -26px; width: calc(100% + 16px); height: calc(100% + 38px); pointer-events: none; }

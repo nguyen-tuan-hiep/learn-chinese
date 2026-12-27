@@ -64,7 +64,7 @@ export function Medal({ badge: { kind, goal, book }, tier, earned, className = '
   const label = book ? book.name.replace('HSK ', '') : goal >= 1000 && goal % 1000 === 0 ? `${goal / 1000}k` : `${goal}`
   const number = (fill: string, y: number, stroke?: string) => <text x="50" y={y} textAnchor="middle" fontSize="28" fontWeight="900" fill={fill} stroke={stroke} strokeWidth="9.2" strokeLinejoin="round" style={{ fontFamily: 'var(--font-display)' }}>{label}</text>
   // The number keeps its own greys: the fade would sink it into the plate.
-  const ring = earned ? rim : '#8e8e93', grey = earned ? '' : 'grayscale contrast-50 brightness-[1.4] dark:brightness-[0.65]'
+  const ring = earned ? rim : '#8e8e93', grey = earned ? '' : 'grayscale contrast-50 brightness-[1.4] opacity-60 dark:brightness-[0.65] dark:opacity-100'
   return <span aria-hidden="true" className={`relative block aspect-square ${className}`}>
     <span className={`absolute inset-0 ${grey}`}>
     <svg viewBox="0 0 100 100" className="absolute inset-0 size-full overflow-visible">

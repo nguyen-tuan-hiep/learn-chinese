@@ -1,5 +1,4 @@
 import { matchPath } from 'react-router-dom'
-import { findCourseLesson } from '@/data/course'
 import { greeting } from '@/lib/home'
 import { buildCourse } from '@/lib/courseModel'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -30,7 +29,7 @@ export function HomeSkeleton() {
   const now = new Date()
   const date = now.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })
   const levels = buildCourse(BLANK_STATE).levels
-  return <SkeletonPage label="Loading home" className="w-full min-w-0 space-y-6 pt-8 pb-6 sm:space-y-8 sm:pt-10">
+  return <SkeletonPage label="Loading home" className="w-full min-w-0 space-y-6 pt-8 pb-6 sm:space-y-8 sm:pt-10 md:pt-0">
     <header>
       <p className="text-subhead font-medium capitalize">{date}</p>
       <p className="mt-1.5 text-[2rem] leading-[1.15] font-display font-black tracking-tight text-balance sm:text-[3.5rem] sm:leading-[1.1]">{greeting(now.getHours())}</p>
@@ -51,7 +50,7 @@ export function HomeSkeleton() {
 }
 
 export function PronunciationSkeleton() {
-  return <SkeletonPage label="Loading pronunciation" className="w-full min-w-0 pt-6 pb-10 sm:pt-8">
+  return <SkeletonPage label="Loading pronunciation" className="w-full min-w-0 pt-6 pb-10 sm:pt-8 md:pt-0">
     <PageHeader eyebrow="Pinyin · tones" title="Pronunciation" aside={<AsideCard />} />
     <Block className="mt-5 h-11 rounded-xl" />
     <div className="mt-6 py-2 md:p-0"><Block className="h-12 rounded-xl" /></div>
@@ -63,7 +62,7 @@ export function PronunciationSkeleton() {
 
 /** Generic placeholder for pages without their own. */
 export function PageSkeleton() {
-  return <SkeletonPage label="Loading" className="w-full min-w-0 space-y-6 pt-6 pb-10 sm:pt-8">
+  return <SkeletonPage label="Loading" className="w-full min-w-0 space-y-6 pt-6 pb-10 sm:pt-8 md:pt-0">
     <div><Line className="text-xs" w="6rem" /><Line className="mt-2 text-3xl sm:text-4xl" w="12rem" /><Line className="mt-2" w="min(100%, 24rem)" /></div>
     <Block className="h-40 rounded-[var(--radius-card)]" />
     <Block className="h-64 rounded-[var(--radius-card)]" />
@@ -74,10 +73,7 @@ export function PageSkeleton() {
 export function RouteSkeleton({ pathname }: { pathname: string }) {
   if (pathname === '/') return <HomeSkeleton />
   if (pathname === '/lesson') return <CourseSkeleton />
-  const lesson = matchPath('/lesson/:id', pathname)
-  if (lesson) {
-    return <LessonSkeleton lesson={findCourseLesson(lesson.params.id ?? '')} />
-  }
+  if (matchPath('/lesson/:id', pathname)) return <LessonSkeleton />
   if (pathname === '/review') return <ReviewSkeleton />
   if (pathname === '/stats') return <StatsSkeleton />
   if (pathname === '/pronunciation') return <PronunciationSkeleton />

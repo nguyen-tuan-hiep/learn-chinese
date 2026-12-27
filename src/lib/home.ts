@@ -19,7 +19,7 @@ export function homeAction(state: Map<string, LessonState>, current: { to: strin
     label: 'Continue', to: pronunciationUnitLink(pronunciation.next.id), detail: pronunciation.next.title,
   }
   if (!pronunciation.next) return { label: 'Start', to: current.to, detail: current.detail }
-  return { label: 'Start', to: '/pronunciation?tab=intro', detail: 'Get to know Chinese sounds and pinyin, then start HSK 1.' }
+  return { label: 'Start', to: '/pronunciation', detail: 'Get to know Chinese sounds and pinyin, then start HSK 1.' }
 }
 
 /** Greeting for the hour of day. */

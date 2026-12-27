@@ -1,4 +1,3 @@
-import { BrainCircuit, CalendarClock, Layers3, RotateCcw, TimerReset } from 'lucide-react'
 import { ListRow } from '@/components/ui/ListGroup'
 import { Segmented } from '@/components/ui/Segmented'
 import { IconBadge } from './IconBadge'
@@ -21,31 +20,31 @@ export function SrsSettings() {
       : 'Higher retention means shorter intervals and more reviews.'
 
   return <SettingsSection title="Spaced repetition" footer="Scheduling changes apply to future answers. Existing due dates are left unchanged, as in Anki's default behavior.">
-    <StackedRow icon={<IconBadge color="var(--color-tint)"><BrainCircuit /></IconBadge>} title="Desired retention">
+    <StackedRow icon={<IconBadge icon="brain" />} title="Desired retention">
       <Segmented label="Desired retention" fill className="max-w-full" value={String(retention)} onChange={(v) => s.set({ desiredRetention: Number(v) / 100 })}
         options={RETENTIONS.map((r) => ({ value: String(r), label: `${r}%` }))} />
       <p className="mt-1.5 px-1 text-footnote text-secondary-label">{retentionNote}</p>
     </StackedRow>
 
-    <StackedRow icon={<IconBadge color="var(--color-tint)"><Layers3 /></IconBadge>} title="New cards/day">
+    <StackedRow icon={<IconBadge icon="cards" />} title="New cards/day">
       <Segmented label="New cards per day" fill className="max-w-full" value={String(s.newCardsPerDay)} onChange={(v) => s.set({ newCardsPerDay: Number(v) })}
         options={NEW_CARDS.map((n) => ({ value: String(n), label: String(n) }))} />
       <p className="mt-1.5 px-1 text-footnote text-secondary-label">Maximum unseen words introduced.</p>
     </StackedRow>
 
-    <StackedRow icon={<IconBadge color="var(--color-tint)"><CalendarClock /></IconBadge>} title="Maximum interval">
+    <StackedRow icon={<IconBadge icon="calendar" />} title="Maximum interval">
       <Segmented label="Maximum interval" fill className="max-w-full" value={String(s.maximumInterval)} onChange={(v) => s.set({ maximumInterval: Number(v) })}
         options={INTERVALS.map((i) => ({ value: String(i.v), label: i.label }))} />
       <p className="mt-1.5 px-1 text-footnote text-secondary-label">Longest delay FSRS may schedule.</p>
     </StackedRow>
 
-    <StackedRow icon={<IconBadge color="var(--color-tint)"><TimerReset /></IconBadge>} title="Learn ahead limit">
+    <StackedRow icon={<IconBadge icon="clock" />} title="Learn ahead limit">
       <Segmented label="Learn ahead limit" fill className="max-w-full" value={String(s.learnAheadMinutes)} onChange={(v) => s.set({ learnAheadMinutes: Number(v) })}
         options={LEARN_AHEAD.map((l) => ({ value: String(l.v), label: l.label }))} />
       <p className="mt-1.5 px-1 text-footnote text-secondary-label">Show same-day learning cards a little early.</p>
     </StackedRow>
 
-    <ListRow leading={<IconBadge color="var(--color-tint)"><RotateCcw /></IconBadge>}
+    <ListRow leading={<IconBadge icon="reset" />}
       title={<span className="text-tint-text">Restore scheduling defaults</span>}
       // subtitle="90% retention · 20 new/day · 10-year maximum · 20m ahead"
       onClick={() => s.set({ ...DEFAULT_SRS_SETTINGS })} />

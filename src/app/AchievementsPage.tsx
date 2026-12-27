@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Check } from 'lucide-react'
 import { KIND_COLOR, Medal } from '@/components/achievements/Medal'
 import { Glass } from '@/components/ui/Glass'
+import { AppIcon, type IconName } from '@/components/ui/AppIcon'
 import { LargeTitle } from '@/components/ui/PageHeader'
 import { RangeBar } from '@/components/ui/RangeBar'
 import { PageSkeleton } from './skeletons'
@@ -12,6 +13,7 @@ import { useStudyData } from '@/lib/useStudyData'
 import { answerCount } from '@/lib/reviewArchive'
 
 const TITLES: Record<Kind, string> = { streak: 'Streak', words: 'Words learned', levels: 'Levels', known: 'Words remembered', reviews: 'Reviews', time: 'Study time' }
+const ICONS: Record<Kind, IconName> = { streak: 'flame', words: 'words', levels: 'lessons', known: 'brain', reviews: 'cards', time: 'clock' }
 const UNITS: Record<Kind, string> = { streak: 'days in a row', words: 'words', levels: 'words', known: 'words', reviews: 'reviews', time: 'hours' }
 const num = (n: number) => n.toLocaleString('en-US')
 const day = (at: number, month: 'short' | 'long' = 'short') => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month, year: 'numeric' })
@@ -24,23 +26,23 @@ export function AchievementsPage() {
   if (!loaded || !rows) return <PageSkeleton />
   const earned = new Map(rows.earned.map((e) => [e.id, e.at]))
 
-  return <div className="w-full min-w-0 space-y-6 pt-6 pb-10 sm:pt-8">
+  return <div className="mx-auto w-full min-w-0 space-y-5 pt-6 pb-10 sm:pt-8 md:pt-0">
     <LargeTitle eyebrow={`${ACHIEVEMENTS.filter((a) => earned.has(a.id)).length} of ${ACHIEVEMENTS.length} earned`} title="Achievements" />
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid gap-4">
       {KINDS.map((kind) => {
         const badges = badgesOf(kind), next = badges.find((b) => !earned.has(b.id))
         const have = next ? Math.min(reached.get(next.id)!.have, next.goal) : 0
-        return <Glass key={kind} as="section" aria-labelledby={`badges-${kind}`} className="p-5 sm:p-6">
+        return <Glass key={kind} as="section" aria-labelledby={`badges-${kind}`} className="rounded-[1.625rem]! p-4 sm:p-[1.125rem]">
           <div className="flex items-center justify-between gap-3">
-            <h2 id={`badges-${kind}`} className="font-display text-title3 font-black">{TITLES[kind]}</h2>
+            <h2 id={`badges-${kind}`} className="flex items-center gap-2.5 font-display text-title3 font-black"><AppIcon name={ICONS[kind]} className="size-7" />{TITLES[kind]}</h2>
             {!next && <span className="inline-flex items-center gap-1 text-footnote font-semibold text-success-text"><Check aria-hidden="true" className="size-4" strokeWidth={3} />All earned</span>}
           </div>
           {kind === 'known' && <p className="mt-1 text-footnote text-secondary-label">Words you'd still remember after three weeks.</p>}
           {next && kind !== 'levels' && <div className="mt-3">
-            <RangeBar value={have / next.goal} fill={KIND_COLOR[kind]} className="h-2.5" />
+            <RangeBar value={have / next.goal} fill={KIND_COLOR[kind]} className="h-3" />
             <p className="mt-1.5 text-footnote font-semibold tabular-nums text-secondary-label">{num(have)} of {num(next.goal)} {UNITS[kind]}</p>
           </div>}
-          <ul className="mt-5 grid grid-cols-3 gap-x-3 gap-y-5">
+          <ul className="mt-4 grid grid-cols-3 gap-x-3 gap-y-5 md:grid-cols-6">
             {badges.map((b, tier) => {
               const at = earned.get(b.id)
               return <li key={b.id} className="flex flex-col items-center text-center">

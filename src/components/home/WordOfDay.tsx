@@ -1,15 +1,13 @@
 import { useCallback, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { PenLine, Volume2 } from 'lucide-react'
 import { LESSONS } from '@/data/course'
 import type { Word } from '@/data/types'
 import type { CourseLessonItem } from '@/lib/courseModel'
 import { dateKey } from '@/lib/progress'
 import { Pinyin } from '@/components/hanzi/Pinyin'
-import { speak } from '@/lib/speech'
-import { useSettings } from '@/store/settings'
+import { SpeakButton } from '@/components/hanzi/SpeakButton'
+import { Segmented } from '@/components/ui/Segmented'
 import { spring } from '@/components/ui/motion'
-import { art } from '@/lib/art'
 import { StrokeOrderGuide } from '@/components/hanzi/StrokeOrder'
 import { Sheet } from '@/components/ui/Sheet'
 
@@ -34,7 +32,6 @@ export function WordOfDay({ current, day, compact = false, className = '' }: { c
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
   const [order, setOrder] = useState([0, 1, 2]) // order[0] is the chosen word
-  const rate = useSettings((st) => st.speechRate)
   const today = dateKey(day)
   const words = useMemo(() => {
     const lessons = LESSONS
@@ -84,37 +81,28 @@ export function WordOfDay({ current, day, compact = false, className = '' }: { c
     {sheet}
   </>
 
-  return <section aria-label="Words of the day" className={`glass relative flex flex-col justify-between gap-2 rounded-[2.25rem]! p-4 sm:rounded-[2.75rem]! sm:px-5 ${className}`}>
-    <div className="flex items-center justify-between gap-3">
-      <p className="text-footnote font-semibold text-secondary-label">Words of the day</p>
-      {/* The day's three characters; the inked one is shown below. */}
-      <div role="group" aria-label="Today's three words" className="flex gap-1.5">
-        {words.map((w, i) => {
-          const on = i === front
-          return <button key={w.hanzi} type="button" lang="zh-CN" aria-pressed={on} aria-label={`${w.hanzi}, ${w.pinyin}`} onClick={() => { if (!on) choose(i) }}
-            className={`grid size-9 cursor-pointer place-items-center rounded-xl font-han text-lg transition-[transform,background-color,color] duration-200 active:scale-90 ${on ? 'ink-pill' : 'bg-fill text-label hover:bg-separator'}`}>{w.hanzi}</button>
-        })}
-      </div>
+  // As iOS WordsOfDay: the title and the day's three as a small switch, then the chosen word large with its reading,
+  // meaning, emoji and the speaker key; tapping the word opens how to write it.
+  return <section aria-label="Words of the day" className={`glass flex flex-col gap-3 rounded-[1.625rem]! p-4 ${className}`}>
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <h2 className="font-display text-[1.0625rem] font-black whitespace-nowrap">Words of the day</h2>
+      <Segmented label="Today's three words" value={String(front)} onChange={(v) => choose(Number(v))}
+        options={words.map((w, i) => ({ value: String(i), label: <span lang="zh-CN" className="font-han text-lg">{w.hanzi}</span> }))} />
     </div>
-    <div className="flex items-end justify-between gap-4">
+    <div className="flex items-center gap-3">
       <AnimatePresence mode="popLayout" initial={false}>
-        <img key="baobao" src={art('baobao-books')} alt="" className="-mb-3 -ml-1.5 w-20 shrink-0" />
-        <motion.div key={word.hanzi} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={spring.snappy} className="min-w-0 flex-1">
-          <p className="flex items-end gap-3">
-            <span lang="zh-CN" className="font-han text-[2rem] leading-none">{word.hanzi}</span>
-            <Pinyin text={word.pinyin} className="pb-1 text-title3 font-semibold" />
-          </p>
-          <p className="mt-1 truncate text-subhead text-secondary-label">{word.meaning}</p>
-        </motion.div>
+        <motion.button key={word.hanzi} type="button" onClick={() => setOpen(true)} aria-label={`${word.hanzi}, ${word.pinyin}, ${word.meaning}. Shows how to write it`}
+          initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={spring.snappy}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
+          <span lang="zh-CN" className="font-han shrink-0 text-[2.75rem] leading-none">{word.hanzi}</span>
+          <span className="min-w-0 flex-1">
+            <Pinyin text={word.pinyin} plain className="block truncate font-pinyin text-headline font-bold text-tint-text" />
+            <span className="line-clamp-2 text-subhead font-semibold text-secondary-label">{word.meaning}</span>
+          </span>
+          {word.emoji && <span aria-hidden="true" className="shrink-0 text-[2rem] leading-none">{word.emoji}</span>}
+        </motion.button>
       </AnimatePresence>
-      <div className="flex shrink-0 items-center gap-2">
-        <button type="button" onClick={() => void speak(word.hanzi, rate)} aria-label={`Listen to ${word.hanzi}`}
-          className="grid size-10 cursor-pointer place-items-center rounded-full bg-fill text-label transition-transform hover:bg-separator active:scale-90"><Volume2 aria-hidden="true" className="size-[1.125rem]" /></button>
-        <button type="button" onClick={() => setOpen(true)} aria-label={`How to write ${word.hanzi}`}
-          className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full ink-pill px-4 text-footnote font-bold transition-transform active:scale-95">
-          <PenLine aria-hidden="true" className="size-3.5" />Write
-        </button>
-      </div>
+      <SpeakButton text={word.hanzi} size="md" />
     </div>
     {sheet}
   </section>

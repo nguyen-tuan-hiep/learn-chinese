@@ -1,10 +1,14 @@
 import { cheer } from '@/store/mascot'
+import { Corner } from '@/components/ui/Corner'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { BookOpenCheck, X } from 'lucide-react'
-import { Button, ButtonLink, Kbd } from '@/components/ui/Button'
+import { BookOpenCheck, Eye, X } from 'lucide-react'
+import { AppIcon } from '@/components/ui/AppIcon'
+import { CardOptions } from '@/components/review/CardOptions'
+import { Baobao, type Mood } from '@/components/mascot/Baobao'
+import { dateKey } from '@/lib/progress'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import { LargeTitle } from '@/components/ui/PageHeader'
-import { art } from '@/lib/art'
 import { Segmented } from '@/components/ui/Segmented'
 import { ProgressBar } from '@/components/ui/Progress'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
@@ -16,10 +20,10 @@ import { RatingBar, formatInterval } from '@/components/srs/RatingBar'
 import { useCourse, type ReviewWord } from '@/lib/courseModel'
 import { useStudyData } from '@/lib/useStudyData'
 import { buildQueue } from '@/lib/reviewQueue'
-import { grade, type Grade } from '@/lib/srs'
+import { grade, ungrade, type Grade } from '@/lib/srs'
+import { undone } from '@/lib/sync'
 import type { StoredCard } from '@/lib/db'
 import { speak } from '@/lib/speech'
-import { notify } from '@/store/notch'
 import { useStudyTimer } from '@/lib/useStudyTimer'
 import { useSettings } from '@/store/settings'
 import { shuffle } from '@/lib/shuffle'
@@ -48,11 +52,31 @@ function useCardKeys({ hanzi, onFlip, onMove }: { hanzi: string; onFlip: () => v
   }, [hanzi, onFlip, onMove, rate])
 }
 
+/** A small raised card, its number in the count's colour (iOS SessionProgress). */
 function CountPill({ label, value, dot }: { label: string; value: number; dot: string }) {
-  return <span className="inline-flex items-center gap-1.5 rounded-full glass px-3 py-1.5 text-footnote font-semibold">
-    <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: dot }} />
-    {label} <b className="tabular-nums">{value}</b>
+  return <span className="glass flex min-h-[3.5rem] min-w-0 flex-1 flex-col items-center justify-center rounded-2xl! px-1">
+    <b className="font-display text-[1.25rem] leading-tight font-black tabular-nums" style={{ color: dot }}>{value}</b>
+    <span className="truncate text-caption font-extrabold text-secondary-label">{label}</span>
   </span>
+}
+
+/** When the next card comes in, for the header (iOS: "Next card tomorrow at 08:45"). */
+export function nextCard(cards: StoredCard[], now: Date) {
+  const later = cards.map((c) => new Date(c.due)).filter((d) => d > now).sort((a, b) => +a - +b)[0]
+  if (!later) return null
+  const time = later.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  const days = Math.round((new Date(later).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 864e5)
+  return `Next card ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : later.toLocaleDateString('en-US', { weekday: 'long' })} at ${time}`
+}
+
+/** A full-size card standing in for the flashcard when there is none (iOS empty). */
+function Empty({ mood, title, children, action }: { mood: Mood; title: string; children: React.ReactNode; action: React.ReactNode }) {
+  return <section className="glass flex min-h-[280px] flex-col items-center justify-center gap-2.5 rounded-[2.25rem]! p-6 text-center md:min-h-[clamp(280px,calc(100dvh-36rem),340px)]">
+    <Baobao mood={mood} className="size-28" />
+    <h2 className="font-display text-title2 font-black">{title}</h2>
+    <p className="max-w-md text-callout font-semibold text-secondary-label text-pretty">{children}</p>
+    <div className="mt-1 flex flex-wrap justify-center gap-3">{action}</div>
+  </section>
 }
 
 /**
@@ -73,6 +97,8 @@ function ScheduledReview({ deck, onBrowse }: { deck: ReviewWord[]; onBrowse: () 
   const [error, setError] = useState('')
   const [answersThisSession, setAnswersThisSession] = useState(0)
   const [reaction, setReaction] = useState<Grade | null>(null)
+  // Answers that can be taken back, newest last (as iOS keeps up to 50).
+  const [undo, setUndo] = useState<{ before: StoredCard; at: Date; wordId: string }[]>([])
   const reactionTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const queue = useMemo(() => buildQueue(deck, cards, reviews, now, { extraNew, graded, newCardsPerDay, learnAheadMinutes }), [deck, cards, reviews, now, extraNew, graded, newCardsPerDay, learnAheadMinutes])
 
@@ -95,11 +121,11 @@ function ScheduledReview({ deck, onBrowse }: { deck: ReviewWord[]; onBrowse: () 
     try {
       const at = new Date()
       const next = await grade(item.card, g, at)
+      setUndo((u) => [...u.slice(-49), { before: item.card, at: next.reviewAt, wordId: item.word.id }])
       cheer(ratingMood[g])
       setReaction(g)
       clearTimeout(reactionTimer.current)
       reactionTimer.current = setTimeout(() => setReaction(null), 900)
-      notify({ icon: 'check', text: item.word.hanzi, zh: true, sub: `back in ${formatInterval(next.due.getTime() - at.getTime())}` })
       setGraded((m) => new Map(m).set(next.id, next))
       last.current = item.word.id
       held.current = null
@@ -113,30 +139,56 @@ function ScheduledReview({ deck, onBrowse }: { deck: ReviewWord[]; onBrowse: () 
     }
   }, [item, busy])
 
+  /** Takes back the last answer: the card returns, answer up, to be rated again. */
+  const undoLast = useCallback(async () => {
+    const prev = undo.at(-1)
+    if (!prev || busy) return
+    setBusy(true)
+    try {
+      await ungrade(prev.before, prev.at)
+      void undone(prev.before.id, prev.at)
+      setUndo((u) => u.slice(0, -1))
+      setGraded((m) => new Map(m).set(prev.before.id, prev.before))
+      held.current = prev.wordId
+      last.current = null
+      setRevealed(true)
+      setAnswersThisSession((n) => Math.max(0, n - 1))
+      setNow(new Date())
+    } catch {
+      setError('Could not take that answer back.')
+    } finally {
+      setBusy(false)
+    }
+  }, [undo, busy])
+
   const { counts } = queue
   const left = counts.fresh + counts.learning + counts.review
+  const today = dateKey(now)
+  const doneToday = reviews.filter((r) => r.date === today).length
 
-  if (!item) return <section style={{ '--tint': 'var(--pastel-green)', '--sun': '120% 75% at 50% 130%' } as CSSProperties} className="on-light glass-card glow-tiles relative overflow-hidden rounded-[2.25rem] p-8 text-center sm:p-10">
-    <img src={art('baobao-sleep')} alt="" className="mx-auto w-32" />
-    <h2 className="mt-4 font-display text-title2 font-black">{answersThisSession > 0 ? 'All caught up for now!' : 'No cards due'}</h2>
-    <p className="mx-auto mt-2 max-w-md text-callout text-secondary-label text-pretty">
-      {answersThisSession > 0 && <>You gave <b className="text-label">{answersThisSession}</b> answer{answersThisSession === 1 ? '' : 's'} this session. </>}
-      {queue.nextDue ? <>The next card is due in {formatInterval(queue.nextDue.getTime() - now.getTime())}. </> : null}
-      Reviewing cards right when they fall due keeps words fresh without wasting time.
-    </p>
-    <div className="mt-6 flex flex-wrap justify-center gap-3">
-      {queue.moreNew > 0 && <Button size="lg" onClick={() => setExtraNew((n) => n + 10)}>Learn {Math.min(10, queue.moreNew)} more new words</Button>}
-      <Button size="lg" variant="secondary" onClick={onBrowse}>Custom study</Button>
-    </div>
-  </section>
+  if (!item) return <Empty mood="happy" title={answersThisSession > 0 ? 'All caught up!' : 'No cards due'} action={<>
+      {queue.moreNew > 0 && <Button size="lg" onClick={() => setExtraNew((n) => n + 10)}>Learn {Math.min(10, queue.moreNew)} more</Button>}
+      <Button size="lg" variant="secondary" onClick={onBrowse}><AppIcon name="study" className="size-6" />Custom study</Button>
+    </>}>
+    {queue.nextDue ? `The next card is due in ${formatInterval(queue.nextDue.getTime() - now.getTime())}.` : 'More new words tomorrow.'}
+  </Empty>
 
   return <>
-    <div className="flex flex-wrap items-center gap-2">
-      <CountPill label="New" value={counts.fresh} dot="var(--color-feature-pronunciation)" />
-      <CountPill label="Learning" value={counts.learning} dot="var(--color-streak)" />
-      <CountPill label="Due" value={counts.review} dot="var(--color-success)" />
-      {answersThisSession > 0 && <span className="ml-auto text-footnote text-secondary-label tabular-nums">{answersThisSession} answer{answersThisSession === 1 ? '' : 's'} · {left} card{left === 1 ? '' : 's'} left</span>}
+    {/* As iOS SessionProgress: learning, due and done today as small cards, custom study at the end; a green bar under them. */}
+    <div className="flex gap-2">
+      {/* Always there, dim until there is an answer to take back, so the counts never move. */}
+      <button type="button" onClick={() => void undoLast()} disabled={!undo.length || busy} aria-label="Undo last answer" title="Undo last answer"
+        className="glass grid min-h-[3.5rem] w-12 shrink-0 cursor-pointer place-items-center rounded-2xl! text-label disabled:cursor-default [&:disabled>svg]:opacity-25">
+        <svg viewBox="0 0 48 48" aria-hidden="true" className="size-6 transition-opacity"><path d="M14 16H28Q41 16 41 28Q41 40 28 40H17" fill="none" stroke="currentColor" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" /><path d="M18 4V28L3 16Z" fill="currentColor" /></svg>
+      </button>
+      <CountPill label="Learning" value={counts.learning} dot="var(--color-tone1)" />
+      <CountPill label="Due" value={counts.fresh + counts.review} dot="var(--color-tint-text)" />
+      <CountPill label="Done" value={doneToday} dot="var(--color-success-text)" />
+      <button type="button" onClick={onBrowse} aria-label="Custom study" title="Custom study" className="glass grid min-h-[3.5rem] w-12 shrink-0 cursor-pointer place-items-center rounded-2xl!"><AppIcon name="study" className="size-[1.875rem]" /></button>
     </div>
+    <span role="progressbar" aria-label="Today's cards done" aria-valuenow={doneToday} aria-valuemax={doneToday + left} className="bar-track block h-3.5">
+      <span data-empty={doneToday ? undefined : ''} className="bar-fill block bg-success transition-[width] duration-500" style={{ width: `${Math.round(100 * doneToday / Math.max(1, doneToday + left))}%` }} />
+    </span>
     <FlashCard card={item.word} revealed={revealed} direction={1} isNew={item.isNew} onFlip={flip} />
     <p role="status" aria-live="polite" className="sr-only">{revealed ? `Back: ${item.word.pinyin}, ${item.word.meaning}. Rate how well you remembered.` : `Front: ${item.word.hanzi}`}</p>
     {/* Phones: the controls ride just above the tab bar, so a tall card never pushes them under it. */}
@@ -150,12 +202,9 @@ function ScheduledReview({ deck, onBrowse }: { deck: ReviewWord[]; onBrowse: () 
       </AnimatePresence>
       {revealed
         ? <RatingBar card={item.card} onRate={(g) => void rate(g)} disabled={busy} />
-        : <div className="flex justify-center"><Button size="lg" onClick={flip} className="min-w-56">Show answer</Button></div>}
+        : <Button size="lg" onClick={flip} className="min-h-[3.625rem] w-full"><Eye aria-hidden="true" className="size-6" strokeWidth={2.6} />Show answer</Button>}
     </div>
     {error && <p role="alert" className="text-center text-footnote text-danger">{error}</p>}
-    <p className="hidden text-center text-caption text-secondary-label sm:block">
-      <Kbd>Space</Kbd> flip <span className="mx-1">·</span> <Kbd>1</Kbd>–<Kbd>4</Kbd> Again / Hard / Good / Easy <span className="mx-1">·</span> <Kbd>Enter</Kbd> listen
-    </p>
   </>
 }
 
@@ -196,7 +245,7 @@ function BrowseDeck({ words }: { words: ReviewWord[] }) {
       {order && <Button variant="ghost" size="sm" onClick={reshuffle}>Shuffle again</Button>}
     </div>
     <div className="flex items-center gap-3">
-      <ProgressBar tone="gradient" value={(index + 1) / deck.length} className="h-1.5 flex-1" />
+      <ProgressBar tone="gradient" value={(index + 1) / deck.length} className="flex-1" />
       <span className="shrink-0 text-subhead text-secondary-label tabular-nums"><AnimatedNumber value={index + 1} />/{deck.length}</span>
     </div>
     <FlashCard card={current} revealed={revealed} direction={direction} onFlip={flip} />
@@ -209,7 +258,7 @@ function BrowseDeck({ words }: { words: ReviewWord[] }) {
 export function ReviewPage() {
   useStudyTimer()
   const { loaded, reviewDeck: allWords, levels } = useCourse()
-  const newCardsPerDay = useSettings((state) => state.newCardsPerDay)
+  const { cards, now } = useStudyData()
   const [params, setParams] = useSearchParams()
   // `?mode=all` is custom study, `&lesson=<id>` narrows it to one lesson (ignored when that lesson has no remembered words).
   const mode: Mode = params.get('mode') === 'all' ? 'all' : 'due'
@@ -226,13 +275,10 @@ export function ReviewPage() {
   const lessonName = lesson ? allWords.find((w) => w.lessonId === lesson)?.lessonLabel : null
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6 pt-6 pb-10 sm:pt-8">
-      <LargeTitle eyebrow="Flashcards · spaced repetition" title="Review" aside={allWords.length > 0 && mode === 'due' &&
-        // One control: the known-word count rides inside the button as a counter, not as a second pill that looks clickable.
-        <Button variant="secondary" onClick={() => setPicking(true)} aria-label={`Custom study, ${allWords.length} known word${allWords.length === 1 ? '' : 's'}`}>
-          <BookOpenCheck aria-hidden="true" className="size-4" />Custom study
-          <span aria-hidden="true" className="-mr-1 grid h-6 min-w-6 place-items-center rounded-full bg-fill px-2 text-caption font-bold tabular-nums text-secondary-label"><AnimatedNumber value={allWords.length} /></span>
-        </Button>} />
+    <div className="relative mx-auto w-full space-y-6 pt-6 pb-10 sm:pt-8 md:pt-0">
+      {/* Card options at the top right, as the iOS top bar has them; on phones they sit in the app's own top bar. */}
+      <Corner><CardOptions /></Corner>
+      <LargeTitle eyebrow={mode === 'all' ? 'Custom study' : nextCard(cards, now) ?? 'Spaced repetition'} title="Review" mood="happy" />
       {mode === 'all' && allWords.length > 0
         ? <div className="glass flex items-center gap-3 rounded-[1.75rem]! py-2.5 pr-2.5 pl-4 [corner-shape:round]!">
           <span style={{ '--tint': 'var(--pastel-lilac)' } as CSSProperties} className="glass glass-tint on-pastel grid size-9 shrink-0 place-items-center rounded-full text-label"><BookOpenCheck aria-hidden="true" className="size-4.5" /></span>
@@ -243,19 +289,12 @@ export function ReviewPage() {
           <Button variant="secondary" size="sm" onClick={() => setPicking(true)}>Change</Button>
           <Button variant="ghost" size="sm" onClick={endCustom} aria-label="End custom study"><X aria-hidden="true" className="size-4" /></Button>
         </div>
-        : allWords.length > 0 && <p className="-mt-3 text-subhead text-secondary-label">Up to {newCardsPerDay} new words a day, plus whatever is due. To drill one lesson, use Custom study.</p>}
+        : null}
 
       {words.length === 0 ? (
-        <section style={{ '--tint': 'var(--pastel-blue)', '--sun': '120% 75% at 50% 130%' } as CSSProperties} className="on-light glass-card glow-tiles relative overflow-hidden rounded-[2.25rem] p-8 text-center sm:p-10">
-          <img src={art('baobao-empty')} alt="" className="mx-auto w-32" />
-          <h2 className="mt-4 text-title3">No flashcards yet</h2>
-          <p className="mx-auto mt-2 max-w-md text-callout text-secondary-label text-pretty">
-            Mark words as “Known” in a lesson and they will show up here.
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <ButtonLink to="/lesson" size="lg">Go to lessons</ButtonLink>
-          </div>
-        </section>
+        <Empty mood="thinking" title="No words yet" action={<ButtonLink to="/lesson" size="lg">Open Lessons</ButtonLink>}>
+          Learn words in a lesson and they come here for review at the right time.
+        </Empty>
       ) : mode === 'due' ? <ScheduledReview deck={words} onBrowse={() => setPicking(true)} /> : <BrowseDeck key={lesson ?? 'all'} words={words} />}
       <CustomStudySheet open={picking} onClose={closePicker} levels={levels} words={allWords} value={mode === 'all' ? lesson : undefined} onPick={startCustom} />
     </div>

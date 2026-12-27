@@ -30,12 +30,12 @@ export function SavedPage() {
   const row = 'flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3.5 px-4 py-2.5 text-left transition-colors active:bg-fill'
   const action = 'grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-secondary-label hover:bg-fill hover:text-label'
 
-  return <div className="mx-auto w-full max-w-3xl min-w-0 space-y-7 pt-6 pb-10 sm:pt-8">
+  return <div className="mx-auto w-full min-w-0 space-y-7 pt-6 pb-10 sm:pt-8 md:pt-0">
     <LargeTitle eyebrow={count(shown.length)} title="Saved" />
-    <div className="glass overflow-hidden rounded-card">
+    <div className="glass overflow-hidden rounded-[1.375rem]!">
       <Link to="/saved/all" className={row}>
-        <CollectionIcon icon="bookmark" />
-        <span className="min-w-0 flex-1"><span className="block text-headline font-semibold">All</span><span className="block text-subhead text-secondary-label">Every word in your collections</span></span>
+        <CollectionIcon icon="bookmark" color="orange" />
+        <span className="min-w-0 flex-1"><span className="block text-headline font-bold">All</span><span className="block text-subhead text-secondary-label">Every saved word</span></span>
         <span className="font-display text-xl font-black tabular-nums">{shown.length}</span>
         <ChevronRight aria-hidden="true" className="size-4 text-tertiary-label" />
       </Link>
@@ -45,8 +45,8 @@ export function SavedPage() {
         <h2 className="font-display text-[1.375rem] font-black">Collections</h2>
         <span className="text-subhead tabular-nums text-secondary-label">{lists.length + 1}</span>
       </div>
-      <ul className="glass divide-y divide-separator overflow-hidden rounded-card">
-        {[{ id: DEFAULT_LIST, name: 'Default', icon: 'tray' } as WordList, ...lists].map((l) => <li key={l.id} className="flex items-center pr-2">
+      <ul className="space-y-2.5">
+        {[{ id: DEFAULT_LIST, name: 'Default' } as WordList, ...lists].map((l) => <li key={l.id} className="glass flex items-center overflow-hidden rounded-[1.375rem]! pr-2">
           <Link to={`/saved/${encodeURIComponent(l.id)}`} className={row}>
             <CollectionIcon icon={l.icon} color={l.color} />
             <span className="min-w-0 flex-1"><span className="block truncate text-headline font-semibold">{l.name}</span><span className="block text-subhead text-secondary-label">{words(l.id)}</span></span>
@@ -56,9 +56,10 @@ export function SavedPage() {
             <button type="button" aria-label={`Edit ${l.name}`} onClick={() => setEditing(l)} className={action}><Pencil aria-hidden="true" className="size-4" /></button>
             <button type="button" aria-label={`Delete ${l.name}`} onClick={() => setDeleting(l)} className={action}><Trash2 aria-hidden="true" className="size-4" /></button>
           </>}
+          {l.id === DEFAULT_LIST && <ChevronRight aria-hidden="true" className="mr-2 size-4 text-tertiary-label" />}
         </li>)}
-        <li><button type="button" onClick={() => setEditing('new')} className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 text-subhead font-semibold text-secondary-label hover:text-label">
-          <Plus aria-hidden="true" className="size-4" />New Collection
+        <li><button type="button" onClick={() => setEditing('new')} className="glass flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[1.375rem]! text-callout font-bold text-[#1899d6] dark:text-[#1cb0f6]">
+          <Plus aria-hidden="true" className="size-4" strokeWidth={3} />New Collection
         </button></li>
       </ul>
       <p className="mt-2 px-4 text-footnote text-secondary-label">Group saved words to review them together.</p>
@@ -93,13 +94,13 @@ export function SavedWordsPage() {
   // From All it unsaves the word; from a collection it leaves that one, unsaved if it was the last.
   const remove = (wordId: string, now: string[]) => void saveTo(wordId, collection ? now.filter((l) => l !== collection.id) : [])
 
-  return <div className="mx-auto w-full max-w-3xl min-w-0 space-y-6 pt-6 pb-10 sm:pt-8">
+  return <div className="mx-auto w-full min-w-0 space-y-6 pt-6 pb-10 sm:pt-8 md:pt-0">
     <LargeTitle eyebrow={count(rows.length)} title={title} />
     {!rows.length && <div className="glass-card flex flex-col items-center gap-3 rounded-3xl px-6 py-10 text-center">
       <span className="grid size-14 place-items-center rounded-full bg-tint-soft text-tint-text"><Bookmark aria-hidden="true" className="size-6" /></span>
       <p className="text-headline font-semibold">No words here yet</p>
       <p className="max-w-sm text-subhead text-secondary-label">Tap the bookmark on a word in a lesson or on the back of a review card to save it.</p>
-      <Link to="/lesson" className="ink-pill mt-2 inline-flex min-h-11 items-center rounded-full px-5 text-subhead font-semibold">Go to lessons</Link>
+      <Link to="/lesson" className="chunky cta mt-2 inline-flex min-h-11 items-center rounded-2xl px-5 text-subhead">Go to lessons</Link>
     </div>}
     {rows.length > 0 && <ul className="glass-card overflow-hidden rounded-3xl">
       {rows.map((s, i) => {
@@ -122,7 +123,7 @@ export function SavedWordsPage() {
       })}
     </ul>}
     <Sheet open={!!open} onClose={() => setOpen(null)} label={open ? `How to write ${open.hanzi}` : 'How to write'}>
-      {open && <StrokeOrderGuide key={open.id} hanzi={open.hanzi} pinyin={open.pinyin} meaning={open.meaning} onClose={() => setOpen(null)} />}
+      {open && <StrokeOrderGuide key={open.id} hanzi={open.hanzi} pinyin={open.pinyin} meaning={open.meaning} wordId={open.id} onClose={() => setOpen(null)} />}
     </Sheet>
   </div>
 }

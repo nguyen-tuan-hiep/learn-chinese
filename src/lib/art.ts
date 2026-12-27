@@ -3,8 +3,11 @@ const files = import.meta.glob<string>('../assets/art/*.webp', { eager: true, im
 
 export const art = (name: string): string | undefined => files[`../assets/art/${name}.webp`]
 
-/** A book's painting (`hsk3-4a` → level-4a); a volume without its own yet shows the path. */
-export const bookArt = (bookId: string): string => art(`level-${bookId.replace(/^hsk3-/, '')}`) ?? art('path-hero')!
+/** A book's landmark, as on iOS (`hsk3-4a` → scene-hsk4a; the web's single HSK 5 and 6 take the iOS 5A and 6A). */
+export const bookArt = (bookId: string): string => {
+  const v = bookId.replace(/^hsk3-/, '').toLowerCase()
+  return art(`scene-hsk${v === '5' || v === '6' ? v + 'a' : v}`) ?? art('scene-hsk1')!
+}
 
 /** Style for an `.art-tile` card. */
 export const artStyle = (src: string) => ({ '--art': `url("${src}")` }) as React.CSSProperties
