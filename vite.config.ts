@@ -22,7 +22,8 @@ function appleSplashScreens(base: string): Plugin {
           attrs: {
             rel: 'apple-touch-startup-image',
             media: `screen and (device-width: ${s.width}px) and (device-height: ${s.height}px) and (-webkit-device-pixel-ratio: ${s.ratio}) and (orientation: ${orientation}) and (prefers-color-scheme: ${theme})`,
-            href: `${base}splash/apple-splash-${theme}-${w * s.ratio}x${h * s.ratio}.png`,
+            // ?v: a new address, so caches holding the old launch images (icon on the old colours) fetch these.
+            href: `${base}splash/apple-splash-${theme}-${w * s.ratio}x${h * s.ratio}.png?v=2`,
           },
         }
       }))),
@@ -53,8 +54,8 @@ export default defineConfig(({ command, isPreview }) => {
           display: 'standalone',
           orientation: 'portrait',
           // Android builds its splash screen from these colours and the 512px icon.
-          background_color: '#f3eee4',
-          theme_color: '#f2f2f7',
+          background_color: '#ffffff',
+          theme_color: '#ffffff',
           icons: [
             { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
             { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

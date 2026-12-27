@@ -355,10 +355,10 @@
   --cta-shadow: 0 4px 0 var(--primary-edge);
   --badge-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
   --scrim: rgb(0 0 0 / 0.5);
-  --dock-tint: rgb(37 37 39 / 0.78);
+  --dock-tint: rgb(32 47 54 / 0.85); /* the cards' #202f36, so the tab bar and the header buttons read as the same surface */
   --dock-sheen: linear-gradient(transparent, transparent);
   --dock-rim: linear-gradient(transparent, transparent);
-  --dock-shadow: var(--glass-edge), 0 12px 30px rgb(0 0 0 / 0.45);
+  --dock-shadow: 0 0 0 1.5px var(--card-edge), 0 12px 30px rgb(0 0 0 / 0.45);
   --glass-solid: #202f36;
   /* Barely-there fall-off (about as visible as the day card's shadow); the lit top edge does the work. */
   --card-fill: #202f36;

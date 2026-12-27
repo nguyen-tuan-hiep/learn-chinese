@@ -30,7 +30,6 @@ import { DesktopFrame } from '@/components/layout/DesktopFrame'
 // Loaded on first open: it brings in every lesson's vocabulary.
 import { RouteSkeleton } from './skeletons'
 import { BrandMark } from '@/components/layout/BrandMark'
-import { useScrollCompact } from '@/lib/useScrollCompact'
 
 const SettingsIcon = LINE_ICONS['/settings']
 const SearchIcon = ({ className }: { className?: string }) => <AppIcon name="search" className={className} />
@@ -44,8 +43,6 @@ function Brand() {
 export function Layout() {
   const { pathname, search } = useLocation()
   const PageIcon = LINE_ICONS['/' + (pathname.split('/')[1] ?? '')]
-  // Mobile dock shrinks while scrolling down and comes back on scroll up, like Safari's tab bar.
-  const dockCompact = useScrollCompact(pathname)
   // The phone tab bar's oval: where the open tab sits inside the bar (kept at the last spot, faded, when no tab is open).
   const dock = useRef<HTMLDivElement>(null)
   const [bead, setBead] = useState<{ x: number; width: number; on: boolean } | null>(null)
@@ -241,7 +238,7 @@ export function Layout() {
       </motion.div>}
       {/* An edge strip to swipe the menu open, as on iOS. */}
       {!menuOpen && <motion.div aria-hidden="true" {...swipe} className="fixed top-[calc(env(safe-area-inset-top)+4rem)] bottom-0 left-0 z-20 w-4 touch-pan-y md:hidden" />}
-      {!isSubpage(pathname, search) && <motion.header style={{ x: shift }} className="sticky top-0 z-20 bg-paper pt-[env(safe-area-inset-top)] md:hidden">
+      {!isSubpage(pathname, search) && <motion.header style={{ x: shift }} className="pointer-events-none sticky top-0 z-20 bg-linear-to-b from-paper from-55% to-transparent pt-[env(safe-area-inset-top)] md:hidden *:*:pointer-events-auto">
         {/* Three slots: menu at the left, Baobao centred, search at the right; quiet grey glyphs, no chips. */}
         <div className="mx-auto grid h-[4.5rem] max-w-[51.25rem] grid-cols-[1fr_auto_1fr] items-center px-4 md:px-7">
           <button ref={menuButton} type="button" onClick={openMenu} aria-label="Menu" title="Menu" aria-expanded={menuOpen} aria-controls="mobile-menu"
@@ -282,12 +279,10 @@ export function Layout() {
 
       <motion.nav aria-label="Main" style={{ x: shift }} className="fixed inset-x-0 bottom-0 z-20 flex md:hidden justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] standalone:pb-[max(0.5rem,calc(env(safe-area-inset-bottom)-0.5rem))] pointer-events-none">
         {/* Phone tab bar: a clear glass pill of plain icon tabs, the open one filled on an oval; the other pages live in the menu. */}
-        <motion.div initial={false} animate={{ scale: dockCompact ? 0.8 : 1, y: dockCompact ? 8 : 0 }} transition={spring.snappy} style={{ transformOrigin: '50% 100%' }}
-          className="pointer-events-auto flex w-full items-center gap-3">
+        <div className="pointer-events-auto flex w-full">
           {/* As wide as the page content (same side padding as <main>), the tabs sharing it evenly. */}
           <div ref={dock} className="liquid-glass liquid-glass-clear relative flex w-full gap-0.5 rounded-full p-1.5">
-            {/* One oval slides to the open tab. Measured with offsetLeft (not a shared layoutId), so the bar's own
-                scale while it shrinks and grows on scroll never makes it jump, and it never flies in from elsewhere. */}
+            {/* One oval slides to the open tab. Measured with offsetLeft (not a shared layoutId), so it never flies in from elsewhere. */}
             {bead && <motion.span aria-hidden="true" initial={false} animate={{ x: bead.x, width: bead.width, opacity: bead.on ? 1 : 0 }}
               transition={beadFirst.current ? { duration: 0 } : spring.snappy}
               className="dock-bead pointer-events-none absolute top-1.5 bottom-1.5 left-0 rounded-full" />}
@@ -301,13 +296,13 @@ export function Layout() {
                 </>}
               </NavLink>
             })}
+            {/* Search as the last tab of the same bar. */}
+            <NavLink to="/search" aria-label="Search" title="Search"
+              className="relative grid h-12 min-w-0 flex-1 place-items-center rounded-full text-label transition-transform duration-200 active:scale-90">
+              <SearchIcon className="relative size-6" />
+            </NavLink>
           </div>
-          {/* Search in a circle of its own at the right, apart from the tabs, as iOS sets the search tab. */}
-          <Link to="/search" aria-label="Search" aria-current={pathname === '/search' ? 'page' : undefined}
-            className="liquid-glass liquid-glass-clear grid size-[3.75rem] shrink-0 cursor-pointer place-items-center rounded-full text-label transition-transform active:scale-90">
-            <span className={`grid size-12 place-items-center rounded-full ${pathname === '/search' ? 'dock-bead' : ''}`}><SearchIcon className="size-6" /></span>
-          </Link>
-        </motion.div>
+        </div>
       </motion.nav>
     </div>
   )

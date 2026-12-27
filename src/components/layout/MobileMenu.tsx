@@ -6,11 +6,13 @@ import { LearnedCard, TodayCard } from './SidebarParts'
 import { useCourse } from '@/lib/courseModel'
 
 const LINKS = [
-  { to: '/practice', label: 'Practice', sub: 'Games with words you know' },
-  { to: '/saved', label: 'Saved', sub: 'Words you saved to come back to' },
+  { to: '/practice', label: 'Practice', sub: 'Games with your words' },
+  { to: '/radicals', label: 'Radicals', sub: 'Parts of characters' },
+  { to: '/pronunciation', label: 'Pronunciation', sub: 'Tones and pinyin' },
+  { to: '/saved', label: 'Saved', sub: 'Words you saved' },
   { to: '/stats', label: 'Stats', sub: 'Study time and progress' },
   { to: '/achievements', label: 'Achievements', sub: 'Badges you have earned' },
-  { to: '/settings', label: 'Settings', sub: 'Daily goal, speech and theme' },
+  { to: '/settings', label: 'Settings', sub: 'Goal, reviews, speech' },
 ]
 
 /**
