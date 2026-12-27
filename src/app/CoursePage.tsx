@@ -37,7 +37,7 @@ export function CoursePage() {
   if (!loaded) return <CourseSkeleton />
   const skippedCount = levels.reduce((n, l) => n + l.lessons.filter((x) => x.status === 'skipped').length, 0)
   const lessons = levels.flatMap((l) => l.lessons)
-  return <div className="relative mx-auto w-full min-w-0 space-y-4 pt-6 pb-12 sm:pt-8 md:pt-0">
+  return <div className="relative mx-auto w-full min-w-0 space-y-4 pt-3 pb-12 sm:pt-4 md:pt-0">
     {/* The printer at the top right, as the iOS top bar has it; on phones it sits in the app's own top bar. */}
     <Corner><PrintMenu /></Corner>
     {/* As iOS: the header, the lesson to continue, then the levels, each a path of stops or a list. */}

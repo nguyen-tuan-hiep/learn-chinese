@@ -26,7 +26,7 @@ export function AchievementsPage() {
   if (!loaded || !rows) return <PageSkeleton />
   const earned = new Map(rows.earned.map((e) => [e.id, e.at]))
 
-  return <div className="mx-auto w-full min-w-0 space-y-5 pt-6 pb-10 sm:pt-8 md:pt-0">
+  return <div className="mx-auto w-full min-w-0 space-y-5 pt-3 pb-10 sm:pt-4 md:pt-0">
     <LargeTitle eyebrow={`${ACHIEVEMENTS.filter((a) => earned.has(a.id)).length} of ${ACHIEVEMENTS.length} earned`} title="Achievements" />
     <div className="grid gap-4">
       {KINDS.map((kind) => {

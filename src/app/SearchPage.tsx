@@ -41,7 +41,7 @@ export function SearchPage() {
   const q = query.trim()
   const hits = useMemo(() => searchWords(q), [q])
 
-  return <div className="w-full min-w-0 pt-5 pb-10 md:pt-0">
+  return <div className="w-full min-w-0 pt-3 pb-10 sm:pt-4 md:pt-0">
     <div className="pt-1 pb-3">
       <div className="flex items-center gap-3.5">
         <label className={`flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-[18px] border-[2.5px] bg-(--card-fill) px-4 transition-colors ${focused ? 'border-tint' : 'border-(--card-edge)'}`}>

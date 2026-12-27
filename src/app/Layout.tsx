@@ -23,6 +23,7 @@ import { StreakFlame } from '@/components/ui/StreakFlame'
 import { NAV } from '@/components/layout/nav'
 import { LINE_ICONS, MenuIcon } from '@/components/layout/DockIcons'
 import { MobileMenu } from '@/components/layout/MobileMenu'
+import { isSubpage } from '@/components/ui/BackBar'
 import { sideItem, TodayCard } from '@/components/layout/SidebarParts'
 import { DesktopFrame } from '@/components/layout/DesktopFrame'
 
@@ -240,7 +241,7 @@ export function Layout() {
       </motion.div>}
       {/* An edge strip to swipe the menu open, as on iOS. */}
       {!menuOpen && <motion.div aria-hidden="true" {...swipe} className="fixed top-[calc(env(safe-area-inset-top)+4rem)] bottom-0 left-0 z-20 w-4 touch-pan-y md:hidden" />}
-      <motion.header style={{ x: shift }} className="sticky top-0 z-20 bg-paper pt-[env(safe-area-inset-top)] md:hidden">
+      {!isSubpage(pathname, search) && <motion.header style={{ x: shift }} className="sticky top-0 z-20 bg-paper pt-[env(safe-area-inset-top)] md:hidden">
         {/* Three slots: menu at the left, Baobao centred, search at the right; quiet grey glyphs, no chips. */}
         <div className="mx-auto grid h-[4.5rem] max-w-[51.25rem] grid-cols-[1fr_auto_1fr] items-center px-4 md:px-7">
           <button ref={menuButton} type="button" onClick={openMenu} aria-label="Menu" title="Menu" aria-expanded={menuOpen} aria-controls="mobile-menu"
@@ -249,7 +250,7 @@ export function Layout() {
           <span data-brand className="grid size-11 place-items-center">{PageIcon ? <PageIcon active className="size-[1.875rem]" /> : <Brand />}</span>
           <span className="justify-self-end">{pathname === '/' && <StreakCount className="liquid-glass liquid-glass-clear min-h-[3.25rem] px-3" />}{pathname === '/review' && <CardOptions />}{pathname === '/lesson' && <PrintMenu />}</span>
         </div>
-      </motion.header>
+      </motion.header>}
 
       {/* While aside, the page paints its own backdrop so the menu behind never shows through it. */}
       <motion.div style={{ x: shift }} className={`md:min-h-[calc(100dvh-1.5rem)] ${shifted ? 'max-md:relative max-md:z-10 max-md:min-h-dvh max-md:page-art' : ''} md:rounded-[2.5rem] md:page-art md:relative md:isolate`}>

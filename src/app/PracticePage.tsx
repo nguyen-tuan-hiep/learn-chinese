@@ -35,7 +35,7 @@ export function PracticePage() {
   const missed = (id: string) => misses.get(`flash:${id}`) ?? 0
   const tricky = words.filter((w) => missed(w.id)).sort((a, b) => missed(b.id) - missed(a.id) || a.id.localeCompare(b.id)).slice(0, 30)
 
-  return <div className="w-full min-w-0 space-y-6 pt-6 pb-10 sm:pt-8 md:pt-0">
+  return <div className="w-full min-w-0 space-y-6 pt-3 pb-10 sm:pt-4 md:pt-0">
     <LargeTitle eyebrow="Play with words you know" title="Practice" />
     {words.length < GAME_LENGTH ? <Glass className="flex flex-col items-center gap-3 p-6 text-center">
       <p className="text-body font-semibold text-secondary-label">Learn a lesson first, then come back to play with its words.</p>

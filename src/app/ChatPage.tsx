@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { BackBar } from '@/components/ui/BackBar'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowUp, ChevronRight, Square, Trash2 } from 'lucide-react'
 import { LargeTitle } from '@/components/ui/PageHeader'
@@ -109,7 +110,7 @@ export function ChatPage() {
   const chats = getChats()
   const start = (text: string, kind: ChatKind) => { const id = newId(); navigate(`/chat/${id}`, { state: { ask: text, kind } }) }
   // At least a screen tall, so the ask box sits at the bottom as on iOS.
-  return <div className="mx-auto flex min-h-[calc(100dvh-14rem)] w-full min-w-0 flex-col gap-6 pt-6 pb-10 sm:pt-8 md:pt-0 md:min-h-[calc(100dvh-6rem)]">
+  return <div className="mx-auto flex min-h-[calc(100dvh-14rem)] w-full min-w-0 flex-col gap-6 pt-3 pb-10 sm:pt-4 md:pt-0 md:min-h-[calc(100dvh-6rem)]">
     <LargeTitle eyebrow="Ask anything about Chinese" title="Chat" mood="thinking" aside={ready() && <button type="button" onClick={() => setSettings(!settings)} aria-label="AI settings" aria-expanded={settings} className="cursor-pointer"><AppIcon name="gear" className="size-9" /></button>} />
     {!ready() || settings
       ? <>
@@ -213,8 +214,8 @@ export function ChatThreadPage() {
 
   if (!ready()) return <Navigate to="/chat" replace />
   const last = chat.messages.at(-1)
-  return <div className="mx-auto flex w-full min-w-0 flex-col gap-5 pt-6 pb-10 sm:pt-8 md:pt-0">
-    <Link to="/chat" className="inline-flex items-center gap-1 self-start text-subhead font-bold text-tint-text"><AppIcon name="back" className="size-5" />Chat</Link>
+  return <div className="mx-auto flex w-full min-w-0 flex-col gap-5 pb-10">
+    <BackBar to="/chat" label="Back to Chat" />
     <div className="space-y-5">
       {chat.messages.map((m) => <Bubble key={m.id} m={m} />)}
       {answer !== null && <Bubble m={message(false, answer)} writing />}

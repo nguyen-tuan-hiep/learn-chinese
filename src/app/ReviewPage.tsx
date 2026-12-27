@@ -275,7 +275,7 @@ export function ReviewPage() {
   const lessonName = lesson ? allWords.find((w) => w.lessonId === lesson)?.lessonLabel : null
 
   return (
-    <div className="relative mx-auto w-full space-y-6 pt-6 pb-10 sm:pt-8 md:pt-0">
+    <div className="relative mx-auto w-full space-y-6 pt-3 pb-10 sm:pt-4 md:pt-0">
       {/* Card options at the top right, as the iOS top bar has them; on phones they sit in the app's own top bar. */}
       <Corner><CardOptions /></Corner>
       <LargeTitle eyebrow={mode === 'all' ? 'Custom study' : nextCard(cards, now) ?? 'Spaced repetition'} title="Review" mood="happy" />

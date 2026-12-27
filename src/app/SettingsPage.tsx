@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { BackBar } from '@/components/ui/BackBar'
 import { Navigate, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { ListRow } from '@/components/ui/ListGroup'
@@ -9,7 +10,7 @@ import { StudyBackup } from '@/components/StudyBackup'
 import { SyncSettings } from '@/components/SyncSettings'
 import { IconBadge } from '@/components/settings/IconBadge'
 import { AppearanceSettings } from '@/components/settings/Appearance'
-import { AppIcon, type IconName } from '@/components/ui/AppIcon'
+import type { IconName } from '@/components/ui/AppIcon'
 import type { Mood } from '@/components/mascot/Baobao'
 import { AISetup } from './ChatPage'
 import { getKey } from '@/lib/gemini'
@@ -51,7 +52,7 @@ export function SettingsPage() {
   const sync = useSync()
   if (page && !(page in PAGES)) return <Navigate to="/settings" replace />
   if (page) return <SettingsSubpage page={page as Page} />
-  return <div className="mx-auto w-full min-w-0 pt-6 pb-10 sm:pt-8 md:pt-0">
+  return <div className="mx-auto w-full min-w-0 pt-3 pb-10 sm:pt-4 md:pt-0">
     <LargeTitle eyebrow="Make it yours" title="Settings" mood="cool" />
     <Stagger gap={0.07}>
       <SettingsSection title="Learning">
@@ -74,8 +75,8 @@ export function SettingsPage() {
 /** One page of Settings, with a way back to the list. */
 function SettingsSubpage({ page }: { page: Page }) {
   const { title, mood } = PAGES[page]
-  return <div className="mx-auto w-full min-w-0 pt-4 pb-10 sm:pt-6 md:pt-0">
-    <ListRow to="/settings" className="mb-2 w-auto! px-0! font-bold text-tint-text" leading={<AppIcon name="back" className="size-6" />} title="Settings" />
+  return <div className="mx-auto w-full min-w-0 pb-10">
+    <BackBar to="/settings" label="Back to Settings" />
     <LargeTitle eyebrow={page === 'repetition' ? 'Settings · FSRS-6' : 'Settings'} title={title} mood={mood} />
     <Stagger gap={0.07}>
       {page === 'goals' && <GoalSettings />}

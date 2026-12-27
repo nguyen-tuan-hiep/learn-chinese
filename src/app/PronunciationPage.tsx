@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BackBar } from '@/components/ui/BackBar'
 import { useSearchParams } from 'react-router-dom'
 import { ChevronRight, Volume2 } from 'lucide-react'
 import { PinyinChart } from '@/components/pronunciation/PinyinChart'
@@ -62,17 +63,13 @@ export function PronunciationPage() {
   const [open, setOpen] = useState<SoundGuide | null>(null)
 
   // As the iOS chart: a back circle in the bar, the name beside it, the table below.
-  if (chart) return <div className="w-full min-w-0 pt-3 pb-6 sm:pt-4 md:pt-0">
-    <div className="mb-3 flex items-center gap-3">
-      <button type="button" onClick={() => go(null)} aria-label="Back to Pronunciation" className="liquid-glass liquid-glass-clear grid size-11 shrink-0 cursor-pointer place-items-center rounded-full">
-        <AppIcon name="back" className="size-6" />
-      </button>
-      <h1 className="font-display text-headline font-black">Pinyin chart</h1>
-    </div>
+  if (chart) return <div className="w-full min-w-0 pb-6">
+    <BackBar onBack={() => go(null)} label="Back to Pronunciation" />
+    <h1 className="mt-3 mb-3 font-display text-title2 font-black">Pinyin chart</h1>
     <PinyinChart />
   </div>
 
-  return <div className="mx-auto w-full min-w-0 space-y-4 pt-6 pb-10 sm:pt-8 md:pt-0">
+  return <div className="mx-auto w-full min-w-0 space-y-4 pt-3 pb-10 sm:pt-4 md:pt-0">
     <PageHeader eyebrow="Tones and pinyin" title="Pronunciation" />
     <h2 className="font-display text-title3 font-black">The tones</h2>
     {/* Two a row on phones, three on wide screens; on phones the lone neutral tone takes the whole row. */}

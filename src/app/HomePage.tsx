@@ -20,7 +20,7 @@ export function HomePage() {
   const now = new Date()
   const date = now.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })
 
-  return <Stagger className="relative mx-auto w-full min-w-0 space-y-4 pt-8 pb-6 sm:space-y-5 sm:pt-10 md:pt-0">
+  return <Stagger className="relative mx-auto w-full min-w-0 space-y-4 pt-3 pb-6 sm:space-y-5 sm:pt-4 md:pt-0">
     {/* The streak at the top right, as in the iOS top bar; on phones it sits in the app's own top bar. */}
     <Corner><StreakCount className="liquid-glass liquid-glass-clear min-h-[3.25rem] px-3" /></Corner>
     {/* As iOS: Baobao waves from the left, saying hello in a speech bubble (a raised card with a tail);

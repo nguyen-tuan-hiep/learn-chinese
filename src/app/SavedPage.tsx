@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BackBar } from '@/components/ui/BackBar'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { Bookmark, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react'
 import { LargeTitle } from '@/components/ui/PageHeader'
@@ -30,7 +31,7 @@ export function SavedPage() {
   const row = 'flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3.5 px-4 py-2.5 text-left transition-colors active:bg-fill'
   const action = 'grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-secondary-label hover:bg-fill hover:text-label'
 
-  return <div className="mx-auto w-full min-w-0 space-y-7 pt-6 pb-10 sm:pt-8 md:pt-0">
+  return <div className="mx-auto w-full min-w-0 space-y-7 pt-3 pb-10 sm:pt-4 md:pt-0">
     <LargeTitle eyebrow={count(shown.length)} title="Saved" />
     <div className="glass overflow-hidden rounded-[1.375rem]!">
       <Link to="/saved/all" className={row}>
@@ -94,7 +95,8 @@ export function SavedWordsPage() {
   // From All it unsaves the word; from a collection it leaves that one, unsaved if it was the last.
   const remove = (wordId: string, now: string[]) => void saveTo(wordId, collection ? now.filter((l) => l !== collection.id) : [])
 
-  return <div className="mx-auto w-full min-w-0 space-y-6 pt-6 pb-10 sm:pt-8 md:pt-0">
+  return <div className="mx-auto w-full min-w-0 space-y-6 pb-10">
+    <BackBar to="/saved" label="Back to Saved" />
     <LargeTitle eyebrow={count(rows.length)} title={title} />
     {!rows.length && <div className="glass-card flex flex-col items-center gap-3 rounded-3xl px-6 py-10 text-center">
       <span className="grid size-14 place-items-center rounded-full bg-tint-soft text-tint-text"><Bookmark aria-hidden="true" className="size-6" /></span>

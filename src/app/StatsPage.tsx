@@ -109,7 +109,7 @@ export function StatsPage() {
   const top = Math.max(1, ...data.week.map((w) => w.count)), topBucket = Math.max(1, ...data.counts)
   const big = picked === null ? data.studied.filter((c) => c.stability >= 7).length : data.counts[picked]
 
-  return <div className="mx-auto w-full min-w-0 space-y-7 pt-6 pb-10 sm:pt-8 md:pt-0">
+  return <div className="mx-auto w-full min-w-0 space-y-7 pt-3 pb-10 sm:pt-4 md:pt-0">
     <LargeTitle eyebrow="Your progress" title="Stats" mood="starry" />
 
     <Section title="Today">

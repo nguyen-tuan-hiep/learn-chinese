@@ -165,7 +165,7 @@ export function RadicalsPage() {
   // Same radical all day, a new one tomorrow.
   const today = RADICALS[Math.floor(Date.now() / 86_400_000) % RADICALS.length]
   const groups = RADICAL_GROUPS.filter((g) => filter === 'all' || g.id === filter)
-  return <div className="mx-auto w-full min-w-0 space-y-5 pt-6 pb-12 sm:pt-8 md:pt-0">
+  return <div className="mx-auto w-full min-w-0 space-y-5 pt-3 pb-12 sm:pt-4 md:pt-0">
     <PageHeader eyebrow="Building blocks of characters" title="Radicals" />
     <Featured radical={today} onOpen={() => setOpen(today)} />
     <div className="flex items-center justify-between gap-3 pt-1">

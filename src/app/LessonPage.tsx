@@ -12,6 +12,7 @@ import { ButtonLink, Card } from '@/components/ui/Button'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { Segmented } from '@/components/ui/Segmented'
 import { Sheet } from '@/components/ui/Sheet'
+import { BackBar } from '@/components/ui/BackBar'
 import { Baobao } from '@/components/mascot/Baobao'
 import { cheer } from '@/store/mascot'
 import { useSettings } from '@/store/settings'
@@ -193,12 +194,9 @@ export function LessonPage() {
     <button type="button" onClick={() => setShowPinyin(!showPinyin)} aria-label={showPinyin ? 'Hide pinyin' : 'Show pinyin'} title={showPinyin ? 'Hide pinyin' : 'Show pinyin'} className="grid size-11 cursor-pointer place-items-center rounded-full"><AppIcon name={showPinyin ? 'eye' : 'eyeOff'} className="size-[1.6875rem]" /></button>
   </div>
 
-  return <div className="w-full min-w-0 space-y-[18px] pt-5 pb-6 md:pt-0">
+  return <div className="w-full min-w-0 space-y-[18px] pb-6">
     {party && <LessonCelebration title={lesson.title} words={total} done={endParty} />}
-    <div className="flex items-center justify-between">
-      <Link to={`/lesson?stage=${lesson.bookId}`} aria-label={`Back to ${lesson.book} lessons`} className="liquid-glass liquid-glass-clear grid size-[3.25rem] place-items-center rounded-full transition-transform active:scale-90"><AppIcon name="back" className="size-7" /></Link>
-      {tools}
-    </div>
+    <BackBar to={`/lesson?stage=${lesson.bookId}`} label={`Back to ${lesson.book} lessons`}>{tools}</BackBar>
 
     {/* Title, one bead per word, and the mascot, who cheers once the lesson is learned. */}
     <section className="glass relative overflow-hidden rounded-[34px]! p-[22px]">
