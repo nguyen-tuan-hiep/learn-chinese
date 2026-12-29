@@ -201,7 +201,7 @@ function ScheduledReview({ deck, onBrowse }: { deck: ReviewWord[]; onBrowse: () 
     <FlashCard card={item.word} revealed={revealed} direction={1} isNew={item.isNew} onFlip={flip} />
     <p role="status" aria-live="polite" className="sr-only">{revealed ? `Back: ${item.word.pinyin}, ${item.word.meaning}. Rate how well you remembered.` : `Front: ${item.word.hanzi}`}</p>
     {/* Phones: the controls ride just above the tab bar, so a tall card never pushes them under it. */}
-    <div className="relative max-md:sticky max-md:bottom-[calc(5.5rem+env(safe-area-inset-bottom))] max-md:z-10">
+    <div className="relative max-md:sticky max-md:bottom-[calc(5rem+var(--dock-gap))] max-md:z-10">
       {/* Baobao's reaction to the last answer, held a moment over the buttons. */}
       <AnimatePresence>
         {reaction && <motion.div key={`${reaction}-${answersThisSession}`} initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.3, opacity: 0 }}

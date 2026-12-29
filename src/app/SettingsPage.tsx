@@ -1,3 +1,4 @@
+import { installed } from '@/lib/installed'
 import { playSfx } from '@/lib/sfx'
 import { useEffect, useState, type ReactNode } from 'react'
 import { BackBar } from '@/components/ui/BackBar'
@@ -40,8 +41,6 @@ const PAGES = {
   install: { title: 'Install App', icon: 'phone', pose: 'reading' },
 } satisfies Record<string, { title: string; icon: IconName; pose: PoseName }>
 type Page = keyof typeof PAGES
-/** Opened from its own icon, as main.tsx marks it. */
-const installed = () => document.documentElement.classList.contains('standalone')
 
 /** A row of the index: the page's icon and name, what it is set to now, and a chevron. */
 function PageLink({ page, value }: { page: Page; value?: ReactNode }) {

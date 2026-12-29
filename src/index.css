@@ -222,8 +222,6 @@
   --seg-pill: var(--color-tint-soft);
   --seg-pill-shadow: inset 0 0 0 2px var(--seg-edge), 0 3px 0 var(--seg-edge);
   /* Selected item on the black ink (sidebar, and segmented pickers at night): flat, like the day pill; only a hairline top edge. */
-  --pill-on-ink: var(--color-tint-soft);
-  --pill-on-ink-shadow: inset 0 0 0 2px var(--seg-edge), 0 3px 0 var(--seg-edge);
   /* Hover sits clearly below the selected pill, so the two never read alike. */
   --hover-on-ink: var(--color-fill);
   --card-on-ink: var(--card-fill);
@@ -644,9 +642,11 @@ fieldset { min-width: 0; }
 /* Clear glass for the phone dock: barely tinted, so the sky shows through; the rim and blur carry the shape. */
 .liquid-glass.liquid-glass-clear, :root.dark .liquid-glass.liquid-glass-clear { --lg-tint: var(--dock-tint); --lg-sheen: var(--dock-sheen); --lg-rim: var(--dock-rim); --lg-shadow: var(--dock-shadow); }
 /* The phone header's scroll edge: a frosted wash that fades to nothing below the glyphs (App Store style). */
-/* The open tab's oval on the clear dock: a quiet grey wash under the filled icon. */
-.dock-bead { background: var(--color-tint-soft); }
-:root.dark .dock-bead { background: var(--pill-on-ink); box-shadow: var(--pill-on-ink-shadow); }
+/* The phone tab bar: glass with a card's outline and lower edge. */
+.liquid-glass.dock-bar { border: var(--glass-border); box-shadow: var(--glass-shadow); }
+.liquid-glass.dock-bar::before { display: none; }
+/* Under the phone tab bar: as much as at its sides, plus its 4 px lower edge. That clears the iPhone's home indicator; a taller system bar pushes it up. */
+:root { --dock-gap: max(1.25rem, calc(env(safe-area-inset-bottom) - 1rem)); }
 :root { --sheet-h: calc(100dvh - env(safe-area-inset-top) - 1.25rem); }
 @media (min-width: 48rem) { :root { --sheet-h: min(92dvh, 60rem); } }
 /* A sheet is for reading: paper over most of the glass, so what is behind shows only faintly (iOS WordSheet). */

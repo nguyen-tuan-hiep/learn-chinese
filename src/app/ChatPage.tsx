@@ -99,7 +99,7 @@ function AskBox({ onSend, busy, onStop, starters = false }: { onSend: (text: str
     if (!t || busy) return
     onSend(tpl ? question(tpl, t) : t, tpl?.kind ?? 'free'); setDraft(''); setTpl(null)
   }
-  return <div className="sticky mt-auto bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] z-10 md:bottom-4">
+  return <div className="sticky mt-auto bottom-[calc(5.25rem+var(--dock-gap))] z-10 md:bottom-4">
     {starters && focused && !draft && !tpl && <div className="liquid-glass liquid-glass-clear relative mb-2 flex flex-col rounded-3xl p-2">
       {STARTERS.map((t) => <button key={t.kind} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { setTpl(t); field.current?.focus() }}
         className="cursor-pointer rounded-xl px-3 py-2 text-left text-callout font-bold text-tint-text hover:bg-fill">{shown(t)}</button>)}
@@ -134,7 +134,7 @@ export function ChatPage() {
   const chats = getChats()
   const start = (text: string, kind: ChatKind) => { const id = newId(); navigate(`/chat/${id}`, { state: { ask: text, kind } }) }
   // See COLUMN: from the title down.
-  return <div className={`${COLUMN} relative min-h-[calc(100dvh-9.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] gap-6 pt-3 sm:pt-4 md:pt-0`}>
+  return <div className={`${COLUMN} relative min-h-[calc(100dvh-9.5rem-env(safe-area-inset-top))] gap-6 pt-3 sm:pt-4 md:pt-0`}>
     <Corner><ChatSettings /></Corner>
     <LargeTitle eyebrow="Ask anything about Chinese" title="Chat" pose="ai" />
     {!ready() || settings
@@ -242,7 +242,7 @@ export function ChatThreadPage() {
 
   if (!ready()) return <Navigate to="/chat" replace />
   const last = chat.messages.at(-1)
-  return <div className={`${COLUMN} min-h-[calc(100dvh-5rem-env(safe-area-inset-bottom))] gap-5`}>
+  return <div className={`${COLUMN} min-h-[calc(100dvh-5rem)] gap-5`}>
     <BackBar to="/chat" label="Back to Chat" />
     <div className="space-y-5">
       {chat.messages.map((m) => <Bubble key={m.id} m={m} onWord={setWord} />)}

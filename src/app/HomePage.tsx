@@ -9,6 +9,7 @@ import { JourneyList } from '@/components/home/JourneyList'
 import { LessonHero } from '@/components/home/LessonHero'
 import { HomeSkeleton } from './skeletons'
 import { StreakCount } from '@/components/home/StreakCount'
+import { InstallCard } from '@/components/home/InstallCard'
 import { WordOfDay } from '@/components/home/WordOfDay'
 
 /** Home: greeting, the lesson to continue, shortcuts, today's progress and the HSK journey, for both curricula. */
@@ -35,6 +36,7 @@ export function HomePage() {
         <p className="sr-only">{streak}-day streak, {summary.wordsLearned} words learned, {minutesToday} minutes today.</p>
       </header>
     </Rise>}
+    <InstallCard />
     {/* As iOS: the words of the day, then the lesson to continue, one column on every screen. */}
     {/* Phones: the words of the day, then the lesson. Wide screens (as on iPad): the lesson on the left, the words on the right, half each. */}
     <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">

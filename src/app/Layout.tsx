@@ -263,7 +263,7 @@ export function Layout() {
         <EventFall className="z-[5] max-md:hidden" />
         <DesktopFrame left={collapsed ? 'left-[6.5rem]' : 'left-[17.5rem]'} />
       {/* One column for every page, as iOS readable(): 820 wide with 28 at the sides on iPad and desktop, 16 on a phone. */}
-      <main id="main-content" className="mx-auto w-full max-w-[51.25rem] min-w-0 px-4 max-md:-mt-3 pb-[calc(8rem+env(safe-area-inset-bottom))] md:px-7 md:pt-[4.5rem] md:pb-14">
+      <main id="main-content" className="mx-auto w-full max-w-[51.25rem] min-w-0 px-4 max-md:-mt-3 pb-[calc(6.75rem+var(--dock-gap))] md:px-7 md:pt-[4.5rem] md:pb-14">
         <AudioStatus />
         <PillDressings />
         {/* Each page springs in; while its code downloads, a placeholder of the same shape holds its place. */}
@@ -291,15 +291,18 @@ export function Layout() {
       {/* Phones: over the page, under the bars and Chat's box. While the menu is open the page is a layer of its own, and it falls over both. */}
       <EventFall className={`md:hidden ${shifted ? 'z-[15]' : 'z-[5]'}`} />
 
-      <motion.nav aria-label="Main" style={{ x: shift }} className="fixed inset-x-0 bottom-0 z-20 flex md:hidden justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] standalone:pb-[max(0.5rem,calc(env(safe-area-inset-bottom)-0.5rem))] pointer-events-none">
+      <motion.nav aria-label="Main" style={{ x: shift }} className="fixed inset-x-0 bottom-0 z-20 flex md:hidden justify-center px-4 pb-(--dock-gap) pointer-events-none">
+        {/* What scrolls behind and below the bar blurs away into the page (iOS's scroll edge). */}
+        <span aria-hidden="true" className="absolute inset-x-0 -top-2 -bottom-6 bg-linear-to-t from-paper/80 to-transparent backdrop-blur-md [mask-image:linear-gradient(transparent,#000_55%)]" />
         {/* Phone tab bar: a clear glass pill of plain icon tabs, the open one filled on an oval; the other pages live in the menu. */}
-        <div className="pointer-events-auto flex w-full">
+        <div className="pointer-events-auto relative flex w-full">
           {/* As wide as the page content (same side padding as <main>), the tabs sharing it evenly. */}
-          <div ref={dock} className="liquid-glass liquid-glass-clear relative flex w-full gap-0.5 rounded-full p-1.5">
+          <div ref={dock} className="liquid-glass liquid-glass-clear dock-bar relative flex w-full gap-0.5 rounded-full p-1.5 pb-[9px]">
+            {/* 3 px more below, for the oval's lip: the same gap all round it. */}
             {/* One oval slides to the open tab. Measured with offsetLeft (not a shared layoutId), so it never flies in from elsewhere. */}
             {bead && <motion.span aria-hidden="true" initial={false} animate={{ x: bead.x, width: bead.width, opacity: bead.on ? 1 : 0 }}
               transition={beadFirst.current ? { duration: 0 } : spring.snappy}
-              className="dock-bead pointer-events-none absolute top-1.5 bottom-1.5 left-0 rounded-full" />}
+              className="seg-pill pointer-events-none absolute top-1.5 bottom-[9px] left-0 rounded-full" />}
             {NAV.filter((n) => n.tab).map((n) => {
               const Icon = LINE_ICONS[n.to]
               return <NavLink key={n.to} to={n.to} end={n.end} aria-label={n.label} title={n.label}
