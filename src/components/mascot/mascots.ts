@@ -1,5 +1,5 @@
 import { ellipse, G, pathLength, rect, rrect, star, type Pt } from '@/lib/gfx'
-import type { MascotName } from '@/store/settings'
+import { useSettings, type MascotName } from '@/store/settings'
 import type { Mood, Pose } from './Baobao'
 
 /*
@@ -17,21 +17,23 @@ export const MASCOTS: { id: MascotName; name: string; han: string; note: string 
   { id: 'longlong', name: 'Longlong', han: '龙龙', note: 'The little dragon' },
   { id: 'jiujiu', name: 'Jiujiu', han: '九九', note: 'The nine-tailed fox' },
 ]
+/** The picked mascot's name, as the app calls itself. */
+export const useMascotName = () => useSettings((s) => MASCOTS.find((m) => m.id === s.mascot)!.name)
 /** Drawn flat (Baobao and the three of their own), not in pixels. */
 export const isFlat = (m: MascotName) => m === 'baobao' || m === 'huhu' || m === 'fengfeng' || m === 'miaomiao'
 
 const STREAK = 0xff9600, INK = 0x3a2418, DROP = 0x7cc4ff
 
 /** How the mascot is at the moment (FlatLook.Moment): `sway` is where its loop is, `top` stretches what is on its head. */
-interface Moment { sway: number; top: number; warmth: number }
+export interface Moment { sway: number; top: number; warmth: number }
 /** A colour as the flame lights it: toward itself multiplied by #ffd59a. */
 const lit = (m: Moment, n: number) => {
   const k = Math.min(Math.max(m.warmth, 0), 1), part = (s: number, by: number) => Math.round(((n >> s) & 255) * (1 - k * (1 - by)))
   return `rgb(${part(16, 1)} ${part(8, 0.835)} ${part(0, 0.604)})`
 }
 
-type Eyes = { k: 'open'; dx?: number; dy?: number } | { k: 'wink' | 'happy' | 'shut' | 'squint' | 'sad' | 'starry' } | { k: 'cool'; up: number }
-type Mouth = 'open' | 'smile' | 'o' | 'sad'
+export type Eyes = { k: 'open'; dx?: number; dy?: number } | { k: 'wink' | 'happy' | 'shut' | 'squint' | 'sad' | 'starry' } | { k: 'cool'; up: number }
+export type Mouth = 'open' | 'smile' | 'o' | 'sad'
 
 export function starFill(g: G, x: number, y: number, r: number, col: number) {
   const p = star(x, y, r)
@@ -75,7 +77,7 @@ function eyes(g: G, e: Eyes, apart: number, y: number, ink: number, open: (c: G,
   }
 }
 
-interface Own {
+export interface Own {
   body: (g: G, m: Moment, eyes: Eyes, mouth: Mouth) => void
   arm: (g: G, m: Moment, hand: Pt) => void
   hand: (left: boolean, up: number) => Pt
@@ -274,7 +276,7 @@ const fengfeng: Own = (() => {
   }
 })()
 
-const OWN: Partial<Record<MascotName, Own>> = { huhu, miaomiao, fengfeng }
+export const OWN: Partial<Record<MascotName, Own>> = { huhu, miaomiao, fengfeng }
 
 // MARK: Baobao, in the canvas (as MascotMark paints it), for the scenes and the picker.
 

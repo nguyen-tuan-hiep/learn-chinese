@@ -45,7 +45,7 @@ export function WordOfDay({ current, day, compact = false, className = '' }: { c
   if (!words.length) return null
   const front = order.find((i) => i < words.length) ?? 0
   const word = words[front]
-  const sheet = <Sheet open={open} onClose={close} label={`How to write ${word.hanzi}`}>
+  const sheet = <Sheet open={open} onClose={close} label={`How to write ${word.hanzi}`} tall>
     {open && <StrokeOrderGuide hanzi={word.hanzi} pinyin={word.pinyin} meaning={word.meaning} onClose={close} />}
   </Sheet>
 

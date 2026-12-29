@@ -18,6 +18,7 @@ export function PillDressings() {
   useEffect(() => {
     const draw = PILLS[event]
     if (!draw) return
+    document.documentElement.dataset.event = event
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
     const laid = new Map<HTMLElement, HTMLCanvasElement>()
     const paint = () => {
@@ -30,7 +31,8 @@ export function PillDressings() {
       const step = reduce ? 0 : Math.floor(Date.now() / BEAT), dpr = Math.min(3, devicePixelRatio || 1)
       P.look = look
       for (const [el, c] of laid) {
-        if (!el.isConnected) { laid.delete(el); continue }
+        // Gone, or now another button (Send turned Stop) in the same element.
+        if (!el.matches('.cta') || !el.isConnected) { c.remove(); laid.delete(el); continue }
         const w = el.offsetWidth, h = el.offsetHeight
         if (!w) continue
         const cw = Math.round((w + SIDE * 2) * dpr), ch = Math.round((h + TOP + BOTTOM) * dpr)
@@ -46,7 +48,7 @@ export function PillDressings() {
     seen.observe(document.body, { childList: true, subtree: true })
     const timer = reduce ? 0 : window.setInterval(paint, BEAT)
     paint()
-    return () => { seen.disconnect(); clearInterval(timer); cancelAnimationFrame(queued); for (const c of laid.values()) c.remove() }
+    return () => { seen.disconnect(); clearInterval(timer); cancelAnimationFrame(queued); delete document.documentElement.dataset.event; for (const c of laid.values()) c.remove() }
   }, [event, look])
   return null
 }

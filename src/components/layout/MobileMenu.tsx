@@ -1,3 +1,4 @@
+import { useMascotName } from '@/components/mascot/mascots'
 import { Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { BrandMark } from './BrandMark'
@@ -21,17 +22,18 @@ const LINKS = [
  */
 export function MobileMenu({ width, onClose, today }: { width: number; onClose: () => void; today: { streak: number; minutes: number; goal: number } }) {
   const { summary } = useCourse()
+  const name = useMascotName()
   return <nav id="mobile-menu" aria-label="Menu" style={{ width }}
     className="h-full overflow-y-auto px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-label">
     <div className="flex items-center gap-3 px-1">
       <BrandMark live className="size-12 shrink-0" />
-      <p className="font-display text-title1 font-black leading-none tracking-tight">Baobao</p>
+      <p className="font-display text-title1 font-black leading-none tracking-tight">{name}</p>
     </div>
 
-    <div className="mt-6"><TodayCard {...today} tone="card" /></div>
-    <div className="mt-3"><LearnedCard learned={summary.wordsLearned} total={summary.wordsTotal} /></div>
+    <div className="mt-5"><TodayCard {...today} tone="card" /></div>
+    <div className="mt-5"><LearnedCard learned={summary.wordsLearned} total={summary.wordsTotal} /></div>
 
-    <div className="glass-card mt-6 overflow-hidden rounded-3xl">
+    <div className="glass-card mt-5 overflow-hidden rounded-3xl">
       {LINKS.map(({ to, label, sub }, i) => {
         const Icon = LINE_ICONS[to]
         return <Link key={to} to={to} onClick={onClose} className="flex min-h-16 items-center gap-3 pl-4 transition-colors active:bg-fill">

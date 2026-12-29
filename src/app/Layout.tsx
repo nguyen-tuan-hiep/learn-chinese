@@ -1,3 +1,5 @@
+import { useMascotName } from '@/components/mascot/mascots'
+import { playSfx } from '@/lib/sfx'
 import { cheer } from '@/store/mascot'
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Splash } from '@/components/mascot/Splash'
@@ -12,9 +14,11 @@ import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { StreakCount } from '@/components/home/StreakCount'
 import { CardOptions } from '@/components/review/CardOptions'
+import { ChatSettings } from '@/components/chat/ChatSettings'
 import { PrintMenu } from '@/components/course/PrintMenu'
 import { useSettings } from '@/store/settings'
 import { useCourse } from '@/lib/courseModel'
+import { useScrolled } from '@/lib/useScrollCompact'
 import { useReviewQueue } from '@/lib/useReviewQueue'
 import { AudioStatus } from '@/components/AudioStatus'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
@@ -147,7 +151,7 @@ export function Layout() {
     const before = seen.current
     seen.current = minutesToday
     if (before === null || minutesToday <= before) return
-    if (before < goal && minutesToday >= goal) { cheer('happy', 2400) }
+    if (before < goal && minutesToday >= goal) { cheer('happy', 2400); void playSfx('goal') }
   }, [loaded, minutesToday, goal])
   // Today's first full minute lights the streak: it grows while the app is open (minutesToday rounds, so it can't tell).
   const seenStreak = useRef<number | null>(null)
@@ -159,6 +163,8 @@ export function Layout() {
   }, [loaded, streak])
 
   const collapsed = useSettings((s) => s.sidebarCollapsed)
+  const scrolled = useScrolled()
+  const name = useMascotName()
   const setSettings = useSettings((s) => s.set)
   const side = ({ isActive }: { isActive: boolean }) => sideItem(isActive, collapsed)
 
@@ -173,7 +179,7 @@ export function Layout() {
         <div className={`flex items-center ${collapsed ? 'flex-col gap-3' : 'gap-1'}`}>
           <div className="flex min-w-0 flex-1 items-center gap-2 py-1 pl-1">
             <span data-brand className="size-10 shrink-0"><BrandMark live className="size-10" /></span>
-            {!collapsed && <span className="min-w-0 flex-1 truncate font-display text-title3 font-black tracking-tight text-label">Baobao</span>}
+            {!collapsed && <span className="min-w-0 flex-1 truncate font-display text-title3 font-black tracking-tight text-label">{name}</span>}
           </div>
           <button type="button" onClick={() => setSettings({ sidebarCollapsed: !collapsed })} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="grid size-10 cursor-pointer place-items-center rounded-full text-secondary-label hover:bg-(--hover-on-ink) hover:text-label">
@@ -238,20 +244,23 @@ export function Layout() {
       </motion.div>}
       {/* An edge strip to swipe the menu open, as on iOS. */}
       {!menuOpen && <motion.div aria-hidden="true" {...swipe} className="fixed top-[calc(env(safe-area-inset-top)+4rem)] bottom-0 left-0 z-20 w-4 touch-pan-y md:hidden" />}
-      {!isSubpage(pathname, search) && <motion.header style={{ x: shift }} className="pointer-events-none sticky top-0 z-20 bg-linear-to-b from-paper from-55% to-transparent pt-[env(safe-area-inset-top)] md:hidden *:*:pointer-events-auto">
+      {!isSubpage(pathname, search) && <motion.header style={{ x: shift }} className="pointer-events-none sticky top-0 z-20 pt-[env(safe-area-inset-top)] md:hidden *:*:pointer-events-auto">
+        {/* Only over a scrolled page, so at rest it doesn't fade what is just under the bar. */}
+        <span aria-hidden="true" className={`absolute inset-0 bg-linear-to-b from-paper from-55% to-transparent transition-opacity duration-200 ${scrolled ? '' : 'opacity-0'}`} />
         {/* Three slots: menu at the left, Baobao centred, search at the right; quiet grey glyphs, no chips. */}
-        <div className="mx-auto grid h-[4.5rem] max-w-[51.25rem] grid-cols-[1fr_auto_1fr] items-center px-4 md:px-7">
+        <div className="relative mx-auto grid h-[4.5rem] max-w-[51.25rem] grid-cols-[1fr_auto_1fr] items-center px-4 md:px-7">
           <button ref={menuButton} type="button" onClick={openMenu} aria-label="Menu" title="Menu" aria-expanded={menuOpen} aria-controls="mobile-menu"
             className="liquid-glass liquid-glass-clear grid size-[3.25rem] cursor-pointer place-items-center justify-self-start rounded-full transition-transform active:scale-90"><MenuIcon className="size-[1.625rem]" /></button>
           {/* As iOS: the open page's icon in the middle of the bar; Baobao waits there for the opening to land. */}
           <span data-brand className="grid size-11 place-items-center">{PageIcon ? <PageIcon active className="size-[1.875rem]" /> : <Brand />}</span>
-          <span className="justify-self-end">{pathname === '/' && <StreakCount className="liquid-glass liquid-glass-clear min-h-[3.25rem] px-3" />}{pathname === '/review' && <CardOptions />}{pathname === '/lesson' && <PrintMenu />}</span>
+          <span className="justify-self-end">{pathname === '/' && <StreakCount className="liquid-glass liquid-glass-clear min-h-[3.25rem] px-3" />}{pathname === '/review' && <CardOptions />}{pathname === '/lesson' && <PrintMenu />}{pathname === '/chat' && <ChatSettings />}</span>
         </div>
       </motion.header>}
 
       {/* While aside, the page paints its own backdrop so the menu behind never shows through it. */}
       <motion.div style={{ x: shift }} className={`md:min-h-[calc(100dvh-1.5rem)] ${shifted ? 'max-md:relative max-md:z-10 max-md:min-h-dvh max-md:page-art' : ''} md:rounded-[2.5rem] md:page-art md:relative md:isolate`}>
         {/* Inside the sheet: the sheet isolates, so the frame's blur must share its stacking context to sit under the notch. */}
+        <EventFall className="z-[5] max-md:hidden" />
         <DesktopFrame left={collapsed ? 'left-[6.5rem]' : 'left-[17.5rem]'} />
       {/* One column for every page, as iOS readable(): 820 wide with 28 at the sides on iPad and desktop, 16 on a phone. */}
       <main id="main-content" className="mx-auto w-full max-w-[51.25rem] min-w-0 px-4 max-md:-mt-3 pb-[calc(8rem+env(safe-area-inset-bottom))] md:px-7 md:pt-[4.5rem] md:pb-14">
@@ -265,17 +274,22 @@ export function Layout() {
       </motion.div>
 
       {/* The page edge while the menu is open: a fade over the page and a tap target that closes it. */}
-      {shifted && <motion.button type="button" onClick={() => { if (!dragged.current) closeMenu(); dragged.current = false }}
-        {...swipe} aria-label="Close menu" style={{ x: shift }}
-        className="fixed inset-0 z-30 cursor-default overflow-hidden rounded-l-[2.5rem] border-l border-separator md:hidden">
-        <motion.span aria-hidden="true" style={{ opacity: progress }} className="absolute inset-0 bg-[color-mix(in_srgb,var(--color-paper)_55%,transparent)]" />
-      </motion.button>}
+      {shifted && <motion.div style={{ x: shift }} className="fixed inset-0 z-30 md:hidden">
+        <motion.button type="button" onClick={() => { if (!dragged.current) closeMenu(); dragged.current = false }} {...swipe} aria-label="Close menu"
+          className="absolute inset-0 cursor-default overflow-hidden rounded-l-[2.5rem] border-l border-separator">
+          <motion.span aria-hidden="true" style={{ opacity: progress }} className="absolute inset-0 bg-[color-mix(in_srgb,var(--color-paper)_55%,transparent)]" />
+        </motion.button>
+        {/* The page and its bars are square: these cover what of them is outside the rounded corners. */}
+        {['top', 'bottom'].map((at) => <span key={at} aria-hidden="true" className="pointer-events-none absolute left-0 size-10"
+          style={{ [at]: 0, background: `radial-gradient(circle at 100% ${at === 'top' ? '100%' : '0'}, transparent 2.5rem, var(--page-art) calc(2.5rem + 0.5px))` }} />)}
+      </motion.div>}
 
       <UpdatePrompt />
       <AnimatePresence>{flame && <StreakCelebration streak={streak} days={days} close={endFlame} />}</AnimatePresence>
       <NewAchievements wait={splash || flame} />
       {splash && <Splash done={endSplash} />}
-      <EventFall />
+      {/* Phones: over the page, under the bars and Chat's box. While the menu is open the page is a layer of its own, and it falls over both. */}
+      <EventFall className={`md:hidden ${shifted ? 'z-[15]' : 'z-[5]'}`} />
 
       <motion.nav aria-label="Main" style={{ x: shift }} className="fixed inset-x-0 bottom-0 z-20 flex md:hidden justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] standalone:pb-[max(0.5rem,calc(env(safe-area-inset-bottom)-0.5rem))] pointer-events-none">
         {/* Phone tab bar: a clear glass pill of plain icon tabs, the open one filled on an oval; the other pages live in the menu. */}

@@ -1,3 +1,4 @@
+import { playSfx, prepareSfx } from '@/lib/sfx'
 import { cheer } from '@/store/mascot'
 import { Corner } from '@/components/ui/Corner'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
@@ -5,7 +6,8 @@ import { useSearchParams } from 'react-router-dom'
 import { BookOpenCheck, Eye, X } from 'lucide-react'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { CardOptions } from '@/components/review/CardOptions'
-import { Baobao, type Mood } from '@/components/mascot/Baobao'
+import { LiveMascot } from '@/components/mascot/LiveMascot'
+import type { PoseName } from '@/components/mascot/poses'
 import { dateKey } from '@/lib/progress'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { LargeTitle } from '@/components/ui/PageHeader'
@@ -70,14 +72,16 @@ export function nextCard(cards: StoredCard[], now: Date) {
 }
 
 /** A full-size card standing in for the flashcard when there is none (iOS empty). */
-function Empty({ mood, title, children, action }: { mood: Mood; title: string; children: React.ReactNode; action: React.ReactNode }) {
+function Empty({ pose, title, children, action }: { pose: PoseName; title: string; children: React.ReactNode; action: React.ReactNode }) {
   return <section className="glass flex min-h-[280px] flex-col items-center justify-center gap-2.5 rounded-[2.25rem]! p-6 text-center md:min-h-[clamp(280px,calc(100dvh-36rem),340px)]">
-    <Baobao mood={mood} className="size-28" />
+    <LiveMascot pose={pose} size={112} />
     <h2 className="font-display text-title2 font-black">{title}</h2>
     <p className="max-w-md text-callout font-semibold text-secondary-label text-pretty">{children}</p>
     <div className="mt-1 flex flex-wrap justify-center gap-3">{action}</div>
   </section>
 }
+
+const GRADE_SOUND: Record<Grade, string> = { 1: 'again', 2: 'hard', 3: 'good', 4: 'easy' }
 
 /**
  * Spaced repetition (FSRS, like Anki): one card at a time from today's queue.
@@ -126,18 +130,23 @@ function ScheduledReview({ deck, onBrowse }: { deck: ReviewWord[]; onBrowse: () 
       setReaction(g)
       clearTimeout(reactionTimer.current)
       reactionTimer.current = setTimeout(() => setReaction(null), 900)
-      setGraded((m) => new Map(m).set(next.id, next))
+      const after = new Map(graded).set(next.id, next), now = new Date()
+      setGraded(after)
+      // An Again or Hard can bring the card straight back; only an emptied queue gets the arpeggio.
+      const empty = queue.items.length === 1 && !buildQueue(deck, cards, reviews, now, { extraNew, graded: after, newCardsPerDay, learnAheadMinutes }).items.length
+      void playSfx(empty ? 'caughtup' : GRADE_SOUND[g])
       last.current = item.word.id
       held.current = null
       setRevealed(false)
       setAnswersThisSession((n) => n + 1)
-      setNow(new Date())
+      setNow(now)
     } catch {
       setError('Could not save your answer. Please try again.')
     } finally {
       setBusy(false)
     }
-  }, [item, busy])
+  }, [item, busy, queue, graded, deck, cards, reviews, extraNew, newCardsPerDay, learnAheadMinutes])
+  useEffect(() => prepareSfx(...Object.values(GRADE_SOUND), 'caughtup'), [])
 
   /** Takes back the last answer: the card returns, answer up, to be rated again. */
   const undoLast = useCallback(async () => {
@@ -166,7 +175,7 @@ function ScheduledReview({ deck, onBrowse }: { deck: ReviewWord[]; onBrowse: () 
   const today = dateKey(now)
   const doneToday = reviews.filter((r) => r.date === today).length
 
-  if (!item) return <Empty mood="happy" title={answersThisSession > 0 ? 'All caught up!' : 'No cards due'} action={<>
+  if (!item) return <Empty pose={answersThisSession > 0 ? 'cheer' : 'asleep'} title={answersThisSession > 0 ? 'All caught up!' : 'No cards due'} action={<>
       {queue.moreNew > 0 && <Button size="lg" onClick={() => setExtraNew((n) => n + 10)}>Learn {Math.min(10, queue.moreNew)} more</Button>}
       <Button size="lg" variant="secondary" onClick={onBrowse}><AppIcon name="study" className="size-6" />Custom study</Button>
     </>}>
@@ -275,10 +284,10 @@ export function ReviewPage() {
   const lessonName = lesson ? allWords.find((w) => w.lessonId === lesson)?.lessonLabel : null
 
   return (
-    <div className="relative mx-auto w-full space-y-6 pt-3 pb-10 sm:pt-4 md:pt-0">
+    <div className="relative mx-auto w-full space-y-5 pt-3 pb-10 sm:pt-4 md:pt-0">
       {/* Card options at the top right, as the iOS top bar has them; on phones they sit in the app's own top bar. */}
       <Corner><CardOptions /></Corner>
-      <LargeTitle eyebrow={mode === 'all' ? 'Custom study' : nextCard(cards, now) ?? 'Spaced repetition'} title="Review" mood="happy" />
+      <LargeTitle eyebrow={mode === 'all' ? 'Custom study' : nextCard(cards, now) ?? 'Spaced repetition'} title="Review" pose="hello" />
       {mode === 'all' && allWords.length > 0
         ? <div className="glass flex items-center gap-3 rounded-[1.75rem]! py-2.5 pr-2.5 pl-4 [corner-shape:round]!">
           <span style={{ '--tint': 'var(--pastel-lilac)' } as CSSProperties} className="glass glass-tint on-pastel grid size-9 shrink-0 place-items-center rounded-full text-label"><BookOpenCheck aria-hidden="true" className="size-4.5" /></span>
@@ -292,7 +301,7 @@ export function ReviewPage() {
         : null}
 
       {words.length === 0 ? (
-        <Empty mood="thinking" title="No words yet" action={<ButtonLink to="/lesson" size="lg">Open Lessons</ButtonLink>}>
+        <Empty pose="searching" title="No words yet" action={<ButtonLink to="/lesson" size="lg">Open Lessons</ButtonLink>}>
           Learn words in a lesson and they come here for review at the right time.
         </Empty>
       ) : mode === 'due' ? <ScheduledReview deck={words} onBrowse={() => setPicking(true)} /> : <BrowseDeck key={lesson ?? 'all'} words={words} />}

@@ -1,3 +1,4 @@
+import { playSfx } from '@/lib/sfx'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -32,6 +33,7 @@ function EarnedCard({ badges, close }: { badges: Achievement[]; close: () => voi
   const one = badges.length === 1
   useEffect(() => {
     cheer('starry', 2400)
+    void playSfx('goal')
     const before = document.activeElement as HTMLElement | null
     button.current?.querySelector('button')?.focus()
     const unlock = lockScroll()

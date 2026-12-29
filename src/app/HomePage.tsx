@@ -2,7 +2,7 @@ import { useCourse } from '@/lib/courseModel'
 import { Corner } from '@/components/ui/Corner'
 import { greeting } from '@/lib/home'
 import { Rise, Stagger } from '@/components/ui/motion'
-import { Baobao } from '@/components/mascot/Baobao'
+import { LiveMascot } from '@/components/mascot/LiveMascot'
 import { EventScene, hasScene } from '@/components/events/EventScene'
 import { useSettings } from '@/store/settings'
 import { JourneyList } from '@/components/home/JourneyList'
@@ -20,13 +20,13 @@ export function HomePage() {
   const now = new Date()
   const date = now.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })
 
-  return <Stagger className="relative mx-auto w-full min-w-0 space-y-4 pt-3 pb-6 sm:space-y-5 sm:pt-4 md:pt-0">
+  return <Stagger className="relative mx-auto w-full min-w-0 space-y-5 pt-3 pb-6 sm:pt-4 md:pt-0">
     {/* The streak at the top right, as in the iOS top bar; on phones it sits in the app's own top bar. */}
     <Corner><StreakCount className="liquid-glass liquid-glass-clear min-h-[3.25rem] px-3" /></Corner>
     {/* As iOS: Baobao waves from the left, saying hello in a speech bubble (a raised card with a tail);
         during an event its scene to play with takes the whole row instead. */}
     {hasScene(event) ? <Rise><h1 className="sr-only">{greeting(now.getHours())}</h1><EventScene key={event} event={event} /></Rise> : <Rise className="flex items-center gap-4">
-      <Baobao mood="happy" className="size-24 shrink-0 sm:size-28" />
+      <LiveMascot mood="happy" waves size={96} />
       <header className="relative min-w-0 flex-1 rounded-[1.25rem] border-2 border-(--card-edge) bg-(--card-fill) px-4 py-3 shadow-[0_4px_0_var(--card-edge)] sm:px-5 sm:py-4">
         {/* The tail, pointing at Baobao: a square turned on its corner, outlined on its two outer sides. */}
         <span aria-hidden="true" className="absolute top-1/2 -left-[9px] size-4 -translate-y-1/2 rotate-45 border-b-2 border-l-2 border-(--card-edge) bg-(--card-fill)" />
@@ -37,7 +37,7 @@ export function HomePage() {
     </Rise>}
     {/* As iOS: the words of the day, then the lesson to continue, one column on every screen. */}
     {/* Phones: the words of the day, then the lesson. Wide screens (as on iPad): the lesson on the left, the words on the right, half each. */}
-    <div className="grid gap-4 sm:gap-5 md:grid-cols-2 md:gap-3.5">
+    <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">
       <Rise className="min-w-0 md:order-2"><WordOfDay current={current} day={now} className="h-full" /></Rise>
       <Rise className="min-w-0"><LessonHero current={current} next={next} /></Rise>
     </div>

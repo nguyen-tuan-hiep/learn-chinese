@@ -36,8 +36,8 @@ function SoundSheet({ sound, onClose }: { sound: SoundGuide | null; onClose: () 
     <div className="min-w-0"><p className="text-footnote font-bold text-secondary-label">{title}</p><p className="text-callout font-semibold">{text}</p></div>
   </div>
   return <Sheet open={!!sound} onClose={onClose} label={sound ? `${sound.label}, as in ${sound.pinyin}` : 'Sound'}>
-    {sound && <div className="space-y-3 px-5 pt-7 pb-4">
-      <div className="flex items-center gap-3 pr-10">
+    {sound && <div className="space-y-3 pb-1">
+      <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-display text-[3.5rem] leading-none font-black">{sound.label}</p>
           <p className="mt-1 flex gap-1.5 text-secondary-label"><span className="font-pinyin text-title3 font-bold">{sound.pinyin}</span><span lang="zh-CN" className="font-han text-[1.375rem]">{sound.say}</span></p>
@@ -69,8 +69,8 @@ export function PronunciationPage() {
     <PinyinChart />
   </div>
 
-  return <div className="mx-auto w-full min-w-0 space-y-4 pt-3 pb-10 sm:pt-4 md:pt-0">
-    <PageHeader eyebrow="Tones and pinyin" title="Pronunciation" />
+  return <div className="mx-auto w-full min-w-0 space-y-5 pt-3 pb-10 sm:pt-4 md:pt-0">
+    <PageHeader eyebrow="Tones and pinyin" title="Pronunciation" pose="tones" />
     <h2 className="font-display text-title3 font-black">The tones</h2>
     {/* Two a row on phones, three on wide screens; on phones the lone neutral tone takes the whole row. */}
     <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-3">
@@ -82,13 +82,13 @@ export function PronunciationPage() {
         <span className="text-footnote font-bold text-secondary-label">{t.direction}</span>
       </button>)}
     </div>
-    <div className="pt-2"><ChartRow open={() => go('chart')} /></div>
-    <h2 className="pt-2 font-display text-title3 font-black">Sounds</h2>
+    <ChartRow open={() => go('chart')} />
+    <h2 className="font-display text-title3 font-black">Sounds</h2>
     <Segmented fill label="Sounds" value={kind} onChange={(k) => go(k)} options={[{ value: 'initials' as Kind, label: 'Initials' }, { value: 'finals' as Kind, label: 'Finals' }]} />
     {SOUND_GROUPS.map((g) => {
       const sounds = SOUND_GUIDE.filter((s) => s.group === g.id && s.kind === kind)
       if (!sounds.length) return null
-      return <section key={g.id} className="space-y-2.5 pt-1">
+      return <section key={g.id} className="space-y-2.5">
         <h3 className="pl-1 text-footnote font-bold text-secondary-label">{g.title}</h3>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4.625rem,1fr))] gap-x-2.5 gap-y-3.5">
           {sounds.map((s) => <button key={s.id} type="button" onClick={() => { setOpen(s); speak(s.say, rate) }} aria-label={`${s.label}, as in ${s.pinyin}`}

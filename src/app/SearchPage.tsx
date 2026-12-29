@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { LESSONS } from '@/data/course'
 import { fold } from '@/lib/searchIndex'
-import { Baobao } from '@/components/mascot/Baobao'
+import { LiveMascot } from '@/components/mascot/LiveMascot'
 import { Sheet } from '@/components/ui/Sheet'
 import { StrokeOrderGuide } from '@/components/hanzi/StrokeOrder'
 
@@ -82,7 +82,7 @@ export function SearchPage() {
         </ul>
       </div>}
 
-    <Sheet open={!!open} onClose={() => setOpen(null)} label={open ? `How to write ${open.hanzi}` : 'How to write'}>
+    <Sheet open={!!open} onClose={() => setOpen(null)} label={open ? `How to write ${open.hanzi}` : 'How to write'} tall>
       {open && <StrokeOrderGuide key={open.hanzi} hanzi={open.hanzi} pinyin={open.pinyin} meaning={open.meaning} wordId={open.id} onClose={() => setOpen(null)} />}
     </Sheet>
   </div>
@@ -90,7 +90,7 @@ export function SearchPage() {
 
 function Prompt({ mood, title, detail, children }: { mood: 'thinking' | 'sad'; title: string; detail: React.ReactNode; children?: React.ReactNode }) {
   return <div className="flex flex-col items-center gap-4 pt-14 text-center">
-    <Baobao mood={mood} className="size-[6.5rem]" />
+    <LiveMascot mood={mood} size={104} />
     <div className="space-y-1.5">
       <h1 className="font-display text-[22px] font-black text-label">{title}</h1>
       <p className="text-callout font-semibold text-secondary-label">{detail}</p>

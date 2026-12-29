@@ -72,6 +72,12 @@ export default defineConfig(({ command, isPreview }) => {
           cleanupOutdatedCaches: true,
           runtimeCaching: [
             {
+              // Interface sounds, kept once heard, for offline.
+              urlPattern: ({ url }) => /\/sounds\/\w+\.wav$/.test(url.pathname),
+              handler: 'CacheFirst',
+              options: { cacheName: 'sounds', expiration: { maxEntries: 40 }, cacheableResponse: { statuses: [200] } },
+            },
+            {
               urlPattern: ({ request }) => request.destination === 'font',
               handler: 'CacheFirst',
               options: { cacheName: 'fonts', expiration: { maxEntries: 300, maxAgeSeconds: 365 * 24 * 3600 }, cacheableResponse: { statuses: [0, 200] } },

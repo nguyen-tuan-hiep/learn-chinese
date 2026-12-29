@@ -7,13 +7,16 @@ import { useStudyData } from '@/lib/useStudyData'
 import { useStudyTimer } from '@/lib/useStudyTimer'
 import { printWorksheet } from '@/lib/worksheet'
 import { speak } from '@/lib/speech'
+import { playSfx, prepareSfx } from '@/lib/sfx'
 import { keptPassage, passage as writePassage, ready, useGemini, type Line, type Passage } from '@/lib/gemini'
 import { ButtonLink, Card } from '@/components/ui/Button'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { Segmented } from '@/components/ui/Segmented'
 import { Sheet } from '@/components/ui/Sheet'
+import { LearnedCheck } from '@/components/ui/LearnedCheck'
 import { BackBar } from '@/components/ui/BackBar'
 import { Baobao } from '@/components/mascot/Baobao'
+import { LiveMascot } from '@/components/mascot/LiveMascot'
 import { cheer } from '@/store/mascot'
 import { useSettings } from '@/store/settings'
 import { StrokeOrderGuide } from '@/components/hanzi/StrokeOrder'
@@ -43,18 +46,6 @@ function Speak({ text, className = 'size-[38px]' }: { text: string; className?: 
   </button>
 }
 
-/** The learned circle: dashed while not, a green tick once it is. */
-function LearnedCheck({ learned, onToggle, disabled }: { learned: boolean; onToggle: () => void; disabled?: boolean }) {
-  return <button type="button" disabled={disabled} onClick={(e) => { e.stopPropagation(); onToggle() }} aria-pressed={learned} aria-label={learned ? 'Learned' : 'Not learned'}
-    className="-mr-[3px] -mb-[3px] grid size-11 shrink-0 cursor-pointer place-items-center transition-transform active:scale-90">
-    <AnimatePresence mode="popLayout" initial={false}>
-      {learned ? <motion.span key="on" initial={{ scale: 1.35, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }}
-        className="grid size-[38px] place-items-center rounded-full bg-[#58cc02] text-white"><Check className="size-5" strokeWidth={4} /></motion.span>
-        : <motion.span key="off" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="size-[38px] rounded-full border-[1.5px] border-dashed border-secondary-label/60" />}
-    </AnimatePresence>
-  </button>
-}
-
 /** A word as a card: tone-coloured hanzi and speaker on top, emoji and pinyin, meaning, the learned check in the corner. */
 function WordCard({ word, learned, showPinyin, onToggle, onOpen, disabled }: { word: Word; learned: boolean; showPinyin: boolean; onToggle?: () => void; onOpen: () => void; disabled?: boolean }) {
   return <div role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === 'Enter') onOpen() }}
@@ -73,14 +64,14 @@ function WordCard({ word, learned, showPinyin, onToggle, onOpen, disabled }: { w
         </p>
         <p className="truncate text-subhead font-semibold text-secondary-label">{word.meaning}</p>
       </div>
-      {onToggle && <LearnedCheck learned={learned} onToggle={onToggle} disabled={disabled} />}
+      {onToggle && <div className="-mr-[3px] -mb-[3px] shrink-0"><LearnedCheck learned={learned} onToggle={onToggle} disabled={disabled} /></div>}
     </div>
   </div>
 }
 
 /** The five tone colours, so the colours on the cards read at a glance. */
 function ToneKey() {
-  return <p aria-label="Hanzi are coloured by tone: first, second, third, fourth and neutral." className="flex gap-3.5 px-1">
+  return <p aria-label="Hanzi are coloured by tone: first, second, third, fourth and neutral." className="pop-in flex gap-3.5 px-1 [--i:2]">
     {['mā', 'má', 'mǎ', 'mà', 'ma'].map((s, i) => <span key={s} aria-hidden="true" className="flex items-center gap-[5px] text-footnote font-bold" style={{ color: TONE[i + 1] }}>
       <span className="size-2 rounded-full" style={{ background: TONE[i + 1] }} />{s}</span>)}
   </p>
@@ -92,7 +83,7 @@ const courseWord = (hanzi: string) => (byHanzi ??= new Map(LESSONS.flatMap((l) =
 const SPEAKERS = [['#ff4b4b', '#ea2b2b'], ['#ff9600', '#e07b00'], ['#58cc02', '#58a700'], ['#1cb0f6', '#1899d6']]
 
 /** The AI dialogue of iOS LessonPassage: written by Gemini on request, kept until asked again. Only with a key set. */
-function LessonPassage({ lesson, showPinyin, open }: { lesson: CourseLesson; showPinyin: boolean; open: (w: Word) => void }) {
+function LessonPassage({ lesson, showPinyin, open, step }: { lesson: CourseLesson; showPinyin: boolean; open: (w: Word) => void; step: CSSProperties }) {
   useGemini()
   const [text, setText] = useState<Passage | null>(() => keptPassage(lesson.id))
   const [asking, setAsking] = useState(false)
@@ -112,7 +103,7 @@ function LessonPassage({ lesson, showPinyin, open }: { lesson: CourseLesson; sho
     if (!word) return <span key={i}>{t}</span>
     return <button key={i} type="button" onClick={() => open(word)} className={`cursor-pointer ${mine.has(t) ? 'underline decoration-2 underline-offset-4' : ''}`} style={mine.has(t) ? { color: ink } : undefined}>{t}</button>
   })
-  return <section aria-labelledby="lesson-read" className="space-y-2 pt-2">
+  return <section aria-labelledby="lesson-read" className="pop-in space-y-2" style={step}>
     <div className="flex items-center justify-between">
       <h2 id="lesson-read" className="text-title3 font-black">Read</h2>
       {text && !asking && <div className="glass flex gap-0.5 rounded-full! p-1">
@@ -170,6 +161,7 @@ export function LessonPage() {
   const [filter, setFilter] = useState<Filter>('all')
   const [open, setOpen] = useState<Word | null>(null)
   const close = useCallback(() => setOpen(null), [])
+  useEffect(() => prepareSfx('learned', 'lesson'), [])
   const learnedIds = useMemo(() => new Set(lesson?.words.filter((w) => lessonState.get(w.id)?.done.vocab).map((w) => w.id)), [lesson, lessonState])
 
   if (!lesson) return <Card className="mx-auto mt-10 max-w-3xl p-6 text-center"><p className="text-headline">Lesson not found</p><ButtonLink to="/lesson" className="mt-4">Back to lessons</ButtonLink></Card>
@@ -188,18 +180,21 @@ export function LessonPage() {
     finally { setBusy(false) }
   }
   // Taking them all back drops their schedules: asked first, as on the lesson path.
-  const learnAll = () => { if (!all || confirm(`Mark this lesson as not done? Its ${total} words leave your review schedule.`)) void save(lesson.words.map((w) => w.id), !all) }
+  const learnAll = () => { if (!all || confirm(`Mark this lesson as not done? Its ${total} words leave your review schedule.`)) { if (!all) void playSfx('learned'); void save(lesson.words.map((w) => w.id), !all) } }
   const tools = <div className="liquid-glass liquid-glass-clear flex rounded-full p-1">
     <button type="button" onClick={() => printWorksheet([lesson])} aria-label="Writing practice sheet" title="Writing practice sheet" className="grid size-11 cursor-pointer place-items-center rounded-full"><AppIcon name="printer" className="size-[1.6875rem]" /></button>
     <button type="button" onClick={() => setShowPinyin(!showPinyin)} aria-label={showPinyin ? 'Hide pinyin' : 'Show pinyin'} title={showPinyin ? 'Hide pinyin' : 'Show pinyin'} className="grid size-11 cursor-pointer place-items-center rounded-full"><AppIcon name={showPinyin ? 'eye' : 'eyeOff'} className="size-[1.6875rem]" /></button>
   </div>
 
-  return <div className="w-full min-w-0 space-y-[18px] pb-6">
+  // What is under the words springs in after the last of them.
+  const after = (n: number) => ({ '--i': 4 + Math.min(total, 8) + n }) as CSSProperties
+
+  return <div className="w-full min-w-0 space-y-5 pb-6">
     {party && <LessonCelebration title={lesson.title} words={total} done={endParty} />}
     <BackBar to={`/lesson?stage=${lesson.bookId}`} label={`Back to ${lesson.book} lessons`}>{tools}</BackBar>
 
     {/* Title, one bead per word, and the mascot, who cheers once the lesson is learned. */}
-    <section className="glass relative overflow-hidden rounded-[34px]! p-[22px]">
+    <section className="pop-in glass relative overflow-hidden rounded-[34px]! p-[22px]">
       <p className="text-footnote font-bold text-secondary-label">{lesson.book} · Lesson {lesson.number}</p>
       <h1 lang="zh-CN" className="mt-1.5 line-clamp-2 font-han text-[clamp(1.75rem,9vw,2.75rem)] leading-tight font-bold">{lesson.title}</h1>
       {lesson.titlePinyin && <p className="mt-0.5 font-pinyin text-subhead font-bold text-tint-text">{lesson.titlePinyin}</p>}
@@ -211,16 +206,16 @@ export function LessonPage() {
         </div>
         <p className="text-footnote font-bold tabular-nums text-secondary-label">{done} of {total} words learned</p>
       </div>
-      {total > 0 && <button type="button" disabled={busy} onClick={learnAll} className="chunky cta mt-4 inline-flex min-h-[52px] cursor-pointer items-center gap-2 rounded-2xl px-6">
+      {total > 0 && <button type="button" disabled={busy} onClick={learnAll} className="chunky cta mt-[22px] inline-flex min-h-[52px] cursor-pointer items-center gap-2 rounded-2xl px-6">
         {all ? <Check className="size-5" strokeWidth={3.5} /> : <Plus className="size-5" strokeWidth={3.5} />}{all ? 'All learned' : 'Learn all'}</button>}
       <AnimatePresence initial={false} mode="popLayout">
         <motion.span key={String(all)} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 16 }}
-          className="pointer-events-none absolute right-0.5 bottom-2 origin-bottom-right"><Baobao mood={all ? 'starry' : 'thinking'} className="size-[108px]" /></motion.span>
+          className="absolute right-0.5 bottom-2 origin-bottom-right"><LiveMascot pose={all ? 'cheer' : 'brush'} size={108} /></motion.span>
       </AnimatePresence>
     </section>
     {error && <p role="alert" className="text-subhead text-danger">{error}</p>}
 
-    <Segmented label="Show words" fill value={filter} onChange={setFilter} options={[
+    <Segmented label="Show words" fill className="pop-in [--i:1]" value={filter} onChange={setFilter} options={[
       { value: 'all', label: <span className="flex items-center gap-1 whitespace-nowrap"><Layers aria-hidden="true" className="size-4" />All {total}</span> },
       { value: 'toLearn', label: <span className="flex items-center gap-1 whitespace-nowrap"><Sparkle aria-hidden="true" className="size-4" />To learn {total - done}</span> },
       { value: 'learned', label: <span className="flex items-center gap-1 whitespace-nowrap"><Check aria-hidden="true" className="size-4" />Learned {done}</span> },
@@ -229,25 +224,25 @@ export function LessonPage() {
 
     {total === 0 ? <Card className="p-5 text-subhead text-secondary-label">This lesson has no verified words in the app yet.</Card>
       : !shown.length ? <div className="flex flex-col items-center gap-2.5 py-7 text-center">
-        <Baobao mood={filter === 'toLearn' ? 'starry' : 'thinking'} className="size-[84px]" />
+        <LiveMascot pose={filter === 'toLearn' ? 'cheer' : 'searching'} size={84} />
         <p className="text-callout font-semibold text-secondary-label">{filter === 'learned' ? 'No words learned yet. Tap the circle on a card to learn it.' : 'Every word in this lesson is learned.'}</p>
       </div>
-      : <div role="list" className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3.5">{shown.map((w) =>
-        <div key={w.id} role="listitem" className="min-w-0"><WordCard word={w} learned={learnedIds.has(w.id)} showPinyin={showPinyin} disabled={busy}
+      : <div role="list" className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-2.5 gap-y-3.5">{shown.map((w, i) =>
+        <div key={w.id} role="listitem" className="pop-in min-w-0" style={{ '--i': 3 + Math.min(i, 8) } as CSSProperties}><WordCard word={w} learned={learnedIds.has(w.id)} showPinyin={showPinyin} disabled={busy}
           onToggle={() => void save([w.id], !learnedIds.has(w.id))} onOpen={() => setOpen(w)} /></div>)}</div>}
 
     {lesson.properNouns.length > 0 && <>
-      <div className="space-y-1 pt-2">
+      <div className="pop-in space-y-1" style={after(0)}>
         <h2 className="text-title3 font-black">Proper nouns</h2>
         <p className="text-footnote font-semibold text-secondary-label">Names of people, places and things in this lesson. Not counted as new words or reviewed.</p>
       </div>
-      <div role="list" className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3.5">{lesson.properNouns.map((w) =>
-        <div key={w.id} role="listitem" className="min-w-0"><WordCard word={w} learned={false} showPinyin={showPinyin} onOpen={() => setOpen(w)} /></div>)}</div>
+      <div role="list" className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-2.5 gap-y-3.5">{lesson.properNouns.map((w) =>
+        <div key={w.id} role="listitem" className="pop-in min-w-0" style={after(0)}><WordCard word={w} learned={false} showPinyin={showPinyin} onOpen={() => setOpen(w)} /></div>)}</div>
     </>}
 
-    <LessonPassage lesson={lesson} showPinyin={showPinyin} open={setOpen} />
+    <LessonPassage lesson={lesson} showPinyin={showPinyin} open={setOpen} step={after(1)} />
 
-    {next && <Link to={`/lesson/${next.id}`} className="glass mt-1.5 flex items-center gap-3.5 rounded-[26px]! p-[18px] transition-transform active:scale-[0.98]">
+    {next && <Link to={`/lesson/${next.id}`} style={after(2)} className="pop-in glass flex items-center gap-3.5 rounded-[26px]! p-[18px] transition-transform active:scale-[0.98]">
       <span className="min-w-0 flex-1">
         <span className="block text-footnote font-bold text-secondary-label">Next · {next.book} · Lesson {next.number}</span>
         <span lang="zh-CN" className="block truncate font-han text-2xl font-bold">{next.title}</span>
@@ -256,7 +251,7 @@ export function LessonPage() {
       <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-[#58cc02] text-white"><AppIcon name="forward" className="size-6" /></span>
     </Link>}
 
-    <Sheet open={!!open} onClose={close} label={open ? `How to write ${open.hanzi}` : 'How to write'}>
+    <Sheet open={!!open} onClose={close} label={open ? `How to write ${open.hanzi}` : 'How to write'} tall>
       {open && <StrokeOrderGuide key={open.id} hanzi={open.hanzi} pinyin={open.pinyin} meaning={open.meaning} wordId={open.id} onClose={close} />}
     </Sheet>
   </div>

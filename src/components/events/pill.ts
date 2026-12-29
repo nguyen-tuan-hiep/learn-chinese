@@ -229,6 +229,6 @@ export const PILLS: Partial<Record<EventName, Pill>> = {
       box(g, x, h - 6, 4, 6, ((i + step) % 2 === 0 ? [0xff5a4f, 0xffe066, 0x7cc4ff, 0xffffff] : [0xa82a24, 0xc98a10, 0x2f6fc0, 0x9ab0a0])[i % 4])
     }
     snowCap(g, w)
-    art(g, ['....rrrr...', '..rrrrrrr..', '.rrrrrrrrr.', '.rrrrrrr.ss', 'rrrrrrrr.ss', 'sssssssss..', 'sssssssss..'], 5, -16, Flat.santa)
+    art(g, ['....rrrr...', '..rrrrrrr..', '.rrrrrrrrr.', '.rrrrrrr.ss', 'rrrrrrrr.ss', 'sssssssss..', 'sssssssss..'], 5, -12, Flat.santa)
   },
 }

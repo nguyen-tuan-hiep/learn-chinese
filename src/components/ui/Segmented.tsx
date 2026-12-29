@@ -65,8 +65,8 @@ export function Segmented<T extends string>({ options, value, onChange, label, f
     {options.map((option) => {
       const on = option.value === value
       return <button key={option.value} type="button" aria-pressed={on} onClick={() => onChange(option.value)}
-        className={`relative min-h-10 cursor-pointer whitespace-nowrap rounded-xl px-4 text-subhead font-extrabold transition-colors ${fill ? 'flex-1' : 'shrink-0'} ${on ? 'text-tint-text' : 'text-secondary-label hover:text-label'}`}>
-        <span className="relative">{option.label}</span>
+        className={`relative min-h-10 cursor-pointer whitespace-nowrap rounded-xl text-subhead font-extrabold transition-colors ${fill ? 'flex-1 px-1' : 'shrink-0 px-4'} ${on ? 'text-tint-text' : 'text-secondary-label hover:text-label'}`}>
+        <span className="relative flex justify-center">{option.label}</span>
       </button>
     })}
   </div>

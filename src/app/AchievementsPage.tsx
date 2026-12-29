@@ -27,8 +27,8 @@ export function AchievementsPage() {
   const earned = new Map(rows.earned.map((e) => [e.id, e.at]))
 
   return <div className="mx-auto w-full min-w-0 space-y-5 pt-3 pb-10 sm:pt-4 md:pt-0">
-    <LargeTitle eyebrow={`${ACHIEVEMENTS.filter((a) => earned.has(a.id)).length} of ${ACHIEVEMENTS.length} earned`} title="Achievements" />
-    <div className="grid gap-4">
+    <LargeTitle eyebrow={`${ACHIEVEMENTS.filter((a) => earned.has(a.id)).length} of ${ACHIEVEMENTS.length} earned`} title="Achievements" pose="cheer" />
+    <div className="grid gap-5">
       {KINDS.map((kind) => {
         const badges = badgesOf(kind), next = badges.find((b) => !earned.has(b.id))
         const have = next ? Math.min(reached.get(next.id)!.have, next.goal) : 0

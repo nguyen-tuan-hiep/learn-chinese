@@ -51,7 +51,7 @@ export function HomeSkeleton() {
 
 export function PronunciationSkeleton() {
   return <SkeletonPage label="Loading pronunciation" className="w-full min-w-0 pt-3 pb-10 sm:pt-4 md:pt-0">
-    <PageHeader eyebrow="Pinyin · tones" title="Pronunciation" aside={<AsideCard />} />
+    <PageHeader eyebrow="Pinyin · tones" title="Pronunciation" pose="tones" aside={<AsideCard />} />
     <Block className="mt-5 h-11 rounded-xl" />
     <div className="mt-6 py-2 md:p-0"><Block className="h-12 rounded-xl" /></div>
     <div className="mt-6 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">

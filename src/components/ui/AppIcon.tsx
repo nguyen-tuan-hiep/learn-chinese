@@ -69,6 +69,12 @@ function arcArrow(c: Pen, from: number, to: number, color: number, dy: number) {
 }
 
 const ICONS = {
+  phone(c: Pen) {
+    c.box(11, 6, 26, 40, 6, 0x26323a)
+    c.box(11, 3, 26, 40, 6, 0x4a5a64)
+    c.box(14.5, 8, 19, 30, 3, 0x1cb0f6)
+    c.line('M24 17V29M18 23H30', 0xffffff, 5)
+  },
   home(c: Pen) {
     c.box(31, 8, 6, 12, 2, 0x1261a8)
     c.shape('M10 24L24 13L38 24V41Q38 44 35 44H13Q10 44 10 41Z', 0xa9dcf7)
@@ -216,6 +222,11 @@ const ICONS = {
   upload(c: Pen) { updown(c, c) },
   download(c: Pen) { updown(c, c.about(24, 18, 0, 1, -1)) },
   reset(c: Pen) { c.line('M13 14Q20 6 30 10Q41 15 39 27Q36 39 24 39Q14 39 10 30', 0xff9600, 6); c.shape('M5 6L7 21L21 17Z', 0xff9600) },
+  edit(c: Pen) {
+    c.shape('M5 45L8.5 30L27.5 11L37 20.5L18 39.5Z', 0xe07b00); c.shape('M5 43L9 28L27.5 9.5L37 19L18.5 37.5Z', 0xffc88a)
+    c.shape('M9 28L27.5 9.5L32.2 14.2L13.7 32.7Z', 0xffb84d); c.shape('M13.7 32.7L32.2 14.2L37 19L18.5 37.5Z', 0xff9600)
+    c.shape('M5 43L6.4 37.6L10.4 41.6Z', 0x4b4b4b); c.line('M34 10L36.5 12.5', 0xea2b2b, 11); c.line('M34 9L36.5 11.5', 0xff7b74, 10)
+  },
   trash(c: Pen) {
     c.shape('M9 15H39L36 41Q36 44 32 44H16Q12 44 12 41Z', 0xea2b2b); c.shape('M9 15H39L36.5 38Q36 41 32 41H16Q12 41 11.5 38Z', 0xff4b4b)
     c.line('M19 22V34M29 22V34', 0xffd0cd, 3.5); c.line('M18 9Q18 5 22 5H26Q30 5 30 9', 0xea2b2b, 4); c.box(5, 9, 38, 8, 4, 0xff7b74)
@@ -298,6 +309,54 @@ const ICONS = {
     c.line('M10 20H30M20 10V31', 0xa9dcf7, 4.5)
     c.line('M43 43L28 28', 0xe6a800, 9); c.line('M42.5 41.5L27.5 26.5', 0xffc800, 7); c.line('M44 44L41 41', 0xff86d0, 9)
     c.shape('M24 31.5L31.5 24L19 19Z', 0xffe2b8); c.dot(19.8, 19.8, 1.8, 0x4b4b4b)
+  },
+  // The marks on the cards of the AI's answers, each in its card's colour.
+  noteKey(c: Pen) {
+    c.line('M24 24L40 40M34 34L39 29', 0x58a700, 6); c.line('M24 23L40 38.5M34 32.5L39 27.5', 0x58cc02, 5.5)
+    c.dot(16, 17.5, 12.5, 0x58a700); c.dot(16, 15.5, 12.5, 0x58cc02); c.dot(14.5, 14, 4.8, 0xffffff)
+    c.line('M8 20Q10 24 14 24.5', 0xa5ed6e, 2.6)
+  },
+  noteQuiz(c: Pen) {
+    c.shape('M11 8H37Q45 8 45 16V31Q45 39 37 39H26L15 47V39H11Q3 39 3 31V16Q3 8 11 8Z', 0x1899d6)
+    c.shape('M11 4H37Q45 4 45 12V28Q45 36 37 36H26L15 44V36H11Q3 36 3 28V12Q3 4 11 4Z', 0x1cb0f6)
+    c.line('M18.5 14Q19 9.5 24 9.5Q29.5 9.5 29.5 14.5Q29.5 17.5 26.5 19Q24 20.5 24 23', 0xffffff, 4.6); c.dot(24, 30, 2.8, 0xffffff)
+  },
+  noteAlert(c: Pen) {
+    c.shape('M20 8Q24 2 28 8L45 37Q48 44 41 44H7Q0 44 3 37Z', 0xd33131); c.shape('M20 6Q24 0 28 6L45 34Q48 41 41 41H7Q0 41 3 34Z', 0xff4b4b)
+    c.line('M24 15V26', 0xffffff, 5.5); c.dot(24, 34, 3.2, 0xffffff)
+  },
+  noteTip(c: Pen) {
+    c.box(16, 34, 16, 12, 4, 0x7d8c96); c.box(16, 32, 16, 11, 4, 0xa9b6be); c.line('M17 38H31', 0x7d8c96, 2.4)
+    c.shape('M24 4Q40 4 40 20Q40 27 33 32V37H15V32Q8 27 8 20Q8 4 24 4Z', 0xe07b00)
+    c.shape('M24 2Q40 2 40 18Q40 25 33 30V34H15V30Q8 25 8 18Q8 2 24 2Z', 0xff9600)
+    c.line('M19 22L24 26L29 22M24 26V33', 0xffe89a, 3); c.line('M14 17Q14.5 9.5 22 8', 0xffd08a, 3.4)
+  },
+  noteBrain(c: Pen) {
+    c.oval(24, 27, 20, 17, 0xe07b00)
+    for (const [x, y, r] of [[14, 18, 9], [25, 13, 9], [35, 19, 9], [12, 28, 9], [24, 25, 11], [36, 29, 8], [22, 34, 8]]) c.dot(x, y, r, 0xffb84d)
+    c.line('M24 8V38M14 17Q20 18 18 24M12 30Q17 28 20 32M34 17Q29 19 31 24M36 31Q31 29 29 33', 0xe07b00, 2.6)
+  },
+  noteLantern(c: Pen) {
+    c.line('M24 2V8', 0xe6a800, 3); c.line('M24 38V46M19.5 39V43M28.5 39V43', 0xffc800, 2.8)
+    c.shape('M15 10H33Q46 13 46 24Q46 35 33 38H15Q2 35 2 24Q2 13 15 10Z', 0x1899d6)
+    c.shape('M15 9H33Q46 12 46 22Q46 32 33 35H15Q2 32 2 22Q2 12 15 9Z', 0x1cb0f6)
+    c.line('M17 11Q8 22 17 33M31 11Q40 22 31 33M24 11V33', 0x84d8ff, 2.8)
+    c.box(14, 6, 20, 6, 2.5, 0xffc800); c.box(14, 32, 20, 6, 2.5, 0xffc800)
+  },
+  noteMask(c: Pen) {
+    c.shape('M5 9Q24 15 43 9V24Q43 40 24 46Q5 40 5 24Z', 0x1899d6); c.shape('M5 6Q24 12 43 6V21Q43 37 24 43Q5 37 5 21Z', 0x1cb0f6)
+    c.line('M12 20Q16 15.5 20 20M28 20Q32 15.5 36 20', 0xffffff, 3.4); c.shape('M13 26Q24 30 35 26Q33 37 24 37Q15 37 13 26Z', 0xffffff)
+    c.dot(10.5, 26, 2.4, 0x84d8ff); c.dot(37.5, 26, 2.4, 0x84d8ff)
+  },
+  noteSparkle(c: Pen) {
+    c.fill(sparkle(21, 28, 19), 0x1899d6); c.fill(sparkle(21, 26, 19), 0x1cb0f6)
+    c.fill(sparkle(18, 22, 6), 0xb9e8ff); c.fill(sparkle(39, 10, 8), 0x84d8ff)
+  },
+  noteRight(c: Pen) {
+    c.dot(24, 26, 19, 0x58a700); c.dot(24, 23.5, 19, 0x58cc02); c.line('M15.5 24.5L21.5 30.5L33 17.5', 0xffffff, 6)
+  },
+  noteWrong(c: Pen) {
+    c.dot(24, 26, 19, 0xd33131); c.dot(24, 23.5, 19, 0xff4b4b); c.line('M17 16.5L31 30.5M31 16.5L17 30.5', 0xffffff, 6)
   },
 } satisfies Record<string, (c: Pen) => void>
 

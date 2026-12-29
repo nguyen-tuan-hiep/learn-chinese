@@ -1,3 +1,4 @@
+import { playSfx } from '@/lib/sfx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
@@ -54,7 +55,7 @@ export function PracticeGame({ game, words, close }: { game: Game; words: Word[]
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   }, [close])
-  const props: GameProps = { words, progress: setDone, finish: (total, missed) => setResult({ total, missed, seconds: Math.round((Date.now() - start.current) / 1000) }) }
+  const props: GameProps = { words, progress: setDone, finish: (total, missed) => { void playSfx(missed.length ? 'caughtup' : 'lesson'); setResult({ total, missed, seconds: Math.round((Date.now() - start.current) / 1000) }) } }
 
   return createPortal(<motion.div role="dialog" aria-modal="true" aria-label="Practice" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}
     className="fixed inset-0 z-[35] flex flex-col bg-paper px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-label">
@@ -230,7 +231,7 @@ function Score({ result: { total, missed, seconds }, again, close }: { result: R
       <Button size="lg" autoFocus onClick={again}>Play again</Button>
       <Button size="lg" variant="ghost" onClick={close}>Done</Button>
     </div>
-    <Sheet open={!!word} onClose={() => setWord(null)} label={word ? `How to write ${word.hanzi}` : 'How to write'}>
+    <Sheet open={!!word} onClose={() => setWord(null)} label={word ? `How to write ${word.hanzi}` : 'How to write'} tall>
       {word && <StrokeOrderGuide key={word.id} hanzi={word.hanzi} pinyin={word.pinyin} meaning={word.meaning} onClose={() => setWord(null)} />}
     </Sheet>
   </>

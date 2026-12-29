@@ -1,15 +1,22 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useMascotName } from '@/components/mascot/mascots'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BackBar } from '@/components/ui/BackBar'
-import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowUp, ChevronRight, Square, Trash2 } from 'lucide-react'
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowUp, ChevronRight, Square } from 'lucide-react'
 import { LargeTitle } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
-import { AppIcon } from '@/components/ui/AppIcon'
-import { Baobao } from '@/components/mascot/Baobao'
-import { SpeakButton } from '@/components/hanzi/SpeakButton'
+import { AppIcon, type IconName } from '@/components/ui/AppIcon'
+import { LiveMascot } from '@/components/mascot/LiveMascot'
+import { Corner } from '@/components/ui/Corner'
+import { ChatSettings } from '@/components/chat/ChatSettings'
+import { AnswerParts, Listen, Sentence } from '@/components/chat/AnswerParts'
+import { StrokeOrderGuide } from '@/components/hanzi/StrokeOrder'
+import { Sheet } from '@/components/ui/Sheet'
+import type { Word } from '@/data/types'
+import { chatParts } from '@/lib/chatParts'
 import {
-  chatParts, chatTitle, getChats, getKey, getModel, listModels, ready, reply, saveChats, setKey, setModel, useGemini,
-  type Chat, type ChatKind, type Example, type Message,
+  chatTitle, getChats, getKey, getModel, listModels, ready, reply, saveChats, setKey, setModel, useGemini,
+  type Chat, type ChatKind, type Message,
 } from '@/lib/gemini'
 
 /* Chat with Baobao (the iOS app's Chat tab): a box to ask, the kept chats under the title, each chat on its own page. */
@@ -22,6 +29,15 @@ const STARTERS: Starter[] = [
   { kind: 'usage', lead: 'Cách dùng', hint: '因为' },
   { kind: 'sentences', lead: 'Đặt câu với', hint: '喜欢' },
   { kind: 'translate', lead: '', tail: 'nói bằng tiếng Trung thế nào?', quote: true, hint: 'Tôi đói rồi' },
+]
+/** Whole questions to tap, in place of the chats while there are none: one for each way Baobao answers. */
+const EXAMPLES: { icon: IconName; name: string; ask: string; kind: ChatKind }[] = [
+  { icon: 'book', name: 'Meaning', ask: 'Giải thích từ 缘分', kind: 'explain' },
+  { icon: 'cards', name: 'Compare', ask: 'Phân biệt 想 và 要', kind: 'compare' },
+  { icon: 'target', name: 'Usage', ask: 'Cách dùng 把', kind: 'usage' },
+  { icon: 'brush', name: 'Examples', ask: 'Đặt câu với 已经', kind: 'sentences' },
+  { icon: 'translate', name: 'Translate', ask: '“Hôm nay trời đẹp quá” nói bằng tiếng Trung thế nào?', kind: 'translate' },
+  { icon: 'lessons', name: 'Dialogue', ask: 'Viết một đoạn hội thoại gọi món ở nhà hàng', kind: 'free' },
 ]
 const shown = (t: Starter) => [t.lead, t.list ? '___ và ___' : '___', t.tail].filter(Boolean).join(' ')
 /** The question once the blank is filled: a list reads "A, B và C", a sentence goes in quotes. */
@@ -73,6 +89,7 @@ export function AISetup({ onDone }: { onDone?: () => void }) {
 
 /** The box under a page that asks Baobao: the starters while it is empty, the field and Send. */
 function AskBox({ onSend, busy, onStop, starters = false }: { onSend: (text: string, kind: ChatKind) => void; busy?: boolean; onStop?: () => void; starters?: boolean }) {
+  const name = useMascotName()
   const [draft, setDraft] = useState('')
   const [tpl, setTpl] = useState<Starter | null>(null)
   const [focused, setFocused] = useState(false)
@@ -82,12 +99,12 @@ function AskBox({ onSend, busy, onStop, starters = false }: { onSend: (text: str
     if (!t || busy) return
     onSend(tpl ? question(tpl, t) : t, tpl?.kind ?? 'free'); setDraft(''); setTpl(null)
   }
-  return <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] z-10 md:bottom-4">
-    {starters && focused && !draft && !tpl && <div className="glass mb-2 flex flex-col rounded-3xl p-2">
+  return <div className="sticky mt-auto bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] z-10 md:bottom-4">
+    {starters && focused && !draft && !tpl && <div className="liquid-glass liquid-glass-clear relative mb-2 flex flex-col rounded-3xl p-2">
       {STARTERS.map((t) => <button key={t.kind} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { setTpl(t); field.current?.focus() }}
         className="cursor-pointer rounded-xl px-3 py-2 text-left text-callout font-bold text-tint-text hover:bg-fill">{shown(t)}</button>)}
     </div>}
-    <form onSubmit={(e) => { e.preventDefault(); send() }} className="glass flex flex-wrap items-end gap-2 rounded-3xl p-2 pl-4">
+    <form onSubmit={(e) => { e.preventDefault(); send() }} className="liquid-glass liquid-glass-clear relative flex flex-wrap items-end gap-2 rounded-3xl p-2 pl-4">
       {/* The template being filled: its words around the field, ✕ to go back to a free question. */}
       {tpl && <span className="flex w-full items-center gap-2 pt-1 text-callout font-bold text-tint-text">
         <span className="min-w-0 flex-1 truncate">{shown(tpl)}</span>
@@ -95,7 +112,7 @@ function AskBox({ onSend, busy, onStop, starters = false }: { onSend: (text: str
       </span>}
       <textarea ref={field} rows={1} value={draft} onChange={(e) => setDraft(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } }}
-        placeholder={tpl ? tpl.hint : 'Ask Baobao…'} aria-label={tpl ? shown(tpl) : 'Ask Baobao'} className="focus-visible:outline-none field-sizing-content max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-body font-semibold outline-none" />
+        placeholder={tpl ? tpl.hint : `Ask ${name}…`} aria-label={tpl ? shown(tpl) : `Ask ${name}`} className="focus-visible:outline-none field-sizing-content max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-body font-semibold outline-none" />
       {busy
         ? <button type="button" onClick={onStop} aria-label="Stop" className="chunky grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-white [--edge:var(--danger-edge)] [--face:var(--color-danger)]"><Square className="size-4 fill-current" /></button>
         : <button type="submit" disabled={!draft.trim()} aria-label="Send" className="chunky cta grid size-10 shrink-0 cursor-pointer place-items-center rounded-full disabled:opacity-40"><ArrowUp className="size-5" strokeWidth={3} /></button>}
@@ -103,27 +120,40 @@ function AskBox({ onSend, busy, onStop, starters = false }: { onSend: (text: str
   </div>
 }
 
+/**
+ * Both Chat pages end exactly where the ask box sticks (the negative margin takes back the layout's room below) and are at
+ * least a screen tall, so the box stays in one place however long the page is and wherever it is scrolled.
+ */
+const COLUMN = 'mx-auto flex w-full min-w-0 flex-col max-md:-mb-9 md:-mb-13 md:min-h-[calc(100dvh-6.25rem)]'
+
 export function ChatPage() {
+  const name = useMascotName()
   useGemini()
   const navigate = useNavigate()
-  const [settings, setSettings] = useState(false)
+  const settings = useSearchParams()[0].has('settings')
   const chats = getChats()
   const start = (text: string, kind: ChatKind) => { const id = newId(); navigate(`/chat/${id}`, { state: { ask: text, kind } }) }
-  // At least a screen tall, so the ask box sits at the bottom as on iOS.
-  return <div className="mx-auto flex min-h-[calc(100dvh-14rem)] w-full min-w-0 flex-col gap-6 pt-3 pb-10 sm:pt-4 md:pt-0 md:min-h-[calc(100dvh-6rem)]">
-    <LargeTitle eyebrow="Ask anything about Chinese" title="Chat" mood="thinking" aside={ready() && <button type="button" onClick={() => setSettings(!settings)} aria-label="AI settings" aria-expanded={settings} className="cursor-pointer"><AppIcon name="gear" className="size-9" /></button>} />
+  // See COLUMN: from the title down.
+  return <div className={`${COLUMN} relative min-h-[calc(100dvh-9.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] gap-6 pt-3 sm:pt-4 md:pt-0`}>
+    <Corner><ChatSettings /></Corner>
+    <LargeTitle eyebrow="Ask anything about Chinese" title="Chat" pose="ai" />
     {!ready() || settings
       ? <>
         {!ready() && <div className="flex flex-col items-center gap-2 py-2 text-center">
-          <Baobao mood="thinking" className="size-28" />
-          <h2 className="font-display text-title2 font-black">Chat with Baobao</h2>
-          <p className="max-w-md text-callout font-semibold text-secondary-label">Add a free Gemini API key, then ask Baobao anything about Chinese.</p>
+          <LiveMascot pose="searching" size={110} />
+          <h2 className="font-display text-title2 font-black">Chat with {name}</h2>
+          <p className="max-w-md text-callout font-semibold text-secondary-label">Add a free Gemini API key, then ask {name} anything about Chinese.</p>
         </div>}
-        <AISetup onDone={() => setSettings(false)} />
+        <div className="pop-in"><AISetup onDone={() => navigate('/chat', { replace: true })} /></div>
       </>
       : <>
-        {chats.length > 0 && <h2 className="font-display text-title3 font-black">Recent</h2>}
-        <div className="-mt-3 space-y-2.5">
+        <h2 className="font-display text-title3 font-black">{chats.length ? 'Recent' : 'Try asking'}</h2>
+        <div className="-mt-3 space-y-3">
+          {!chats.length && EXAMPLES.map((e) => <button key={e.kind} type="button" onClick={() => start(e.ask, e.kind)} className="glass flex w-full cursor-pointer items-center gap-3.5 rounded-2xl px-4 py-3 text-left">
+            <AppIcon name={e.icon} className="size-9" />
+            <span className="min-w-0 flex-1"><span className="block text-subhead font-semibold text-secondary-label">{e.name}</span><span className="block text-headline font-extrabold">{e.ask}</span></span>
+            <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-tertiary-label" strokeWidth={3} />
+          </button>)}
           {chats.map((c) => <div key={c.id} className="glass flex items-center rounded-2xl">
             <Link to={`/chat/${c.id}`} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 py-2">
               <span className="min-w-0 flex-1"><span className="block truncate text-headline font-bold">{chatTitle(c)}</span>
@@ -131,52 +161,46 @@ export function ChatPage() {
               <ChevronRight aria-hidden="true" className="size-4 text-tertiary-label" />
             </Link>
             <button type="button" aria-label={`Delete “${chatTitle(c)}”`} onClick={() => { if (confirm('Delete this chat?')) saveChats(chats.filter((x) => x.id !== c.id)) }}
-              className="mr-2 grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-secondary-label hover:bg-fill hover:text-danger-text"><Trash2 className="size-4" /></button>
+              className="mr-2 grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-secondary-label hover:bg-fill hover:text-danger-text"><AppIcon name="trash" className="size-6" /></button>
           </div>)}
         </div>
-        {!chats.length && <div className="flex flex-col items-center gap-2 py-6 text-center"><Baobao mood="happy" className="size-24" /><p className="text-callout font-semibold text-secondary-label">Ask your first question below.</p></div>}
-        <div className="mt-auto"><AskBox onSend={start} starters /></div>
+        <AskBox onSend={start} starters />
       </>}
   </div>
 }
 
-/** **bold** in Baobao's prose. */
-const prose = (t: string) => t.split(/(\*\*[^*]+\*\*)/).map((s, i) => s.startsWith('**') ? <b key={i} className="font-extrabold">{s.slice(2, -2)}</b> : <Fragment key={i}>{s}</Fragment>)
-
-function Sentence({ ex, big = false }: { ex: Example; big?: boolean }) {
-  return <div className="flex items-start gap-3">
-    <div className="min-w-0 flex-1">
-      <p lang="zh-CN" className={`font-han ${big ? 'text-2xl' : 'text-xl'}`}>{ex.hanzi}</p>
-      <p className="font-pinyin text-subhead font-semibold text-tint-text">{ex.pinyin}</p>
-      <p className="text-subhead text-secondary-label">{ex.vi}</p>
+/** What is said, under the picture of who says it, so the bubble has the page's whole width. The learner's is blue, on the right. */
+function Said({ mine = false, children }: { mine?: boolean; children: ReactNode }) {
+  const edge = mine ? '[--card-edge:color-mix(in_srgb,#1cb0f6_50%,var(--card-fill))]' : ''
+  const face = mine ? 'bg-[color-mix(in_srgb,#1cb0f6_16%,var(--card-fill))]' : 'bg-(--card-fill)'
+  return <div className={`flex flex-col gap-3 ${mine ? 'items-end' : 'items-stretch'}`}>
+    {mine ? <AppIcon name="me" className="mr-3 size-9" /> : <LiveMascot mood="happy" size={40} className="ml-3" />}
+    <div className={`relative max-w-full min-w-16 rounded-[1.25rem] border-2 border-(--card-edge) px-4 py-3 shadow-[0_4px_0_var(--card-edge)] ${edge} ${face}`}>
+      {/* The tail: a square turned on its corner, outlined on its two outer sides. */}
+      <span aria-hidden="true" className={`absolute -top-[9px] size-4 rotate-45 border-t-2 border-l-2 border-(--card-edge) ${face} ${mine ? 'right-5' : 'left-5'}`} />
+      {children}
     </div>
-    <SpeakButton text={ex.hanzi} size="sm" />
   </div>
 }
 
-function Bubble({ m, writing = false }: { m: Message; writing?: boolean }) {
-  if (m.fromUser) return <div className="ml-auto max-w-[85%] rounded-3xl rounded-br-lg bg-tint-soft px-4 py-2.5 text-body font-semibold whitespace-pre-wrap text-label shadow-[inset_0_0_0_2px_var(--seg-edge),0_3px_0_var(--seg-edge)]">{m.text}</div>
-  const parts = chatParts(m.text, writing)
-  const box = (children: ReactNode, key: number) => <div key={key} className="glass rounded-2xl p-3.5">{children}</div>
-  return <div className="flex max-w-[92%] items-start gap-2.5">
-    <Baobao mood="happy" className="size-10 shrink-0" />
-    <div className="min-w-0 flex-1 space-y-2.5 pt-1 text-body leading-relaxed">
-      {parts.map((p, i) => p.kind === 'text' ? <p key={i} className="whitespace-pre-wrap">{prose(p.text)}</p>
-        : p.kind === 'card' ? box(<Sentence ex={p.ex} />, i)
-        : p.kind === 'reading' ? box(<div className="space-y-3">{p.lines.map((ex, j) => <Sentence key={j} ex={ex} />)}</div>, i)
-        : <p key={i} className="animate-pulse text-secondary-label">…</p>)}
-      {m.sections?.map((x, i) => box(<div className="space-y-2.5">
-        <div className="flex items-start gap-3"><div className="min-w-0 flex-1">
-          <p lang="zh-CN" className="font-han text-2xl font-bold">{x.head}</p>
-          {x.pinyin && <p className="font-pinyin text-subhead font-bold text-tint-text">{x.pinyin}</p>}
-        </div>{/^[\p{Script=Han}，。？！、]+$/u.test(x.head) && <SpeakButton text={x.head} size="sm" />}</div>
-        <p className="text-subhead font-semibold text-secondary-label">{x.note}</p>
-        {x.examples.map((ex, j) => <div key={j} className="border-t-2 border-separator pt-2.5"><Sentence ex={ex} /></div>)}
-      </div>, 100 + i))}
-      {m.examples?.map((ex, i) => box(<Sentence ex={ex} big />, 200 + i))}
-      {!m.text && !m.sections && !m.examples && <p className="animate-pulse text-secondary-label">Baobao is thinking…</p>}
-    </div>
-  </div>
+function Bubble({ m, writing = false, onWord }: { m: Message; writing?: boolean; onWord?: (w: Word) => void }) {
+  const name = useMascotName()
+  const parts = useMemo(() => (m.fromUser ? [] : chatParts(m.text, writing)), [m, writing])
+  if (m.fromUser) return <Said mine><p className="text-body font-semibold whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p></Said>
+  return <Said>
+    {!m.text && !m.sections && !m.examples && <p className="animate-pulse text-body text-secondary-label">{name} is thinking…</p>}
+    <AnswerParts parts={parts} onWord={onWord} />
+    {/* Kept from when a template's answer had a fixed shape. */}
+    {m.sections?.map((x, i) => <div key={i} className="glass mt-4 space-y-2.5 rounded-2xl p-3.5">
+      <div className="flex items-start gap-3"><div className="min-w-0 flex-1">
+        <p lang="zh-CN" className="font-han text-2xl">{x.head}</p>
+        {x.pinyin && <p className="font-pinyin text-subhead font-bold text-tint-text">{x.pinyin}</p>}
+      </div>{/^[\p{Script=Han}，。？！、]+$/u.test(x.head) && <Listen text={x.head} />}</div>
+      <p className="text-subhead font-semibold text-secondary-label">{x.note}</p>
+      {x.examples.map((ex, j) => <Sentence key={j} ex={ex} onWord={onWord} />)}
+    </div>)}
+    {m.examples?.map((ex, i) => <div key={i} className="mt-4"><Sentence ex={ex} onWord={onWord} /></div>)}
+  </Said>
 }
 
 export function ChatThreadPage() {
@@ -186,6 +210,10 @@ export function ChatThreadPage() {
   const [answer, setAnswer] = useState<string | null>(null)
   const [error, setError] = useState('')
   const stop = useRef<AbortController | null>(null)
+  // A course word tapped in an answer.
+  const [word, setWord] = useState<Word | null>(null)
+  const closeWord = useCallback(() => setWord(null), [])
+  const writing = useMemo(() => (answer === null ? null : message(false, answer)), [answer])
   const end = useRef<HTMLDivElement>(null)
   const chat: Chat = getChats().find((c) => c.id === id) ?? { id, messages: [], updated: Date.now() }
 
@@ -214,17 +242,21 @@ export function ChatThreadPage() {
 
   if (!ready()) return <Navigate to="/chat" replace />
   const last = chat.messages.at(-1)
-  return <div className="mx-auto flex w-full min-w-0 flex-col gap-5 pb-10">
+  return <div className={`${COLUMN} min-h-[calc(100dvh-5rem-env(safe-area-inset-bottom))] gap-5`}>
     <BackBar to="/chat" label="Back to Chat" />
     <div className="space-y-5">
-      {chat.messages.map((m) => <Bubble key={m.id} m={m} />)}
-      {answer !== null && <Bubble m={message(false, answer)} writing />}
+      {chat.messages.map((m) => <Bubble key={m.id} m={m} onWord={setWord} />)}
+      {writing && <Bubble m={writing} writing onWord={setWord} />}
       {error && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl bg-danger-soft px-4 py-3 text-subhead font-semibold text-danger-text">
         <AppIcon name="warning" className="size-6" /><span className="min-w-0 flex-1">{error}</span>
         {last?.fromUser && <Button size="sm" variant="secondary" onClick={() => void ask(last.text, last.kind, chat.messages.slice(0, -1))}>Ask again</Button>}
       </div>}
-      <div ref={end} />
+      {/* Followed while an answer is written: kept clear of the ask box and the tab bar. */}
+      <div ref={end} className="scroll-mb-44 md:scroll-mb-24" />
     </div>
     <AskBox onSend={(t, k) => void ask(t, k)} busy={answer !== null} onStop={() => stop.current?.abort()} />
+    <Sheet open={!!word} onClose={closeWord} label={word ? `How to write ${word.hanzi}` : 'How to write'} tall>
+      {word && <StrokeOrderGuide key={word.id} hanzi={word.hanzi} pinyin={word.pinyin} meaning={word.meaning} wordId={word.id} onClose={closeWord} />}
+    </Sheet>
   </div>
 }

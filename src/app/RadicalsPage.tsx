@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowRight, ChevronDown, ChevronLeft, PenLine } from 'lucide-react'
-import { Baobao } from '@/components/mascot/Baobao'
+import { ArrowRight, ChevronDown, PenLine } from 'lucide-react'
+import { LiveMascot } from '@/components/mascot/LiveMascot'
 import { RADICALS, RADICAL_GROUPS, type Radical, type RadicalGroup } from '@/data/radicals'
 import radicalChars from '@/data/radicalChars.json'
 import { LESSONS } from '@/data/course'
@@ -72,7 +72,7 @@ function RadicalTile({ radical, onOpen }: { radical: Radical; onOpen: () => void
 function Featured({ radical, onOpen }: { radical: Radical; onOpen: () => void }) {
   const built = examples(radical).filter((e) => e[3]).slice(0, 3)
   return <section aria-label="Radical of the day" className="glass relative rounded-[1.625rem]! p-4 sm:p-5">
-    <Baobao mood="happy" className="absolute top-3 right-3 size-[4.5rem]" />
+    <LiveMascot pose="brush" size={74} className="absolute -top-2 right-1" />
     <div className="flex items-center gap-3.5 pr-20">
       <div className="glass grid size-[4.5rem] shrink-0 place-items-center rounded-[1.125rem]!">
         <span lang="zh-CN" className="font-han text-[2.5rem] leading-none">{radical.form}</span>
@@ -116,15 +116,9 @@ function RadicalSheet({ radical, onClose }: { radical: Radical | null; onClose: 
   useEffect(() => { setAll(false); setWriting(null) }, [radical])
   const list = radical ? examples(radical) : []
   return <Sheet open={!!radical} onClose={onClose} label={writing ? `How to write ${writing.hanzi}` : radical ? `${radical.meaning} radical` : 'Radical'} tall>
-    {radical && writing && <div className="p-5 sm:p-7">
-      <button type="button" onClick={() => setWriting(null)}
-        className="-ml-2 mb-3 inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full pr-3 pl-1.5 text-subhead font-semibold text-secondary-label hover:bg-fill hover:text-label">
-        <ChevronLeft aria-hidden="true" className="size-5" />{title(radical.meaning)}
-      </button>
-      <StrokeOrderGuide key={writing.hanzi} hanzi={writing.hanzi} pinyin={writing.pinyin} meaning={writing.meaning} ai={false} />
-    </div>}
-    {radical && !writing && <div style={tint(radical)} className="rad-tint p-5 sm:p-7">
-      <div className="flex items-center gap-4 pr-10">
+    {radical && writing && <StrokeOrderGuide key={writing.hanzi} hanzi={writing.hanzi} pinyin={writing.pinyin} meaning={writing.meaning} ai={false} onBack={() => setWriting(null)} onClose={onClose} />}
+    {radical && !writing && <div style={tint(radical)} className="rad-tint p-1">
+      <div className="flex items-center gap-4">
         <div className="relative grid size-20 shrink-0 place-items-center rounded-3xl bg-[color-mix(in_srgb,var(--tint)_32%,transparent)]">
           <span lang="zh-CN" className="font-han text-[3.25rem] leading-none text-(--rad-ink)">{radical.form}</span>
         </div>
@@ -166,9 +160,9 @@ export function RadicalsPage() {
   const today = RADICALS[Math.floor(Date.now() / 86_400_000) % RADICALS.length]
   const groups = RADICAL_GROUPS.filter((g) => filter === 'all' || g.id === filter)
   return <div className="mx-auto w-full min-w-0 space-y-5 pt-3 pb-12 sm:pt-4 md:pt-0">
-    <PageHeader eyebrow="Building blocks of characters" title="Radicals" />
+    <PageHeader eyebrow="Building blocks of characters" title="Radicals" pose="brush" />
     <Featured radical={today} onOpen={() => setOpen(today)} />
-    <div className="flex items-center justify-between gap-3 pt-1">
+    <div className="flex items-center justify-between gap-3">
       <h2 className="font-display text-title3 font-black">All radicals</h2>
       <GroupMenu value={filter} onChange={setFilter} />
     </div>

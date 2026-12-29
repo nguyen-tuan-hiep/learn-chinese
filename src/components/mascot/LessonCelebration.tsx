@@ -1,3 +1,4 @@
+import { playSfx } from '@/lib/sfx'
 import { useEffect, useRef } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { progress, springy } from '@/lib/keyframes'
@@ -73,6 +74,7 @@ export function LessonCelebration({ title, words, done }: { title: string; words
   const clock = useClock()
   const t = reduce ? Math.min(1.4, clock) : clock
   const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => void playSfx('lesson'), [])
   useEffect(() => {
     const id = setTimeout(done, (reduce ? 2 : END) * 1000)
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') done() }

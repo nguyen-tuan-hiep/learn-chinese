@@ -35,11 +35,11 @@ export function PracticePage() {
   const missed = (id: string) => misses.get(`flash:${id}`) ?? 0
   const tricky = words.filter((w) => missed(w.id)).sort((a, b) => missed(b.id) - missed(a.id) || a.id.localeCompare(b.id)).slice(0, 30)
 
-  return <div className="w-full min-w-0 space-y-6 pt-3 pb-10 sm:pt-4 md:pt-0">
-    <LargeTitle eyebrow="Play with words you know" title="Practice" />
+  return <div className="w-full min-w-0 space-y-5 pt-3 pb-10 sm:pt-4 md:pt-0">
+    <LargeTitle eyebrow="Play with words you know" title="Practice" pose="play" />
     {words.length < GAME_LENGTH ? <Glass className="flex flex-col items-center gap-3 p-6 text-center">
       <p className="text-body font-semibold text-secondary-label">Learn a lesson first, then come back to play with its words.</p>
-      <ButtonLink to="/lesson"><ArrowRight aria-hidden="true" className="size-4" strokeWidth={3} />Go to Lessons</ButtonLink>
+      <ButtonLink to="/lesson" className="hat-room"><ArrowRight aria-hidden="true" className="size-4" strokeWidth={3} />Go to Lessons</ButtonLink>
     </Glass> : <>
       <ul className="grid grid-cols-2 gap-x-3.5 gap-y-[1.125rem] md:grid-cols-4">
         {GAMES.map(({ game, title, about, icon }) => {

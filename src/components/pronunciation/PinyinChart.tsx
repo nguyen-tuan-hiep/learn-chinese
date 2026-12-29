@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Search } from 'lucide-react'
 import data from '@/data/syllables.json'
-import { Baobao } from '@/components/mascot/Baobao'
+import { LiveMascot } from '@/components/mascot/LiveMascot'
 import { Sheet } from '@/components/ui/Sheet'
 import { numbersToMarks } from '@/lib/pinyin'
 import { speak } from '@/lib/speech'
@@ -58,7 +58,7 @@ function SyllableSheet({ s, onClose }: { s: Syllable | null; onClose: () => void
     </button>
   }
   return <Sheet open={!!s} onClose={() => { speechSynthesis.cancel(); onClose() }} label={s ? `Syllable ${s.id}` : 'Syllable'}>
-    {s && <div className="space-y-4 px-5 pt-6 pb-6">
+    {s && <div className="space-y-4 pb-2">
       <div className="pr-12">
         <p className="font-display text-[3rem] leading-none font-black">{s.id}</p>
         <p className="mt-1 text-subhead font-bold text-secondary-label">{s.initial ? `Initial ${s.initial} · Final ${s.final}` : `Final ${s.final}, no initial`}</p>
@@ -106,7 +106,7 @@ export function PinyinChart() {
             className="glass grid min-h-[4.25rem] w-full cursor-pointer place-items-center rounded-[1.25rem]! transition-transform active:scale-[0.97]"><Cell s={s} /></button></li>)}
         </ul>
         : <div className="flex flex-col items-center gap-2.5 px-8 pt-10 text-center">
-          <Baobao mood="thinking" className="size-24" />
+          <LiveMascot pose="searching" size={96} />
           <p className="text-headline font-extrabold">No such syllable</p>
           <p className="text-subhead font-semibold text-secondary-label">Type its letters, with a tone number if you like: zhang3.</p>
         </div>}

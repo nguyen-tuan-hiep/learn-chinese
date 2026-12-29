@@ -17,8 +17,6 @@ export const levelColor = (n: number) => `var(--color-level-${level(n)})`
 /** Pale wash of an HSK level hue. */
 export const levelSoft = (n: number) => `var(--color-level-${level(n)}-soft)`
 /** Progress-bar fill of an HSK level: its pastel deepening along the bar. */
-/** The level bar's gradient for whatever --tint the bar sits under (light pastel to its deeper shade). */
-export const tintBar = 'linear-gradient(90deg, var(--tint), oklch(from var(--tint) calc(l - 0.15) calc(c + 0.06) h))'
 export const levelBar = (n: number) => `var(--level-bar-${level(n)})`
 /** Apple Card style artwork gradient of an HSK level. */
 export const levelGradient = (n: number) => `var(--gradient-level-${level(n)})`

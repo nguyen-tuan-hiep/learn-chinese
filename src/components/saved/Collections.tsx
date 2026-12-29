@@ -1,3 +1,4 @@
+import { PopMenu, useDismiss } from '@/components/ui/PopMenu'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -9,6 +10,7 @@ import {
   Utensils, Volleyball, X, Zap, type LucideIcon,
 } from 'lucide-react'
 import { Sheet } from '@/components/ui/Sheet'
+import { AppIcon } from '@/components/ui/AppIcon'
 import { addList, DEFAULT_LIST, inLists, saveTo, useLists, useSavedRow } from '@/lib/saved'
 
 /** The icons a collection can take, keyed by the iOS app's SF Symbol names, in its order (they sync between the two). */
@@ -100,35 +102,37 @@ export function CollectionEditor({ open, title, initial, onClose, onDone }: {
  * The bookmark on a word: a menu of Default and each collection, ticked while the word is in it, and a new one.
  * Ticking one saves the word; unticking the last unsaves it. The menu sits in <body>, so cards that clip can't cut it.
  */
-export function SaveMenu({ wordId, hanzi, size = 'md', className = '' }: { wordId: string; hanzi: string; size?: 'sm' | 'md'; className?: string }) {
+export function SaveMenu({ wordId, hanzi, size = 'md', glass = false, className = '' }: { wordId: string; hanzi: string; size?: 'sm' | 'md'; /** On a sheet's bar, as iOS SaveButton. */ glass?: boolean; className?: string }) {
   const row = useSavedRow(wordId), lists = useLists() ?? []
   const mine = inLists(row), saved = mine.length > 0
   const [open, setOpen] = useState(false), [naming, setNaming] = useState(false)
-  const [at, setAt] = useState<{ top: number; left: number } | null>(null)
+  const [at, setAt] = useState<{ top: number; left: number; from: string } | null>(null)
   const button = useRef<HTMLButtonElement>(null), menu = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (!open || !button.current) return
     const r = button.current.getBoundingClientRect(), width = 240
-    setAt({ top: r.bottom + 8, left: Math.max(8, Math.min(r.left, innerWidth - width - 8)) })
+    const left = Math.max(8, Math.min(r.left, innerWidth - width - 8))
+    setAt({ top: r.bottom + 8, left, from: `${r.left + r.width / 2 - left}px 0` })
   }, [open])
   useEffect(() => {
     if (!open) return
-    const close = (e: Event) => { if (!menu.current?.contains(e.target as Node) && !button.current?.contains(e.target as Node)) setOpen(false) }
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('pointerdown', close); document.addEventListener('keydown', key); addEventListener('scroll', close, true)
-    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', key); removeEventListener('scroll', close, true) }
+    // It is placed on the screen, not on the button: gone once the page under it moves.
+    const close = (e: Event) => { if (!menu.current?.contains(e.target as Node)) setOpen(false) }
+    addEventListener('scroll', close, true)
+    return () => removeEventListener('scroll', close, true)
   }, [open])
+  useDismiss(open, () => setOpen(false), button, menu)
   const toggle = (id: string) => void saveTo(wordId, mine.includes(id) ? mine.filter((l) => l !== id) : [...mine, id])
   const item = 'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-body hover:bg-fill'
   const dims = size === 'sm' ? 'size-9' : 'size-11'
   return <>
     <button ref={button} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={saved ? `${hanzi} is saved: choose collections` : `Save ${hanzi}`}
       title={saved ? 'Saved' : 'Save'} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o) }}
-      className={`${dims} grid shrink-0 cursor-pointer place-items-center rounded-full transition-[colors,transform] active:scale-[0.92] ${saved ? 'bg-tint-soft text-tint-text' : 'bg-fill text-label hover:bg-separator'} ${className}`}>
-      <Bookmark aria-hidden="true" className="size-[1.125rem]" fill={saved ? 'currentColor' : 'none'} />
+      className={`${dims} grid shrink-0 cursor-pointer place-items-center rounded-full transition-[colors,transform] active:scale-[0.92] ${glass ? 'relative liquid-glass liquid-glass-clear' : saved ? 'bg-tint-soft text-tint-text' : 'bg-fill text-label hover:bg-separator'} ${className}`}>
+      {glass ? <AppIcon name={saved ? 'bookmark' : 'save'} className="size-[1.625rem]" /> : <Bookmark aria-hidden="true" className="size-[1.125rem]" fill={saved ? 'currentColor' : 'none'} />}
     </button>
-    {open && at && createPortal(<div ref={menu} role="menu" aria-label="Save to" onClick={(e) => e.stopPropagation()}
-      className="glass fixed z-[60] w-60 rounded-2xl p-1.5 shadow-xl" style={at}>
+    {createPortal(<PopMenu open={open && !!at} from={at?.from} ref={menu} aria-label="Save to" onClick={(e) => e.stopPropagation()}
+      className="glass fixed z-[60] w-60 rounded-2xl shadow-xl" style={{ top: at?.top, left: at?.left }}>
       {[{ id: DEFAULT_LIST, name: 'Default' }, ...lists].map((l) => {
         const on = mine.includes(l.id), Mark = on ? CircleCheck : Circle
         return <button key={l.id} type="button" role="menuitemcheckbox" aria-checked={on} onClick={() => toggle(l.id)} className={item}>
@@ -140,7 +144,7 @@ export function SaveMenu({ wordId, hanzi, size = 'md', className = '' }: { wordI
       <button type="button" role="menuitem" onClick={() => { setOpen(false); setNaming(true) }} className={item}>
         <Plus aria-hidden="true" className="size-5 shrink-0" /><span>New Collection…</span>
       </button>
-    </div>, document.body)}
+    </PopMenu>, document.body)}
     {/* The word is saved to the new collection. React passes clicks in a portal up to the card around the button,
         which would open the card: they stop here. */}
     <span className="contents" onClick={(e) => e.stopPropagation()}>

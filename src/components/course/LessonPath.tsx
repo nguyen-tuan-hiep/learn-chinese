@@ -4,7 +4,8 @@ import { Check } from 'lucide-react'
 import type { CourseLevel } from '@/lib/courseModel'
 import { bookArt } from '@/lib/art'
 import { levelColor } from '@/lib/palette'
-import { Baobao } from '@/components/mascot/Baobao'
+import { useMark, type OnLearn } from './useMark'
+import { LiveMascot } from '@/components/mascot/LiveMascot'
 
 /*
  * A level's lessons along a road that runs to and fro like a board game's (iOS LessonPath): three to a row on a phone,
@@ -31,28 +32,11 @@ function road(points: { x: number; y: number }[], width: number) {
   return d
 }
 
-/** Holding a stop (or a right click) asks to mark the lesson done, or take it back, as on iOS. */
-function useHold(run: () => void) {
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const held = useRef(false)
-  const clear = () => clearTimeout(timer.current)
-  return {
-    onPointerDown: () => { held.current = false; timer.current = setTimeout(() => { held.current = true; run() }, 550) },
-    onPointerUp: clear, onPointerLeave: clear, onPointerCancel: clear,
-    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); clear(); if (!held.current) run() },
-    onClickCapture: (e: React.MouseEvent) => { if (held.current) { e.preventDefault(); held.current = false } },
-  }
-}
-
-function Stop({ lesson, current, onLearn }: { lesson: CourseLevel['lessons'][number]; current: boolean; onLearn?: (ids: string[], learned: boolean) => void }) {
+function Stop({ lesson, current, onLearn }: { lesson: CourseLevel['lessons'][number]; current: boolean; onLearn?: OnLearn }) {
   const complete = lesson.status === 'done'
   const lit = complete || current
   const started = !complete && lesson.progress > 0
-  const hold = useHold(() => {
-    if (!onLearn) return
-    const ask = complete ? `Mark this lesson as not done?\nIts ${lesson.wordCount} words leave your review schedule.` : `Mark this lesson as done?\nIts ${lesson.wordCount} words join your reviews.`
-    if (confirm(ask)) onLearn(lesson.wordIds, !complete)
-  })
+  const { hold } = useMark(lesson, onLearn)
   const ring = 2 * Math.PI * 35
   return <Link to={lesson.to} {...hold} aria-current={current ? 'step' : undefined}
     aria-label={`Lesson ${lesson.number}, ${lesson.title}, ${complete ? 'learned' : `${Math.round(lesson.progress * 100)}% of words learned`}`}
@@ -80,7 +64,7 @@ function Stop({ lesson, current, onLearn }: { lesson: CourseLevel['lessons'][num
   </Link>
 }
 
-export function LessonPath({ level, onLearn }: { level: CourseLevel; onLearn?: (ids: string[], learned: boolean) => void }) {
+export function LessonPath({ level, onLearn }: { level: CourseLevel; onLearn?: OnLearn }) {
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   useLayoutEffect(() => {
@@ -116,7 +100,7 @@ export function LessonPath({ level, onLearn }: { level: CourseLevel; onLearn?: (
       {lessons.map((lesson, i) => {
         const p = spot(i)
         return <div key={lesson.id} className="absolute -translate-x-1/2" style={{ left: p.x, top: p.y, width: cell }}>
-          {i === perch && <Baobao mood="happy" className="pointer-events-none absolute -top-[35px] left-1/2 z-10 size-[52px] -translate-x-1/2" />}
+          {i === perch && <LiveMascot pose="hello" size={52} className="pointer-events-none absolute -top-[47px] left-1/2 z-10 -translate-x-1/2" />}
           <Stop lesson={lesson} current={i === cur} onLearn={onLearn} />
         </div>
       })}

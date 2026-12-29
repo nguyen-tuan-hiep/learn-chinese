@@ -7,7 +7,7 @@ import { useCourse } from '@/lib/courseModel'
 export function StatsSkeleton() {
   const rows = useCourse().levels.length || 4
   return <SkeletonPage label="Loading stats" className="w-full min-w-0 space-y-6 pt-6 pb-10 sm:pt-8">
-    <LargeTitle eyebrow="Your progress" title="Stats" aside={<Block className="h-11 w-48 rounded-full" />} />
+    <LargeTitle eyebrow="Your progress" title="Stats" pose="stats" aside={<Block className="h-11 w-48 rounded-full" />} />
     <Glass material="thick" className="p-5 sm:p-6">
       <Line className="text-footnote" w="6rem" />
       <Line className="mt-2 text-large-title" w="9rem" />

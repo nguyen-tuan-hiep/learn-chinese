@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { G } from '@/lib/gfx'
+import { playSfx, prepareSfx } from '@/lib/sfx'
 import { useSettings, type EventName, type MascotName } from '@/store/settings'
 import { isFlat } from '@/components/mascot/mascots'
 import { P, type Kit, type Taps } from './pixels'
@@ -41,6 +42,7 @@ export function EventScene({ event, className = '' }: { event: EventName; classN
   const ref = useRef<HTMLCanvasElement>(null)
   const taps = useRef<{ count: number; recent: { date: number; at: { x: number; y: number } }[] }>({ count: 0, recent: [] })
   const height = k.height ?? 150
+  useEffect(() => prepareSfx(event), [event])
 
   useEffect(() => {
     const canvas = ref.current!
@@ -76,6 +78,7 @@ export function EventScene({ event, className = '' }: { event: EventName; classN
     const box = e.currentTarget.getBoundingClientRect(), r = taps.current, prev = r.recent.at(-1)
     if (!reduce && prev && (performance.now() - prev.date) / 1000 < k.rest(r.count)) return
     r.count += 1
+    void playSfx(event)
     r.recent = [...r.recent.slice(-15), { date: performance.now(), at: { x: e.clientX - box.left, y: e.clientY - box.top } }]
     if (reduce) (ref.current as HTMLCanvasElement & { redraw?: () => void }).redraw?.()
   }
@@ -107,30 +110,38 @@ export function EventPicture({ event }: { event: EventName }) {
   return <canvas ref={ref} aria-hidden="true" className="size-full" />
 }
 
-/** What falls over the whole app during an event; it never takes a tap, and under Reduce Motion there is none. */
-export function EventFall() {
+/** iOS EventFall's snowflake in a 22-point box: for the pixel mascots cells, its upper half and middle, 11 wide (a hair over, so no seam shows as it turns); */
+const CRYSTAL = ['....#.#....', '.#...#...#.', '..#..#..#..', '...#.#.#...', '#...###...#', '.#########.']
+const pixelFlake = [...CRYSTAL, ...CRYSTAL.slice(0, -1).reverse()].flatMap((row, y) => [...row].flatMap((c, x) => (c === '#' ? `M${x * 2} ${y * 2}h2.08v2.08h-2.08z` : []))).join('')
+/** for the flat ones six arms, each with its two twigs. */
+const flatFlake = Array.from({ length: 6 }, (_, i) => {
+  const a = (i * Math.PI) / 3, at = (x: number, y: number) => `${(11 + x * Math.cos(a) - y * Math.sin(a)).toFixed(2)} ${(11 + x * Math.sin(a) + y * Math.cos(a)).toFixed(2)}`
+  return `M11 11L${at(0, -9.8)}M${at(-3, -8.6)}L${at(0, -5.8)}L${at(3, -8.6)}`
+}).join('')
+
+/**
+ * What falls over the pages during an event, under every bar of glass; it never takes a tap, and under Reduce Motion there
+ * is none. `className` places it: the layout has one for phones and one inside the desktop's sheet.
+ */
+export function EventFall({ className }: { className: string }) {
   const event = useSettings((s) => s.event), look = useSettings((s) => s.mascot as MascotName)
   const reduce = useReducedMotion()
   const k = kit(event)
   if (!k || reduce) return null
-  const { count, size: [w, h], colors, round, up } = k.fall, flat = isFlat(look)
-  return <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[60] overflow-hidden">
-    {Array.from({ length: count }, (_, i) => {
-      const seed = i * 97.31, speed = 20 + (i % 5) * 8, r = i % 3 === 0 ? w : w - 1
-      const pos = { '--x': `${(seed * 7.3) % 100}vw`, '--fall': `${(window.innerHeight + 24) / speed}s`, '--delay': `-${seed.toFixed(1)}s` } as CSSProperties
-      const piece = { width: round ? r : w, height: round ? r : h, background: `color-mix(in srgb, #${colors[i % colors.length].toString(16).padStart(6, '0')} 70%, transparent)`,
-        borderRadius: round ? '50%' : flat ? `${h / 2}px 0` : 0 }
-      return <span key={i} className={`event-fall ${up ? 'event-fall-up' : ''} ${round ? '' : 'event-fall-tumble'}`} style={pos}><span style={piece} /></span>
-    })}
-    {/* Six-armed snowflakes among it, turning as they fall. */}
-    {Array.from({ length: k.fall.flakes ?? 0 }, (_, i) => {
-      const seed = i * 53.7 + 11, speed = 18 + (i % 4) * 6
-      const pos = { '--x': `${(seed * 5.9) % 100}vw`, '--fall': `${(window.innerHeight + 24) / speed}s`, '--delay': `-${seed.toFixed(1)}s` } as CSSProperties
-      return <span key={`f${i}`} className="event-fall event-fall-tumble" style={pos}>
-        <svg width={10 + (i % 3) * 3} height={10 + (i % 3) * 3} viewBox="-6 -6 12 12" stroke="#9aa6b8" strokeWidth="1.2" strokeLinecap="round" opacity="0.8">
-          <path d="M0-5V5M-4.3-2.5 4.3 2.5M-4.3 2.5 4.3-2.5" />
+  const { count, size: [w, h], colors, round, up, flakes = 0 } = k.fall, flat = isFlat(look)
+  return <div aria-hidden="true" className={`event-sky pointer-events-none fixed inset-0 overflow-hidden ${className}`}>
+    {/* The same pieces as on iOS, one by one: where each falls, how fast, and how far along it starts. The last are the six-armed snowflakes. */}
+    {Array.from({ length: count + flakes }, (_, i) => {
+      const flake = i >= count, seed = i * 97.31, speed = 20 + (i % 5) * 8, r = i % 3 === 0 ? w : w - 1, side = [44, 55, 66][i % 3] / 3
+      const pos = { '--x': `${(seed * 7.3) % window.innerWidth}px`, '--fall': `${(window.innerHeight + 24) / speed}s`, '--delay': `-${seed.toFixed(1)}s` } as CSSProperties
+      if (flake) return <span key={i} className={`event-fall ${i % 2 ? 'event-fall-back' : 'event-fall-turn'}`} style={pos}>
+        <svg width={side} height={side} viewBox="0 0 22 22" className="event-flake">
+          {flat ? <path d={flatFlake} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /> : <path d={pixelFlake} fill="currentColor" />}
         </svg>
       </span>
+      const piece = { width: round ? r : w, height: round ? r : h, background: `color-mix(in srgb, #${colors[i % colors.length].toString(16).padStart(6, '0')} var(--fall-ink), transparent)`,
+        borderRadius: round ? '50%' : flat ? `${h / 2}px 0` : 0 }
+      return <span key={i} className={`event-fall ${up ? 'event-fall-up' : ''} ${round ? '' : 'event-fall-tumble'}`} style={pos}><span style={piece} /></span>
     })}
   </div>
 }

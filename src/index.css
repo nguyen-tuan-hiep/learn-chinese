@@ -647,6 +647,11 @@ fieldset { min-width: 0; }
 /* The open tab's oval on the clear dock: a quiet grey wash under the filled icon. */
 .dock-bead { background: var(--color-tint-soft); }
 :root.dark .dock-bead { background: var(--pill-on-ink); box-shadow: var(--pill-on-ink-shadow); }
+:root { --sheet-h: calc(100dvh - env(safe-area-inset-top) - 1.25rem); }
+@media (min-width: 48rem) { :root { --sheet-h: min(92dvh, 60rem); } }
+/* A sheet is for reading: paper over most of the glass, so what is behind shows only faintly (iOS WordSheet). */
+:root .liquid-glass.sheet { --lg-tint: color-mix(in srgb, var(--color-paper) 95%, transparent); --lg-sheen: none; border-radius: 2.375rem; }
+@media (max-width: 47.99rem) { :root .liquid-glass.sheet { border-bottom-left-radius: 0; border-bottom-right-radius: 0; } }
 .liquid-glass::before {
   content: '';
   position: absolute;
@@ -699,6 +704,14 @@ fieldset { min-width: 0; }
 /* Loading placeholders. They fade in after a short delay, so a fast load shows no flash,
    while still holding the same space as the real content. */
 @keyframes shimmer { from { background-position: 100% 0 } to { background-position: 0 0 } }
+/* A mascot breathing, from its feet. */
+@keyframes mascot-breathe { to { transform: scale(0.99, 1.025); } }
+.mascot-breathe { transform-origin: 50% 90%; animation: mascot-breathe 1s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .mascot-breathe { animation: none; } }
+/* A page's parts spring into place one after another as it opens (iOS popIn); --i is the part's turn. */
+@keyframes pop-in { from { transform: translateY(26px) scale(0.86); opacity: 0 } }
+.pop-in { animation: pop-in 500ms cubic-bezier(0.3, 1.45, 0.5, 1) calc(var(--i, 0) * 60ms) backwards; }
+@media (prefers-reduced-motion: reduce) { .pop-in { animation: none; } }
 .skeleton-page { animation: fade 240ms ease-out 120ms both; }
 .skeleton {
   background: linear-gradient(90deg, var(--color-fill) 30%, color-mix(in oklab, var(--color-fill), var(--color-secondary-label) 22%) 50%, var(--color-fill) 70%);
@@ -758,6 +771,14 @@ fieldset { min-width: 0; }
 .event-fall-up { animation-name: event-rise; }
 .event-fall > span { display: block; animation: event-sway 4.49s ease-in-out var(--delay) infinite alternate; }
 .event-fall-tumble > span { animation: event-sway 4.49s ease-in-out var(--delay) infinite alternate, event-spin 7.85s linear var(--delay) infinite, event-flip 0.92s ease-in-out var(--delay) infinite alternate; }
+/* A snowflake turns slowly, one to the left and the next to the right. The svg turns: the span around it sways. */
+.event-fall-turn svg { animation: event-spin 14s linear infinite; }
+.event-fall-back svg { animation: event-spin 14s linear infinite reverse; }
+/* Fuller on white paper, where a thin one is lost. */
+.event-sky { --fall-ink: 100%; }
+.event-flake { display: block; color: #86b2de; opacity: 0.75; }
+:root.dark .event-sky { --fall-ink: 70%; }
+:root.dark .event-flake { color: #8fbce6; opacity: 0.6; }
 @keyframes event-fall { from { translate: 0 -12px } to { translate: 0 calc(100vh + 12px) } }
 @keyframes event-rise { from { translate: 0 calc(100vh + 12px) } to { translate: 0 -12px } }
 @keyframes event-sway { from { translate: -10px 0 } to { translate: 10px 0 } }
@@ -781,5 +802,9 @@ fieldset { min-width: 0; }
 .bar-fill[data-empty] { min-width: 0; }
 
 /* The event's dressing over a green button (PillDressing.tsx): past its edges, taking no clicks. */
-@layer components { .cta { position: relative; } }
+@layer components {
+  .cta { position: relative; }
+  /* What an event sets on a full-width button (Santa's hat, a bat) stands clear of what is above it. */
+  :root[data-event] :is(.cta.w-full, .hat-room) { margin-top: 10px; }
+}
 .pill-dress { position: absolute; left: -8px; top: -26px; width: calc(100% + 16px); height: calc(100% + 38px); pointer-events: none; }

@@ -15,8 +15,11 @@ export const path = (d: Shape) => {
   if (!p) { p = new Path2D(d); cache.set(d, p) }
   return p
 }
+/** Snow, and its shade, turn pale blue on the light theme's white page, where white is lost (iOS Color.scene). */
+const SNOW: Record<number, [day: number, night: number]> = { 0xf4f9fd: [0xe0ecf7, 0xf0f7fc], 0xeaf4fb: [0xe0ecf7, 0xf0f7fc], 0xc4d8f0: [0xb5cee9, 0xbed4ef], 0xb7d0ee: [0xb5cee9, 0xbed4ef] }
+const scene = (n: number) => SNOW[n]?.[document.documentElement.classList.contains('dark') ? 1 : 0] ?? n
 export const hex = (n: number, a = 1) => a === 1 ? `#${n.toString(16).padStart(6, '0')}` : `rgb(${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255} / ${a})`
-const paint = (c: Paint) => (typeof c === 'number' ? hex(c) : c)
+const paint = (c: Paint) => (typeof c === 'number' ? hex(scene(c)) : c)
 
 export const rect = (x: number, y: number, w: number, h: number) => { const p = new Path2D(); p.rect(x, y, w, h); return p }
 export const ellipse = (x: number, y: number, w: number, h: number) => { const p = new Path2D(); p.ellipse(x + w / 2, y + h / 2, Math.abs(w / 2), Math.abs(h / 2), 0, 0, Math.PI * 2); return p }
@@ -79,10 +82,15 @@ export class G {
     if (s.dash) { c.setLineDash(s.dash); c.lineDashOffset = s.phase ?? 0 }
     c.stroke(path(p)); c.restore()
   }
-  /** Text centred at (x, y), as `ctx.draw(Text, at:)`. */
-  text(t: string, x: number, y: number, font: string, col: Paint) {
+  /** Text centred at (x, y), as `ctx.draw(Text, at:)`; or with (x, y) its bottom left `corner`. */
+  text(t: string, x: number, y: number, font: string, col: Paint, corner = false) {
     const c = this.begin()
-    c.font = font; c.fillStyle = paint(col); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, x, y); c.restore()
+    c.font = font; c.fillStyle = paint(col); c.textAlign = corner ? 'left' : 'center'; c.textBaseline = corner ? 'bottom' : 'middle'; c.fillText(t, x, y); c.restore()
+  }
+  /** A small picture, its pixels kept square. */
+  image(p: CanvasImageSource, x: number, y: number, w: number, h: number) {
+    const c = this.begin()
+    c.imageSmoothingEnabled = false; c.drawImage(p, x, y, w, h); c.restore()
   }
 
   // The shorthands of Icons.swift.

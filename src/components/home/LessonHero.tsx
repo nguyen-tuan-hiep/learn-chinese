@@ -1,4 +1,4 @@
-import { Baobao } from '@/components/mascot/Baobao'
+import { LiveMascot } from '@/components/mascot/LiveMascot'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import type { CourseModel } from '@/lib/courseModel'
@@ -12,7 +12,7 @@ export function LessonHero({ current, next }: Pick<CourseModel, 'current' | 'nex
   const reduce = useReducedMotion()
   if (!current || !next) {
     return <section className="glass flex h-full flex-col items-start rounded-[1.625rem] p-5">
-      <Baobao mood="starry" className="size-24" />
+      <LiveMascot pose="cheer" size={96} />
       <h2 className="mt-3 text-title1">You have finished the whole path</h2>
       <p className="mt-1 text-callout opacity-70">Keep reviewing your word cards so they stay fresh.</p>
       <ButtonLink to="/review" size="lg" className="mt-5">Review<ArrowRight aria-hidden="true" className="size-4" /></ButtonLink>
@@ -30,7 +30,7 @@ export function LessonHero({ current, next }: Pick<CourseModel, 'current' | 'nex
           : <h2 className="mt-1 font-display text-title2 font-black text-balance">{next.detail}</h2>}
         {onLesson && current.subtitle && <p className="mt-0.5 line-clamp-2 text-subhead font-semibold text-secondary-label">{current.subtitle}</p>}
       </div>
-      <Baobao mood="happy" className="size-[4.75rem] shrink-0" />
+      <LiveMascot pose="reading" size={76} />
     </div>
     <div className="flex items-center gap-2.5">
       <span aria-hidden="true" className="bar-track h-3.5 flex-1">

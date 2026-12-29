@@ -16,7 +16,7 @@ function hadReviewDeck() {
 export function ReviewSkeleton() {
   const deck = hadReviewDeck()
   return <SkeletonPage label="Loading review cards" className="mx-auto w-full max-w-2xl space-y-6 pt-6 pb-10 sm:pt-8">
-    <PageHeader eyebrow="Flashcards · spaced repetition" title="Review" aside={deck && <Block className="h-11 w-60 max-w-full rounded-full" />} />
+    <PageHeader eyebrow="Flashcards · spaced repetition" title="Review" pose="hello" aside={deck && <Block className="h-11 w-60 max-w-full rounded-full" />} />
     {deck ? <>
       <div className="flex items-center gap-3"><Block className="h-1.5 flex-1 rounded-full" /><Line className="text-subhead" w="2.5rem" /></div>
       <Card raised className="flex h-[340px] flex-col items-center justify-center gap-5 rounded-panel sm:h-[380px]">

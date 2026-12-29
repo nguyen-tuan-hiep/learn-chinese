@@ -1,3 +1,4 @@
+import { playSfx } from '@/lib/sfx'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Check } from 'lucide-react'
@@ -132,7 +133,7 @@ export function StreakCelebration({ streak, days, close }: { streak: number; day
     if (reduce) return
     // Baobao stands 0.7 s with yesterday's count; leaps, catching fire at the top; lands; the count rolls and today stamps.
     const at = [[2, 0.7 + APEX], [3, 0.7 + APEX + 0.75], [4, 0.7 + APEX + 0.75 + 0.6]]
-    const ids = at.map(([s, sec]) => setTimeout(() => setStep(s), sec * 1000))
+    const ids = at.map(([s, sec]) => setTimeout(() => { setStep(s); if (s === 3) void playSfx('goal') }, sec * 1000))
     return () => ids.forEach(clearTimeout)
   }, [reduce])
   useEffect(() => { if (step >= 4) button.current?.focus() }, [step])

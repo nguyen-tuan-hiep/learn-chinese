@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { Check } from 'lucide-react'
 import { useSettings } from '@/store/settings'
 import { Landmark } from '@/components/home/JourneyList'
 import { LessonPath } from './LessonPath'
 import type { CourseLevel } from '@/lib/courseModel'
 import { CollapsiblePanel } from '@/components/ui/Disclosure'
-import { ListGroup } from '@/components/ui/ListGroup'
 import { levelColor } from '@/lib/palette'
 import { LessonRow } from './LessonRow'
 import { NowBadge } from '@/components/ui/NowBadge'
@@ -39,6 +38,8 @@ export function LevelPanel({ level, focus, onSkip, onLearn }: {
   const panelId = `level-panel-${level.id}`
   const title = level.shortTitle
   const list = useSettings((st) => st.lessonLayout) === 'list'
+  // The lesson to do next on this level: the first not yet done.
+  const current = level.lessons.find((l) => l.status === 'current' || l.status === 'todo')?.id
   const share = level.words ? level.wordsLearned / level.words : 0
   const ring = 2 * Math.PI * 18.5
   // iOS LevelSection: the level as a raised row that opens into its lessons, a path of stops under its card, or a list inside it.
@@ -67,13 +68,13 @@ export function LevelPanel({ level, focus, onSkip, onLearn }: {
     style={{ '--tint': levelColor(level.level), '--deep': 'oklch(from var(--tint) calc(l - 0.12) calc(c + 0.06) h)' } as CSSProperties}>
     {header}
     <CollapsiblePanel id={panelId} labelledBy={headingId} expanded={expanded}>
-      {list ? <div className="px-2 pb-3 sm:px-3">
-        <ListGroup clip={false} className="rounded-3xl! border-0! bg-transparent! shadow-none!">
-          <motion.div className="flex flex-col [&>:first-child_.rail-top]:hidden [&>:last-child_.rail-bot]:hidden" initial="hidden" animate={expanded ? 'show' : 'hidden'}
-            variants={{ hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : 0.03, delayChildren: 0.05 } } }}>
-            {level.lessons.map((lesson) => <LessonRow key={lesson.id} lesson={lesson} onSkip={onSkip} onLearn={onLearn} />)}
-          </motion.div>
-        </ListGroup>
+      {list ? <div className="relative">
+        {/* As in a Threads thread: the numbers hang on a line running down from the level's picture, the titles under its name. */}
+        <span aria-hidden="true" className="absolute -top-1.5 bottom-[30px] left-[36.5px] w-[3px] rounded-full bg-separator" />
+        {level.lessons.map((lesson, i) => <Fragment key={lesson.id}>
+          {i > 0 && <span aria-hidden="true" className="ml-[76px] block h-0.5 bg-separator" />}
+          <LessonRow lesson={lesson} current={lesson.id === current} onSkip={onSkip} onLearn={onLearn} />
+        </Fragment>)}
       </div> : <div className="pt-6 pb-2"><LessonPath level={level} onLearn={onLearn} /></div>}
     </CollapsiblePanel>
   </section>

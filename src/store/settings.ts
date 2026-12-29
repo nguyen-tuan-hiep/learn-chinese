@@ -44,6 +44,8 @@ interface Settings {
   /** Review cards (iOS card options): what the front asks from, and a field to type the pinyin before turning it. */
   cardFront: 'hanzi' | 'meaning'
   typePinyin: boolean
+  /** Short sounds for words learned, answers, a finished lesson, the daily goal and a tap on an event's scene. */
+  soundEffects: boolean
   /** Scheduler model associated with the persisted parameters. */
   fsrsModel: typeof FSRS_MODEL_VERSION
   /** Exact FSRS-6 parameters used for scheduling; persisted so backups are reproducible. */
@@ -72,6 +74,7 @@ export const useSettings = create<Settings>()(
       lessonLayout: 'path',
       cardFront: 'hanzi',
       typePinyin: false,
+      soundEffects: true,
       ...DEFAULT_SRS_SETTINGS,
       set: (patch) => set(patch),
     }),
@@ -80,8 +83,8 @@ export const useSettings = create<Settings>()(
       // Numbering started over; settings saved under an older number are kept as they are.
       version: 0,
       migrate: (state) => state as Settings,
-      partialize: ({ dailyMinutes, speechRate, theme, mascot, event, voice, sidebarCollapsed, lessonLayout, cardFront, typePinyin, fsrsModel, fsrsWeights, desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes }) => ({
-        dailyMinutes, speechRate, theme, mascot, event, voice, sidebarCollapsed, lessonLayout, cardFront, typePinyin,
+      partialize: ({ dailyMinutes, speechRate, theme, mascot, event, voice, sidebarCollapsed, lessonLayout, cardFront, typePinyin, soundEffects, fsrsModel, fsrsWeights, desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes }) => ({
+        dailyMinutes, speechRate, theme, mascot, event, voice, sidebarCollapsed, lessonLayout, cardFront, typePinyin, soundEffects,
         fsrsModel, fsrsWeights, desiredRetention, newCardsPerDay, maximumInterval, learnAheadMinutes,
       }),
     },

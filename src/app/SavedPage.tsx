@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { BackBar } from '@/components/ui/BackBar'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { Bookmark, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Bookmark, ChevronRight, Plus } from 'lucide-react'
+import { AppIcon } from '@/components/ui/AppIcon'
 import { LargeTitle } from '@/components/ui/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Pinyin } from '@/components/hanzi/Pinyin'
@@ -32,7 +33,7 @@ export function SavedPage() {
   const action = 'grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-secondary-label hover:bg-fill hover:text-label'
 
   return <div className="mx-auto w-full min-w-0 space-y-7 pt-3 pb-10 sm:pt-4 md:pt-0">
-    <LargeTitle eyebrow={count(shown.length)} title="Saved" />
+    <LargeTitle eyebrow={count(shown.length)} title="Saved" pose="saved" />
     <div className="glass overflow-hidden rounded-[1.375rem]!">
       <Link to="/saved/all" className={row}>
         <CollectionIcon icon="bookmark" color="orange" />
@@ -46,7 +47,7 @@ export function SavedPage() {
         <h2 className="font-display text-[1.375rem] font-black">Collections</h2>
         <span className="text-subhead tabular-nums text-secondary-label">{lists.length + 1}</span>
       </div>
-      <ul className="space-y-2.5">
+      <ul className="space-y-4">
         {[{ id: DEFAULT_LIST, name: 'Default' } as WordList, ...lists].map((l) => <li key={l.id} className="glass flex items-center overflow-hidden rounded-[1.375rem]! pr-2">
           <Link to={`/saved/${encodeURIComponent(l.id)}`} className={row}>
             <CollectionIcon icon={l.icon} color={l.color} />
@@ -54,8 +55,8 @@ export function SavedPage() {
           </Link>
           {/* Default can't be renamed or deleted. */}
           {l.id !== DEFAULT_LIST && <>
-            <button type="button" aria-label={`Edit ${l.name}`} onClick={() => setEditing(l)} className={action}><Pencil aria-hidden="true" className="size-4" /></button>
-            <button type="button" aria-label={`Delete ${l.name}`} onClick={() => setDeleting(l)} className={action}><Trash2 aria-hidden="true" className="size-4" /></button>
+            <button type="button" aria-label={`Edit ${l.name}`} onClick={() => setEditing(l)} className={action}><AppIcon name="edit" className="size-6" /></button>
+            <button type="button" aria-label={`Delete ${l.name}`} onClick={() => setDeleting(l)} className={action}><AppIcon name="trash" className="size-6" /></button>
           </>}
           {l.id === DEFAULT_LIST && <ChevronRight aria-hidden="true" className="mr-2 size-4 text-tertiary-label" />}
         </li>)}
@@ -97,7 +98,7 @@ export function SavedWordsPage() {
 
   return <div className="mx-auto w-full min-w-0 space-y-6 pb-10">
     <BackBar to="/saved" label="Back to Saved" />
-    <LargeTitle eyebrow={count(rows.length)} title={title} />
+    <LargeTitle eyebrow={count(rows.length)} title={title} pose="saved" />
     {!rows.length && <div className="glass-card flex flex-col items-center gap-3 rounded-3xl px-6 py-10 text-center">
       <span className="grid size-14 place-items-center rounded-full bg-tint-soft text-tint-text"><Bookmark aria-hidden="true" className="size-6" /></span>
       <p className="text-headline font-semibold">No words here yet</p>
@@ -124,7 +125,7 @@ export function SavedWordsPage() {
         </li>
       })}
     </ul>}
-    <Sheet open={!!open} onClose={() => setOpen(null)} label={open ? `How to write ${open.hanzi}` : 'How to write'}>
+    <Sheet open={!!open} onClose={() => setOpen(null)} label={open ? `How to write ${open.hanzi}` : 'How to write'} tall>
       {open && <StrokeOrderGuide key={open.id} hanzi={open.hanzi} pinyin={open.pinyin} meaning={open.meaning} wordId={open.id} onClose={() => setOpen(null)} />}
     </Sheet>
   </div>

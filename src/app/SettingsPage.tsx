@@ -1,3 +1,4 @@
+import { playSfx } from '@/lib/sfx'
 import { useEffect, useState, type ReactNode } from 'react'
 import { BackBar } from '@/components/ui/BackBar'
 import { Navigate, useParams } from 'react-router-dom'
@@ -11,10 +12,11 @@ import { SyncSettings } from '@/components/SyncSettings'
 import { IconBadge } from '@/components/settings/IconBadge'
 import { AppearanceSettings } from '@/components/settings/Appearance'
 import type { IconName } from '@/components/ui/AppIcon'
-import type { Mood } from '@/components/mascot/Baobao'
+import type { PoseName } from '@/components/mascot/poses'
 import { AISetup } from './ChatPage'
 import { getKey } from '@/lib/gemini'
 import { useSync } from '@/lib/sync'
+import { InstallGuide } from '@/components/settings/InstallGuide'
 import { SrsSettings } from '@/components/settings/SrsSettings'
 import { SettingsSection, StackedRow } from '@/components/settings/SettingsSection'
 import { startAchievementsOver } from '@/lib/achievements'
@@ -28,15 +30,18 @@ const RATES = [{ v: 0.4, note: 'Very slow, to catch each tone' }, { v: 0.6, note
 
 /** The pages Settings is split into, one per topic, as on iOS (SettingsPage). */
 const PAGES = {
-  goals: { title: 'Daily Goal', icon: 'target', mood: 'happy' },
-  repetition: { title: 'Spaced Repetition', icon: 'brain', mood: 'thinking' },
-  appearance: { title: 'Appearance', icon: 'theme', mood: 'starry' },
-  sound: { title: 'Sound & Voice', icon: 'sound', mood: 'happy' },
-  ai: { title: 'AI', icon: 'ai', mood: 'thinking' },
-  sync: { title: 'Sync', icon: 'cloud', mood: 'cool' },
-  data: { title: 'Backup & Data', icon: 'backup', mood: 'idle' },
-} satisfies Record<string, { title: string; icon: IconName; mood: Mood }>
+  goals: { title: 'Daily Goal', icon: 'target', pose: 'goal' },
+  repetition: { title: 'Spaced Repetition', icon: 'brain', pose: 'cards' },
+  appearance: { title: 'Appearance', icon: 'theme', pose: 'paint' },
+  sound: { title: 'Sound & Voice', icon: 'sound', pose: 'headphones' },
+  ai: { title: 'AI', icon: 'ai', pose: 'robot' },
+  sync: { title: 'Sync', icon: 'cloud', pose: 'sync' },
+  data: { title: 'Backup & Data', icon: 'backup', pose: 'backup' },
+  install: { title: 'Install App', icon: 'phone', pose: 'reading' },
+} satisfies Record<string, { title: string; icon: IconName; pose: PoseName }>
 type Page = keyof typeof PAGES
+/** Opened from its own icon, as main.tsx marks it. */
+const installed = () => document.documentElement.classList.contains('standalone')
 
 /** A row of the index: the page's icon and name, what it is set to now, and a chevron. */
 function PageLink({ page, value }: { page: Page; value?: ReactNode }) {
@@ -53,7 +58,7 @@ export function SettingsPage() {
   if (page && !(page in PAGES)) return <Navigate to="/settings" replace />
   if (page) return <SettingsSubpage page={page as Page} />
   return <div className="mx-auto w-full min-w-0 pt-3 pb-10 sm:pt-4 md:pt-0">
-    <LargeTitle eyebrow="Make it yours" title="Settings" mood="cool" />
+    <LargeTitle eyebrow="Make it yours" title="Settings" pose="settings" />
     <Stagger gap={0.07}>
       <SettingsSection title="Learning">
         <PageLink page="goals" value={`${s.dailyMinutes} min`} />
@@ -63,6 +68,7 @@ export function SettingsPage() {
         <PageLink page="appearance" value={s.theme[0].toUpperCase() + s.theme.slice(1)} />
         <PageLink page="sound" value={`${s.speechRate}×`} />
         <PageLink page="ai" value={getKey() ? 'Gemini' : 'No key'} />
+        {!installed() && <PageLink page="install" />}
       </SettingsSection>
       <SettingsSection title="Your progress">
         <PageLink page="sync" value={sync.error ? 'Error' : sync.key ? 'On' : 'Off'} />
@@ -74,10 +80,10 @@ export function SettingsPage() {
 
 /** One page of Settings, with a way back to the list. */
 function SettingsSubpage({ page }: { page: Page }) {
-  const { title, mood } = PAGES[page]
+  const { title, pose } = PAGES[page]
   return <div className="mx-auto w-full min-w-0 pb-10">
     <BackBar to="/settings" label="Back to Settings" />
-    <LargeTitle eyebrow={page === 'repetition' ? 'Settings · FSRS-6' : 'Settings'} title={title} mood={mood} />
+    <LargeTitle eyebrow={page === 'repetition' ? 'Settings · FSRS-6' : 'Settings'} title={title} pose={pose} />
     <Stagger gap={0.07}>
       {page === 'goals' && <GoalSettings />}
       {page === 'repetition' && <SrsSettings />}
@@ -86,6 +92,7 @@ function SettingsSubpage({ page }: { page: Page }) {
       {page === 'ai' && <div className="mt-7"><AISetup /></div>}
       {page === 'sync' && <SyncSettings />}
       {page === 'data' && <DataSettings />}
+      {page === 'install' && <InstallGuide />}
     </Stagger>
   </div>
 }
@@ -115,6 +122,7 @@ function SoundSettings() {
   // A rate saved by the old slider (any 0.1 step) shows as the nearest preset.
   const rate = RATES.reduce((a, b) => (Math.abs(b.v - s.speechRate) < Math.abs(a.v - s.speechRate) ? b : a))
   return (
+  <>
   <SettingsSection title="Voice" clip={false}>
     <StackedRow icon={<IconBadge icon="speed" />} title="Speed">
       <Segmented label="Speech speed" fill className="max-w-full" value={String(rate.v)} onChange={(v) => s.set({ speechRate: Number(v) })}
@@ -160,6 +168,18 @@ function SoundSettings() {
       </div>
     )}
   </SettingsSection>
+  <SettingsSection title="Effects" footer="Short sounds when you learn words, answer a card, finish a lesson, reach your daily goal or tap an event's scene on Home. The voice that reads words aloud stays on.">
+    <ListRow
+      leading={<IconBadge icon="note" />}
+      title="Sound effects"
+      trailing={<button type="button" role="switch" aria-checked={s.soundEffects} aria-label="Sound effects"
+        onClick={() => { s.set({ soundEffects: !s.soundEffects }); void playSfx('learned') }}
+        className={`flex h-8 w-13 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors ${s.soundEffects ? 'bg-[#58cc02]' : 'bg-separator'}`}>
+        <span className={`size-7 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.25)] transition-transform duration-200 ${s.soundEffects ? 'translate-x-5' : ''}`} />
+      </button>}
+    />
+  </SettingsSection>
+  </>
   )
 }
 

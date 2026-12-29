@@ -24,7 +24,7 @@ export function JourneyList({ levels, done, total }: Pick<CourseModel, 'levels'>
         <h2 className="font-display text-title3 font-black">HSK journey</h2>
         <span className="text-footnote font-bold tabular-nums text-secondary-label">{done}/{total} lessons</span>
       </div>
-      <motion.ul className="grid grid-cols-1 gap-3.5 lg:grid-cols-2" initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05, delayChildren: 0.2 } } }}>
+      <motion.ul className="grid grid-cols-1 gap-x-4 gap-y-5 lg:grid-cols-2" initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05, delayChildren: 0.2 } } }}>
         {levels.map((level) => {
           const now = level.lessons.some((l) => l.status === 'current')
           return <motion.li key={level.id} variants={riseIn}>

@@ -39,7 +39,7 @@ export function RatingBar({ card, onRate, disabled = false }: { card: StoredCard
     return () => window.removeEventListener('keydown', onKey)
   }, [onRate, disabled])
 
-  return <div role="group" aria-label="How well did you remember it?" className="grid grid-cols-4 gap-2">
+  return <div role="group" aria-label="How well did you remember it?" className="hat-room grid grid-cols-4 gap-2">
     {LABELS.map(({ grade, label, bg, ink }) => {
       const wait = formatInterval(preview[grade].card.due.getTime() - now.getTime())
       return <button key={grade} type="button" disabled={disabled} onClick={() => onRate(grade)} aria-label={`${label}, again in ${wait}`}

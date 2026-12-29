@@ -110,7 +110,7 @@ export function StatsPage() {
   const big = picked === null ? data.studied.filter((c) => c.stability >= 7).length : data.counts[picked]
 
   return <div className="mx-auto w-full min-w-0 space-y-7 pt-3 pb-10 sm:pt-4 md:pt-0">
-    <LargeTitle eyebrow="Your progress" title="Stats" mood="starry" />
+    <LargeTitle eyebrow="Your progress" title="Stats" pose="stats" />
 
     <Section title="Today">
       <Bar value={minutesToday / Math.max(1, goal)} />
