@@ -1,11 +1,14 @@
-import { useReducedMotion } from 'framer-motion'
+import { useEffect } from 'react'
+import { useAnimate, useReducedMotion, type AnimationOptions, type DOMKeyframesDefinition } from 'framer-motion'
+import { burst } from '@/components/ui/burst'
 import { useClock } from '@/lib/useClock'
 import { Baobao, type Mood } from './Baobao'
+import { LiveMascot } from './LiveMascot'
+import { FRAME, INSET, UNDERFOOT } from './poses'
 import { SPARKLE } from './Sparkle'
 
 /** Baobao's face for each answer (1 Again, 2 Hard, 3 Good, 4 Easy). */
 export const ratingMood: Record<1 | 2 | 3 | 4, Exclude<Mood, 'idle'>> = { 1: 'sad', 2: 'thinking', 3: 'happy', 4: 'starry' }
-
 
 /**
  * Baobao reacting to an answer, each with its own motion (iOS Mascot.swift): a shiver for Again, a slow puzzled wobble
@@ -33,4 +36,36 @@ export function RatingReaction({ rating, className = '' }: { rating: 1 | 2 | 3 |
       <Baobao mood={ratingMood[rating]} className="size-full" />
     </div>
   </div>
+}
+
+/** What the header's Baobao does at each answer (iOS RatingReaction.intro): shakes his head, cocks it, jumps, jumps with a full turn. */
+const MOVES: Record<1 | 2 | 3 | 4, [DOMKeyframesDefinition, AnimationOptions]> = {
+  1: [{ x: [0, 4, -4, 3, -2, 1, 0], rotate: [0, 6, -5, 4, -3, 1, 0] }, { duration: 0.55 }],
+  2: [{ rotate: [0, 11, 8] }, { duration: 0.4 }],
+  3: [{ y: [0, 0, -14, 0, 0], scaleX: [1, 1.08, 0.94, 1.07, 1], scaleY: [1, 0.92, 1.06, 0.93, 1] }, { duration: 0.6, times: [0, 0.17, 0.45, 0.75, 1] }],
+  // The turn ends at 0, so coming to rest doesn't unwind it.
+  4: [{ y: [0, 0, -19, 0, 0], rotate: [-360, -360, -180, 0, 0], scaleX: [1, 1.08, 0.95, 1.08, 1], scaleY: [1, 0.92, 1.05, 0.92, 1] }, { duration: 0.75, times: [0, 0.13, 0.47, 0.8, 1] }],
+}
+
+/**
+ * Review's one Baobao, in the page's header (iOS ReviewMascot): calm while he waits, reacting to the answer just given.
+ * He stays the same Baobao: his face changes and he moves, never swapped for another. A new `reaction` object plays again.
+ */
+export function ReviewMascot({ reaction = null }: { reaction?: { rating: 1 | 2 | 3 | 4 } | null }) {
+  const reduce = useReducedMotion()
+  const [body, animate] = useAnimate<HTMLSpanElement>()
+  useEffect(() => {
+    if (reduce) return
+    if (!reaction) { void animate(body.current, { x: 0, y: 0, rotate: 0, scaleX: 1, scaleY: 1 }, { type: 'spring', duration: 0.35, bounce: 0.2 }); return }
+    void animate(body.current, ...MOVES[reaction.rating])
+    if (reaction.rating > 2) burst(body.current, reaction.rating === 4 ? 100 : 70)
+  }, [reaction, reduce, animate, body])
+  // The box of the other pages' posing mascot, so he sits where theirs does.
+  const k = 80 / 200
+  return <span aria-hidden="true" className="relative inline-block shrink-0" style={{ width: FRAME.w * k, height: (FRAME.h - UNDERFOOT) * k }}>
+    {/* Turned about his middle on Easy, about his feet otherwise. */}
+    <span ref={body} className="absolute size-20" style={{ left: INSET.x * k, top: INSET.y * k, transformOrigin: reaction?.rating === 4 ? '50% 55%' : '50% 84%' }}>
+      <LiveMascot mood={reaction ? ratingMood[reaction.rating] : 'idle'} size={80} className="absolute inset-0" />
+    </span>
+  </span>
 }

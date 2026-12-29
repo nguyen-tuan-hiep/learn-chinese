@@ -14,18 +14,19 @@ export function Segmented<T extends string>({ options, value, onChange, label, f
   options: readonly SegmentOption<T>[]; value: T; onChange: (value: T) => void; label: string; fill?: boolean; className?: string
 }) {
   const bar = useRef<HTMLDivElement>(null)
-  const [pill, setPill] = useState<{ x: number; width: number } | null>(null)
+  const [pill, setPill] = useState<{ x: number; width: number; resized: boolean } | null>(null)
   const first = useRef(true)
 
   useLayoutEffect(() => {
     const el = bar.current
     if (!el) return
-    const measure = () => {
+    const measure = (resized: boolean) => {
       const on = el.querySelector<HTMLElement>('[aria-pressed="true"]')
-      setPill(on ? { x: on.offsetLeft, width: on.offsetWidth } : null)
+      setPill((was) => (!on ? null : was?.x === on.offsetLeft && was.width === on.offsetWidth ? was : { x: on.offsetLeft, width: on.offsetWidth, resized }))
     }
-    measure()
-    const observer = new ResizeObserver(measure)
+    measure(false)
+    // A bar changing size takes its pill along at once: springing after it, the pill would trail outside the bar.
+    const observer = new ResizeObserver(() => measure(true))
     observer.observe(el)
     return () => observer.disconnect()
   }, [value, options.length])
@@ -60,7 +61,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, f
   return <div ref={bar} role="group" aria-label={label} style={{ maskImage: fade, WebkitMaskImage: fade }}
     className={`scrollbar-none relative flex gap-1 rounded-2xl seg-track p-1 pb-[7px] ${fill ? '' : 'overflow-x-auto'} ${className}`}>
     {pill && <motion.span aria-hidden="true" initial={false} animate={{ x: pill.x, width: pill.width }}
-      transition={first.current ? { duration: 0 } : spring.snappy}
+      transition={first.current || pill.resized ? { duration: 0 } : spring.snappy}
       className="pointer-events-none absolute top-1 bottom-[7px] left-0 rounded-xl seg-pill" />}
     {options.map((option) => {
       const on = option.value === value

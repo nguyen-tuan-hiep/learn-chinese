@@ -82,7 +82,7 @@ export function PinyinChart() {
       <span className="sr-only">Find a syllable</span>
       <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-secondary-label" />
       <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="zhang, zhang3, lü"
-        className="min-h-12 w-full rounded-2xl border-2 border-separator bg-(--card-fill) pr-4 pl-10 text-body outline-none focus:border-[#1cb0f6]" />
+        className="min-h-12 w-full rounded-2xl border-2 border-separator bg-(--card-fill) pr-4 pl-10 text-body" />
     </label>
     {hits === null
       ? <div className="max-h-[calc(100dvh-13rem)] overflow-auto border-t-2 border-separator [scrollbar-width:none]">

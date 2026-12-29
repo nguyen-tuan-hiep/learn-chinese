@@ -69,9 +69,9 @@ export const PinyinInput = forwardRef<
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
-          className={`w-full rounded-2xl bg-fill px-4 text-label outline-none transition-shadow placeholder:text-tertiary-label ${
+          className={`w-full rounded-2xl bg-fill px-4 text-label transition-shadow placeholder:text-tertiary-label ${
             size === 'lg' ? 'h-14 text-xl' : 'h-12 text-body'
-          } ${verdict === 'correct' ? 'ring-2 ring-success' : verdict ? 'ring-2 ring-danger' : 'focus:ring-2 focus:ring-tint'}`}
+          } ${verdict === 'correct' ? 'ring-2 ring-success' : verdict ? 'ring-2 ring-danger' : ''}`}
         />
       </motion.div>
       {!verdict && <div className="mt-3 flex flex-wrap items-center gap-2">

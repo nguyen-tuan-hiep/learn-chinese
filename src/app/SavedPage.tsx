@@ -4,7 +4,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { Bookmark, ChevronRight, Plus } from 'lucide-react'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { LargeTitle } from '@/components/ui/PageHeader'
-import { Button } from '@/components/ui/Button'
+import { askFirst } from '@/components/ui/Confirm'
 import { Pinyin } from '@/components/hanzi/Pinyin'
 import { SpeakButton } from '@/components/hanzi/SpeakButton'
 import { lessonName, WORDS } from '@/data/course'
@@ -26,7 +26,6 @@ function useShown() {
 export function SavedPage() {
   const shown = useShown(), lists = useLists()
   const [editing, setEditing] = useState<WordList | 'new' | null>(null)
-  const [deleting, setDeleting] = useState<WordList | null>(null)
   if (!shown || !lists) return null
   const words = (id: string) => count(shown.filter((s) => inLists(s).includes(id)).length)
   const row = 'flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3.5 px-4 py-2.5 text-left transition-colors active:bg-fill'
@@ -56,7 +55,7 @@ export function SavedPage() {
           {/* Default can't be renamed or deleted. */}
           {l.id !== DEFAULT_LIST && <>
             <button type="button" aria-label={`Edit ${l.name}`} onClick={() => setEditing(l)} className={action}><AppIcon name="edit" className="size-6" /></button>
-            <button type="button" aria-label={`Delete ${l.name}`} onClick={() => setDeleting(l)} className={action}><AppIcon name="trash" className="size-6" /></button>
+            <button type="button" aria-label={`Delete ${l.name}`} onClick={async () => { if (await askFirst({ title: `Delete “${l.name}”?`, text: 'Words that are in no other collection are unsaved.', yes: 'Delete', danger: true })) void removeList(l.id) }} className={action}><AppIcon name="trash" className="size-6" /></button>
           </>}
           {l.id === DEFAULT_LIST && <ChevronRight aria-hidden="true" className="mr-2 size-4 text-tertiary-label" />}
         </li>)}
@@ -70,16 +69,6 @@ export function SavedPage() {
     <CollectionEditor open={!!editing} title={editing === 'new' ? 'New Collection' : 'Edit Collection'} initial={editing && editing !== 'new' ? editing : undefined}
       onClose={() => setEditing(null)}
       onDone={(name, icon, color) => void (editing === 'new' ? addList(name, icon, color) : editing && editList(editing.id, name, icon, color))} />
-    <Sheet open={!!deleting} onClose={() => setDeleting(null)} label="Delete collection">
-      {deleting && <div role="alertdialog" aria-label={`Delete ${deleting.name}?`} className="space-y-4 text-center">
-        <p className="text-headline font-semibold">Delete “{deleting.name}”?</p>
-        <p className="text-subhead text-secondary-label">Words that are in no other collection are unsaved.</p>
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="fill" onClick={() => setDeleting(null)}>Cancel</Button>
-          <Button variant="danger" onClick={() => { void removeList(deleting.id); setDeleting(null) }}>Delete Collection</Button>
-        </div>
-      </div>}
-    </Sheet>
   </div>
 }
 

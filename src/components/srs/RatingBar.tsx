@@ -30,7 +30,7 @@ export function RatingBar({ card, onRate, disabled = false }: { card: StoredCard
   useEffect(() => {
     if (disabled) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey) return
+      if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector('[aria-modal=true]')) return
       if (e.target instanceof HTMLElement && e.target.matches('input, textarea, select, [contenteditable="true"]')) return
       const g = Number(e.key)
       if (g >= 1 && g <= 4) { e.preventDefault(); onRate(g as Grade) }

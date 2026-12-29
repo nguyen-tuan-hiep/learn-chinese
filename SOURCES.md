@@ -2,7 +2,8 @@
 
 ## Giáo trình New HSK (HSK 3.0)
 
-- Mỗi quyển giáo trình là một file JSON do người dùng cung cấp trong `src/data/books/` (`hsk1.json` … `hsk4b.json`, sau này thêm `hsk5a.json`…), dùng chung với app iOS (`Baobao/Resources/Data`). Mỗi bài có tên tiếng Trung và tiếng Việt; mỗi từ có chữ Hán, pinyin, từ loại, nghĩa tiếng Việt và emoji. Một cấp chia hai quyển (4A, 4B) được ghép thành một cấp, số bài đánh tiếp. Xem thêm [`src/data/LICENSES.md`](src/data/LICENSES.md).
+- Mỗi quyển giáo trình là một file JSON do người dùng cung cấp trong `src/data/vocabulary/` (`hsk1.json` … `hsk4b.json`, sau này thêm `hsk5a.json`…), dùng chung với app iOS (`App/Resources/Data`). Mỗi bài có tên tiếng Trung và tiếng Việt; mỗi từ có chữ Hán, pinyin, từ loại, nghĩa tiếng Việt và emoji. Một cấp chia hai quyển (4A, 4B) được ghép thành một cấp, số bài đánh tiếp. Xem thêm [`src/data/LICENSES.md`](src/data/LICENSES.md).
+- Ngữ pháp từng bài nằm trong `src/data/grammar/`, mỗi quyển một file cùng tên và cùng cấu trúc với file từ vựng. Danh sách điểm ngữ pháp theo mục lục của [Tinh Tiệm Xán](https://www.tinhtiemxan.com/grammar?standard=3.0); lời giải thích, ví dụ và bản dịch được viết riêng cho app bằng AI, chưa có giáo viên kiểm tra.
 - Giáo trình HSK 2.0 và tiến độ của nó đã được gỡ khỏi ứng dụng.
 
 ## Cách viết chữ và giao diện

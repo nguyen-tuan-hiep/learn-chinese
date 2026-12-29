@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Check, Eye, Plus, Square, Play, Volume2, X } from 'lucide-react'
-import { AppIcon, type IconName } from '@/components/ui/AppIcon'
+import { AppIcon, OnOffIcon, type IconName } from '@/components/ui/AppIcon'
+import { Unfold } from '@/components/ui/Disclosure'
 import { WORDS } from '@/data/course'
 import type { Word } from '@/data/types'
 import { hanCount, hasHan, pair, type BlockKind, type Example, type Pair, type Part, type WordCard } from '@/lib/chatParts'
@@ -72,13 +73,16 @@ if (import.meta.env.DEV) {
 }
 
 type Open = (word: Word) => void
+const STOP = /^[，。？！、；：”’）》]$/
 /** Chinese whose course words open their sheet; underlined in short sentences, not in a reading, where nearly every word is one. */
 function Hanzi({ text, onWord, underline = false }: { text: string; onWord?: Open; underline?: boolean }) {
   const words = useMemo(() => courseWords(text), [text])
   return <span lang="zh-CN">{words.map((w, i) => {
-    const word = onWord && byHanzi.get(w)
-    return word ? <button key={i} type="button" onClick={(e) => { e.stopPropagation(); onWord(word) }} aria-label={`${w}, open this word`}
-      className={`cursor-pointer select-text ${underline ? 'underline decoration-[#1cb0f6] decoration-1 underline-offset-4' : ''}`}>{w}</button> : w
+    const word = onWord && byHanzi.get(w), stop = STOP.test(words[i + 1] ?? '') ? words[i + 1] : ''
+    if (i && STOP.test(w) && onWord && byHanzi.has(words[i - 1])) return null // drawn with the word before it
+    // A line may break after a button, even before a full stop: the two are kept together.
+    return word ? <span key={i} className="whitespace-nowrap"><button type="button" onClick={(e) => { e.stopPropagation(); onWord(word) }} aria-label={`${w}, open this word`}
+      className={`cursor-pointer select-text ${underline ? 'underline decoration-[#1cb0f6] decoration-1 underline-offset-4' : ''}`}>{w}</button>{stop}</span> : w
   })}</span>
 }
 
@@ -366,7 +370,7 @@ function Reading({ lines, onWord }: { lines: Example[]; onWord?: Open }) {
   }
   const speakers = [...new Set(lines.flatMap((l) => l.speaker ?? []))]
   const toggle = (name: string, on: boolean, flip: () => void, icons: [IconName, IconName]) => <button type="button" onClick={flip} aria-pressed={on}
-    className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] px-2.5 text-footnote font-extrabold ${on ? 'border-transparent bg-[color-mix(in_srgb,#1cb0f6_18%,transparent)] text-tint-text' : 'border-separator text-secondary-label'}`}><AppIcon name={icons[on ? 0 : 1]} className="size-[1.125rem]" />{name}</button>
+    className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] px-2.5 text-footnote font-extrabold ${on ? 'border-transparent bg-[color-mix(in_srgb,#1cb0f6_18%,transparent)] text-tint-text' : 'border-separator text-secondary-label'}`}><OnOffIcon icons={icons} on={on} className="size-[1.125rem]" />{name}</button>
   return <div>
     <div className="flex flex-wrap items-center gap-2 pb-2">
       {toggle('Pinyin', pinyin, () => setPinyin(!pinyin), ['eye', 'eyeOff'])}{toggle('Dịch', vi, () => setVi(!vi), ['translate', 'translateOff'])}
@@ -384,8 +388,8 @@ function Reading({ lines, onWord }: { lines: Example[]; onWord?: Open }) {
           <div className="min-w-0 flex-1">
             {l.speaker && <p lang="zh-CN" className={`text-caption font-extrabold ${s.name}`}>{l.speaker}</p>}
             <p className="font-han text-[1.3125rem] leading-snug"><Hanzi text={l.hanzi} onWord={onWord} /></p>
-            {pinyin && <p className="font-pinyin text-footnote font-bold text-tint-text">{l.pinyin}</p>}
-            {vi && l.vi && <p className="text-footnote font-semibold text-secondary-label">{l.vi}</p>}
+            <Unfold show={pinyin} className="font-pinyin font-bold text-tint-text">{l.pinyin}</Unfold>
+            {l.vi && <Unfold show={vi} className="font-semibold text-secondary-label">{l.vi}</Unfold>}
           </div>
           <Listen text={l.hanzi} size="size-7" className={r ? DEEP[s.tint] : 'text-[#1cb0f6]'} />
         </div>

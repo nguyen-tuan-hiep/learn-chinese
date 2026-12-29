@@ -12,7 +12,7 @@ Web app tự học từ vựng tiếng Trung: phát âm, từ vựng theo giáo 
 |---|---|
 | `/` | Trang chủ: gợi ý học tiếp theo tiến độ. |
 | `/pronunciation` | Luyện âm, thanh điệu và gõ pinyin. Người mới nên bắt đầu ở đây (`/start` chuyển tới phần phù hợp). |
-| `/lesson` | Giáo trình New HSK 1, 2, 3, 4A, 4B. Mỗi bài là một danh sách từ mới kèm nghe, nét chữ. |
+| `/lesson` | Giáo trình New HSK 1, 2, 3, 4A, 4B. Mỗi bài có hai phần: Vocabulary (từ mới kèm nghe, nét chữ) và Grammar (`?tab=grammar`: từng điểm ngữ pháp, hỏi thêm AI). |
 | `/review` | Ôn tập ngắt quãng theo thuật toán FSRS. |
 | `/practice` | Trò chơi ngắn với từ đã học: ghép cặp, nghe, thanh điệu, từ hay quên. Không lưu điểm. |
 | `/radicals` | Bộ thủ và các chữ chứa chúng. |

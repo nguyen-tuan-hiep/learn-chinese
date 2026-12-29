@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Check, Copy, Eye, Pencil, Volume2 } from 'lucide-react'
 import { speak } from '@/lib/speech'
 import { db } from '@/lib/db'
 import { getScheduler } from '@/lib/srs'
-import { explain, keptAnswer, ready, useGemini, type Answer, type Compare } from '@/lib/gemini'
+import { explain, getLimit, getModel, keptAnswer, ready, usage, useGemini, type Answer, type Compare } from '@/lib/gemini'
 import { chatParts } from '@/lib/chatParts'
 import { AnswerParts, Listen } from '@/components/chat/AnswerParts'
 import { Sheet } from '@/components/ui/Sheet'
@@ -27,8 +27,10 @@ const DAY = 86_400_000
 
 const Heading = ({ children }: { children: string }) => <h4 className="pt-1 text-footnote font-black tracking-wide text-secondary-label uppercase">{children}</h4>
 
-/** The word's AI explanation, as iOS WordAI: asked for on request, kept per word. */
-function WordAI({ word }: { word: { id: string; hanzi: string; pinyin: string; meaning: string } }) {
+interface Asked { id: string; hanzi: string; pinyin: string; meaning: string }
+
+/** The word's AI explanation, as iOS WordAI: asked for on request, kept per word. `auto` asks at once when nothing is kept. */
+function WordAI({ word, auto = false }: { word: Asked; auto?: boolean }) {
   useGemini()
   const [answer, setAnswer] = useState<Answer | null>(() => keptAnswer(word.id))
   const [asking, setAsking] = useState(false)
@@ -42,6 +44,14 @@ function WordAI({ word }: { word: { id: string; hanzi: string; pinyin: string; m
     try { setAnswer(await explain(word, WORDS.get(word.id)?.lesson.book, setAnswer)) } catch (e) { setAnswer(before); setError(e instanceof Error ? e.message : String(e)) }
     setAsking(false)
   }
+  const begun = useRef(false)
+  useEffect(() => {
+    if (!auto || begun.current || answer || !ready()) return
+    begun.current = true
+    void ask()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const limit = ready() ? getLimit(getModel()) : undefined, used = limit ? usage(1)[getModel()]?.requests ?? 0 : 0
   const compare = (title: string, items: Compare[]) => <div className="space-y-2.5"><Heading>{title}</Heading>
     {items.map((c, i) => <div key={i} className="space-y-1 rounded-[14px] bg-fill p-3">
       <div className="flex items-center gap-2">
@@ -58,7 +68,7 @@ function WordAI({ word }: { word: { id: string; hanzi: string; pinyin: string; m
   return <section className="space-y-2">
     <div className="flex items-center justify-between">
       <h3 className="flex items-center gap-1.5 text-headline font-black"><AppIcon name="ai" className="size-6" />Ask AI</h3>
-      {answer && !asking && ready() && <button type="button" onClick={() => void ask()} className="glass flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full! px-3.5 text-subhead font-bold"><AppIcon name="sync" className="size-5" />Ask Again</button>}
+      {answer && !asking && ready() && <button type="button" onClick={() => void ask()} aria-label="Ask Again" title="Ask Again" className="glass grid h-11 w-14 cursor-pointer place-items-center rounded-full!"><AppIcon name="sync" className="size-6" /></button>}
     </div>
     <div className="glass space-y-3.5 rounded-card! p-[18px]">
       {asking && <div className="flex justify-center"><Baobao mood="thinking" className="size-10 animate-pulse" /></div>}
@@ -86,11 +96,32 @@ function WordAI({ word }: { word: { id: string; hanzi: string; pinyin: string; m
         : !ready() ? <p className="text-callout font-semibold text-secondary-label">Add a free Gemini key in Settings › AI to get an explanation, example sentences and a memory tip for this word.</p>
         : !asking && <button type="button" onClick={() => void ask()} className="chunky cta flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl"><AppIcon name="aiGlyph" className="size-6" />Explain This Word</button>}
       {error && <p role="alert" className="text-footnote font-semibold text-danger">{error}</p>}
+      {limit && <p className={`text-caption font-semibold tabular-nums ${used >= limit.perDay ? 'text-danger-text' : 'text-secondary-label'}`}>{used} / {limit.perDay.toLocaleString()} free requests today</p>}
     </div>
     <Sheet open={!!other} onClose={closeOther} label={other ? `How to write ${other.hanzi}` : 'How to write'} tall>
       {other && <StrokeOrderGuide key={other.id} hanzi={other.hanzi} pinyin={other.pinyin} meaning={other.meaning} wordId={other.id} onClose={closeOther} />}
     </Sheet>
   </section>
+}
+
+/** The word explained by AI in its own sheet, from Review's card (iOS AISheet). */
+export function WordAISheet({ word, open, onClose }: { word: Asked; open: boolean; onClose: () => void }) {
+  return <Sheet open={open} onClose={onClose} label={`${word.hanzi}, explained by AI`} tall>
+    <div className="space-y-5">
+      <div className="sticky top-0 z-20 -mx-4 -mt-6 -mb-2 grid grid-cols-[2.75rem_1fr_2.75rem] items-center bg-linear-to-b from-paper from-65% to-transparent px-4 pt-5 pb-4 sm:-mx-5 sm:-mt-7 sm:px-5">
+        <p className="col-start-2 text-center text-headline font-black">AI</p>
+        <button type="button" onClick={onClose} aria-label="Close" className="liquid-glass liquid-glass-clear relative grid size-11 cursor-pointer place-items-center rounded-full transition-transform active:scale-90"><AppIcon name="close" className="size-6" /></button>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span lang="zh-CN" className="font-han text-5xl leading-none">{word.hanzi}</span>
+        <span className="min-w-0 space-y-0.5">
+          <span className="block font-pinyin text-title3 font-black text-tint-text">{word.pinyin}</span>
+          <span className="block text-subhead font-semibold text-secondary-label">{word.meaning}</span>
+        </span>
+      </div>
+      <WordAI word={word} auto />
+    </div>
+  </Sheet>
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`

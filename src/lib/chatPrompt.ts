@@ -113,6 +113,10 @@ this word best: a character it is mixed up with by its look (今 / 令, 买 / �
 it and how they differ, a vivid way to remember it, a small exercise. Every word
 deserves another make-up: choose for this one, don't go through the list. Don't make up a character's history.`
 
+/** Before the grammar point a chat was opened from (the web app's lesson page; not in the iOS app). */
+export const GRAMMAR_NOTE = `\nThe learner is asking from a grammar point of their lesson. They have already read the text below, so don't repeat it or
+its sentences: go further than it does and answer exactly what they ask, with words and grammar of that lesson's level.\n`
+
 /** Beside the question itself: a light model answered in a few lines when only the instructions asked for more. */
 export const DEPTH_NOTE = `
 (Unless I asked for a passage, story or dialogue, answer in depth, as one flowing explanation: 5 to 8 blocks of at least

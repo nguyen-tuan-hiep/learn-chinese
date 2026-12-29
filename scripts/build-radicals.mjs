@@ -24,8 +24,8 @@ const isHan = (c) => c >= '一' && c <= '鿿'
 // A one-character word's own course meaning beats the dictionary's.
 const wordMeaning = new Map()
 const order = []
-for (const file of readdirSync(resolve(root, 'src/data/books')).filter((f) => /^hsk\d+[a-z]?\.json$/.test(f)).sort()) {
-  const book = JSON.parse(readFileSync(resolve(root, 'src/data/books', file), 'utf8'))
+for (const file of readdirSync(resolve(root, 'src/data/vocabulary')).filter((f) => /^hsk\d+[a-z]?\.json$/.test(f)).sort()) {
+  const book = JSON.parse(readFileSync(resolve(root, 'src/data/vocabulary', file), 'utf8'))
   for (const { words } of book.lessons) {
     for (const { hanzi, pinyin, meaning } of words) {
       if (hanzi.length === 1 && !wordMeaning.has(hanzi)) wordMeaning.set(hanzi, [pinyin, meaning])

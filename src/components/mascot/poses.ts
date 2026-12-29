@@ -10,7 +10,7 @@ import { isFlat, OWN, pixelArm, pixelMascot, starFill, type Eyes, type Mouth, ty
  */
 
 export type PoseName = 'reading' | 'hello' | 'brush' | 'asleep' | 'cheer' | 'searching' | 'play' | 'saved' | 'stats' | 'settings' | 'ai' | 'tones' | 'graduate'
-  | 'goal' | 'cards' | 'paint' | 'headphones' | 'robot' | 'sync' | 'backup'
+  | 'goal' | 'cards' | 'paint' | 'headphones' | 'robot' | 'key' | 'sync' | 'backup'
 
 /** The 200-point body box sits this far into the picture, which is this big: props reach outside the body. */
 export const INSET = { x: 30, y: 20 }, FRAME = { w: 260, h: 230 }
@@ -210,6 +210,7 @@ class Actor {
         }),
       }),
       robot: () => ({ eyes: open(6, 1), mouth: 'open', arms: [rest], front: (c) => { this.robot(c); this.arm(c, 152, 150, -50) } }),
+      key: () => ({ eyes: open(5, -5), mouth: 'open', arms: [rest], front: (c) => this.key(c) }),
       sync: () => ({ eyes: open(5, -3), mouth: 'smile', arms: [rest], front: (c) => this.cloud(c) }),
       backup: () => ({ eyes: open(6, 5 * t), mouth: 'smile', arms: [rest], front: (c) => this.chest(c) }),
     }
@@ -392,6 +393,18 @@ class Actor {
     c.box(158, 92, 68, 54, 14, 0x8a9bb0); c.box(158, 88, 68, 54, 14, 0xdfe8f2); c.box(166, 97, 52, 36, 9, 0x24405a)
     if (t > 0.9) c.line('M176 114H184M200 114H208', 0x5fe0ff, 5); else { c.dot(180, 112, 5.5, 0x5fe0ff); c.dot(204, 112, 5.5, 0x5fe0ff) }
     c.line('M187 122Q192 127 197 122', 0x5fe0ff, 4); c.dot(192, 160, 5, 0xff5c93)
+  }
+
+  /** The key to Gemini. */
+  private key(g: G) {
+    const { t, w } = this;
+    [[142, 34, 11, 0x1cb0f6], [226, 92, 10, 0xa560f8], [226, 22, 9, 0xff63b4]].forEach(([x, y, r, n], i) => sparkle(g, x, y, r * twinkle(t, i / 3), n))
+    const k = g.about(162, 150, 14 + 8 * w)
+    for (const [d, n] of [[4, 0xd98a00], [0, 0xffc83d]]) {
+      k.line(`M168 ${88 + d}V${168 + d}`, n, 12); k.line(`M172 ${148 + d}H186M172 ${164 + d}H182`, n, 10); k.line(circle(168, 62 + d, 21), n, 14)
+    }
+    k.line('M152 56Q155 47 163 44', 0xfff3c4, 5)
+    this.arm(k, 164, 126, -20)
   }
 
   /** Its phone, and what goes up to the cloud and comes down from it. */

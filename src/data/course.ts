@@ -1,6 +1,6 @@
 /**
- * The course: New HSK (HSK 3.0), one JSON file per textbook in src/data/books (hsk1.json, hsk2.json, … hsk4a.json,
- * hsk4b.json), the same files as the iOS app's Baobao/Resources/Data. Each file is one book, as the textbooks are; a
+ * The course: New HSK (HSK 3.0), one JSON file per textbook in src/data/vocabulary (hsk1.json, hsk2.json, … hsk4a.json,
+ * hsk4b.json), the same files as the iOS app's App/Resources/Data. Each file is one book, as the textbooks are; a
  * level split into volumes (4A, 4B) numbers its lessons on. Each lesson is a word list; progress is one lessonState row per word (`done.vocab`) plus one
  * per lesson.
  */
@@ -24,7 +24,7 @@ interface BookFile {
   lessons: { title: string; title_pinyin?: string; title_vi?: string; words: FileWord[]; proper_nouns?: FileWord[] }[]
 }
 
-const files = import.meta.glob<BookFile>('./books/hsk*.json', { eager: true, import: 'default' })
+const files = import.meta.glob<BookFile>('./vocabulary/hsk*.json', { eager: true, import: 'default' })
 
 const volumes = Object.entries(files).flatMap(([path, file]) => {
   const m = /hsk(\d+)([a-z]?)\.json$/.exec(path)

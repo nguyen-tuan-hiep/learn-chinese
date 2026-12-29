@@ -475,6 +475,8 @@ body {
   outline: 2px solid var(--color-tint);
   outline-offset: 3px;
 }
+/* Browsers give a field the ring above on a click too: none on fields. */
+:is(input, textarea, select):focus-visible { outline: none; }
 
 fieldset { min-width: 0; }
 

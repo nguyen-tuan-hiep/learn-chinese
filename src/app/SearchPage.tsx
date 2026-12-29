@@ -44,11 +44,11 @@ export function SearchPage() {
   return <div className="w-full min-w-0 pt-3 pb-10 sm:pt-4 md:pt-0">
     <div className="pt-1 pb-3">
       <div className="flex items-center gap-3.5">
-        <label className={`flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-[18px] border-[2.5px] bg-(--card-fill) px-4 transition-colors ${focused ? 'border-tint' : 'border-(--card-edge)'}`}>
+        <label className="flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-[18px] border-[2.5px] border-(--card-edge) bg-(--card-fill) px-4">
           <span className="sr-only">Search</span>
           <input ref={field} type="search" value={query} onChange={(e) => setQuery(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
             placeholder="你好, ni hao, xin chào" enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
-            className="min-w-0 flex-1 bg-transparent text-[17px] font-medium text-label outline-none! placeholder:text-tertiary-label [&::-webkit-search-cancel-button]:hidden" />
+            className="min-w-0 flex-1 bg-transparent text-[17px] font-medium text-label placeholder:text-tertiary-label [&::-webkit-search-cancel-button]:hidden" />
           {query && <button type="button" aria-label="Clear" onClick={() => { setQuery(''); field.current?.focus() }}
             className="grid size-[22px] shrink-0 cursor-pointer place-items-center rounded-full bg-tertiary-label text-(--card-fill)"><X className="size-3.5" strokeWidth={3} /></button>}
         </label>

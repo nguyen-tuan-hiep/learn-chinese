@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { BrandMark } from '@/components/layout/BrandMark'
 
 /** Height-animated panel; content stays mounted so measuring works in both directions. */
@@ -11,7 +11,8 @@ export function CollapsiblePanel({ id, labelledBy, expanded, children }: { id: s
   useLayoutEffect(() => {
     const node = content.current
     if (!node) return
-    const measure = () => setHeight(node.getBoundingClientRect().height)
+    // Not getBoundingClientRect: a card still popping in is scaled, and would measure short.
+    const measure = () => setHeight(node.offsetHeight)
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(node)
@@ -22,6 +23,13 @@ export function CollapsiblePanel({ id, labelledBy, expanded, children }: { id: s
     className={`${settled && expanded ? 'overflow-visible' : 'overflow-hidden'} transition-[height,opacity] duration-300 ease-in-out motion-reduce:transition-none`}
     style={{ height: expanded ? height : 0, opacity: expanded ? 1 : 0 }}>
     <div ref={content} className="flow-root">{children}</div>
+  </div>
+}
+
+/** A small line that slides open and shut. Shut, it still takes its width, so what holds it doesn't change width too. */
+export function Unfold({ show, className = '', style, children }: { show: boolean; className?: string; style?: CSSProperties; children: ReactNode }) {
+  return <div aria-hidden={!show} className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none ${show ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0'}`}>
+    <div className="min-h-0 overflow-hidden"><p className={`text-footnote ${className}`} style={style}>{children}</p></div>
   </div>
 }
 

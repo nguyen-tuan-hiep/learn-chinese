@@ -3,7 +3,6 @@ import { playSfx } from '@/lib/sfx'
 import { useEffect, useState, type ReactNode } from 'react'
 import { BackBar } from '@/components/ui/BackBar'
 import { Navigate, useParams } from 'react-router-dom'
-import { Button } from '@/components/ui/Button'
 import { ListRow } from '@/components/ui/ListGroup'
 import { LargeTitle } from '@/components/ui/PageHeader'
 import { Segmented } from '@/components/ui/Segmented'
@@ -14,8 +13,9 @@ import { IconBadge } from '@/components/settings/IconBadge'
 import { AppearanceSettings } from '@/components/settings/Appearance'
 import type { IconName } from '@/components/ui/AppIcon'
 import type { PoseName } from '@/components/mascot/poses'
-import { AISetup } from './ChatPage'
-import { getKey } from '@/lib/gemini'
+import { AISetup } from '@/components/settings/AISetup'
+import { eraseKept, getKey, keptSize, useGemini } from '@/lib/gemini'
+import { askFirst } from '@/components/ui/Confirm'
 import { useSync } from '@/lib/sync'
 import { InstallGuide } from '@/components/settings/InstallGuide'
 import { SrsSettings } from '@/components/settings/SrsSettings'
@@ -35,7 +35,7 @@ const PAGES = {
   repetition: { title: 'Spaced Repetition', icon: 'brain', pose: 'cards' },
   appearance: { title: 'Appearance', icon: 'theme', pose: 'paint' },
   sound: { title: 'Sound & Voice', icon: 'sound', pose: 'headphones' },
-  ai: { title: 'AI', icon: 'ai', pose: 'robot' },
+  ai: { title: 'AI', icon: 'ai', pose: 'key' },
   sync: { title: 'Sync', icon: 'cloud', pose: 'sync' },
   data: { title: 'Backup & Data', icon: 'backup', pose: 'backup' },
   install: { title: 'Install App', icon: 'phone', pose: 'reading' },
@@ -82,13 +82,13 @@ function SettingsSubpage({ page }: { page: Page }) {
   const { title, pose } = PAGES[page]
   return <div className="mx-auto w-full min-w-0 pb-10">
     <BackBar to="/settings" label="Back to Settings" />
-    <LargeTitle eyebrow={page === 'repetition' ? 'Settings · FSRS-6' : 'Settings'} title={title} pose={pose} />
+    <LargeTitle eyebrow={page === 'repetition' ? 'Settings · FSRS-6' : page === 'ai' ? 'Gemini' : 'Settings'} title={title} pose={pose} />
     <Stagger gap={0.07}>
       {page === 'goals' && <GoalSettings />}
       {page === 'repetition' && <SrsSettings />}
       {page === 'appearance' && <AppearanceSettings />}
       {page === 'sound' && <SoundSettings />}
-      {page === 'ai' && <div className="mt-7"><AISetup /></div>}
+      {page === 'ai' && <div className="pt-7"><AISetup /></div>}
       {page === 'sync' && <SyncSettings />}
       {page === 'data' && <DataSettings />}
       {page === 'install' && <InstallGuide />}
@@ -182,42 +182,37 @@ function SoundSettings() {
   )
 }
 
+const fileSize = (bytes: number) => bytes < 1000 ? `${bytes} bytes` : bytes < 1e6 ? `${Math.round(bytes / 1000)} KB` : `${(bytes / 1e6).toFixed(1)} MB`
+
+/** Deletes what the AI wrote, with the space it takes (iOS Backup & Data › On this device). */
+function AIData() {
+  useGemini()
+  const size = keptSize()
+  const erase = async () => {
+    if (await askFirst({ title: 'Delete all AI data?', text: 'Every chat, word explanation and lesson dialogue is deleted from this browser. This cannot be undone. Your learning progress and Gemini key stay.', yes: 'Delete', danger: true })) eraseKept()
+  }
+  return <SettingsSection title="On this device" footer="AI answers are kept only in this browser: they are not synced and not in a backup.">
+    <ListRow leading={<IconBadge icon="ai" />} title={<span className={size ? 'text-danger-text' : 'text-secondary-label'}>Delete AI Data</span>}
+      trailing={<span className="text-body text-secondary-label tabular-nums">{size ? fileSize(size) : 'None'}</span>} onClick={size ? () => void erase() : undefined} />
+  </SettingsSection>
+}
+
+async function eraseProgress() {
+  if (!await askFirst({ title: 'Delete all progress?', text: 'Learned words, saved words, review history, study time and achievements are deleted. This cannot be undone. Download a backup first to keep a copy.', yes: 'Delete', danger: true })) return
+  startAchievementsOver()
+  // All at once, so no badge is earned again from progress half erased.
+  const all = [db.cards, db.reviews, db.archive, db.days, db.lessonState, db.remoteDays, db.saved, db.lists, db.earned]
+  await db.transaction('rw', all, () => Promise.all(all.map((t) => t.clear())))
+  // Clearing writes no records, so sync would leave this browser empty and out of step: turn it off instead.
+  await setSyncKey(null)
+}
+
 function DataSettings() {
-  const [confirmReset, setConfirmReset] = useState(false)
   return <>
     <StudyBackup />
   <SettingsSection title="Data" footer="Lesson progress, saved words, achievements, study time and review history in this browser will be deleted permanently. Sync is turned off; your other devices keep their progress.">
-    {confirmReset ? (
-      <div role="alertdialog" aria-label="Confirm delete progress" className="min-w-0 px-4 py-3">
-        <div className="flex min-h-8 items-center gap-3">
-          <IconBadge icon="trash" />
-          <span className="min-w-0 flex-1 text-body text-danger-text">Delete all progress?</span>
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button variant="fill" onClick={() => setConfirmReset(false)}>Cancel</Button>
-          <Button
-            variant="danger"
-            onClick={async () => {
-              startAchievementsOver()
-              // All at once, so no badge is earned again from progress half erased.
-              const all = [db.cards, db.reviews, db.archive, db.days, db.lessonState, db.remoteDays, db.saved, db.lists, db.earned]
-              await db.transaction('rw', all, () => Promise.all(all.map((t) => t.clear())))
-              // Clearing writes no records, so sync would leave this browser empty and out of step: turn it off instead.
-              await setSyncKey(null)
-              setConfirmReset(false)
-            }}
-          >
-            Delete
-          </Button>
-        </div>
-      </div>
-    ) : (
-      <ListRow
-        leading={<IconBadge icon="trash" />}
-        title={<span className="text-danger-text">Delete progress</span>}
-        onClick={() => setConfirmReset(true)}
-      />
-    )}
+    <ListRow leading={<IconBadge icon="trash" />} title={<span className="text-danger-text">Delete progress</span>} onClick={() => void eraseProgress()} />
   </SettingsSection>
+  <AIData />
   </>
 }

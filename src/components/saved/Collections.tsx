@@ -67,7 +67,7 @@ export function CollectionEditor({ open, title, initial, onClose, onDone }: {
       <div className="glass flex flex-col items-center gap-4 rounded-card p-5">
         <CollectionIcon icon={icon} color={color} size={76} />
         <input autoFocus={!initial} value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" aria-label="Name" maxLength={60}
-          className="w-full rounded-2xl bg-fill px-4 py-3 text-center text-title3 font-semibold outline-none placeholder:text-tertiary-label focus-visible:ring-2 focus-visible:ring-tint" />
+          className="w-full rounded-2xl bg-fill px-4 py-3 text-center text-title3 font-semibold placeholder:text-tertiary-label" />
       </div>
       <section>
         <h3 className="mb-2 px-1 text-subhead font-medium text-secondary-label">Color</h3>

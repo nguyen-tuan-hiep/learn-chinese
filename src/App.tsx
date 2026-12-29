@@ -2,6 +2,7 @@ import { lazy, useEffect } from 'react'
 import { MotionConfig } from 'framer-motion'
 import { BrowserRouter, Route, Routes, useParams } from 'react-router-dom'
 import { Layout } from './app/Layout'
+import { ConfirmDialog } from './components/ui/Confirm'
 import { HomePage } from './app/HomePage'
 import { setPreferredVoice } from './lib/speech'
 import { useSettings } from './store/settings'
@@ -71,6 +72,7 @@ export default function App() {
           <Route path="start" element={<StartPage />} />
         </Route>
       </Routes>
+      <ConfirmDialog />
     </BrowserRouter></StudyDataProvider></MotionConfig>
   )
 }

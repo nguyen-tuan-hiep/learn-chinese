@@ -154,6 +154,10 @@ const ICONS = {
     c.box(15, 10, 19, 16, 4, 0xd9f2ff)
     c.line('M20 22L24.5 13.5L29 22M21.8 19H27.2', 0x1899d6, 2.6)
   },
+  // The lesson's word filter: a card still to learn has the dashed circle of the word cards, a learned one their tick.
+  allWords(c: Pen) { wordCard(c.about(24, 44, -11, 0.86, 0.86), false); wordCard(c.about(26, 44, 11, 0.86, 0.86), true) },
+  toLearn(c: Pen) { wordCard(c, false) },
+  learned(c: Pen) { wordCard(c, true) },
   star(c: Pen) { plumpStar(c, 24, 27, 21, 0xe6a800); plumpStar(c, 24, 24, 21, 0xffc800) },
   target(c: Pen) {
     c.dot(23, 26, 19, 0xea2b2b); c.dot(23, 24, 19, 0xff4b4b); c.dot(23, 24, 13, 0xffffff); c.dot(23, 24, 7, 0xff4b4b)
@@ -374,6 +378,11 @@ function eye(c: Pen) {
   c.shape('M2 26Q12 10 24 10Q36 10 46 26Q36 42 24 42Q12 42 2 26Z', 0x7d8c96); c.shape('M2 24Q12 8 24 8Q36 8 46 24Q36 40 24 40Q12 40 2 24Z', 0xa9b6be)
   c.shape('M8 24Q15 13 24 13Q33 13 40 24Q33 35 24 35Q15 35 8 24Z', 0xffffff); c.dot(24, 24, 8.5, 0x1cb0f6); c.dot(24, 24, 4.5, 0x3a2418); c.dot(27, 21, 2.2, 0xffffff)
 }
+function wordCard(c: Pen, learned: boolean) {
+  c.box(7, 4, 34, 41, 7, learned ? 0x58a700 : 0x1899d6); c.box(7, 4, 34, 37, 7, learned ? 0x58cc02 : 0x84d8ff)
+  if (learned) c.line('M15.5 23L21.5 29L32.5 16.5', 0xffffff, 5.5)
+  else c.line('M24 13A9.5 9.5 0 1 1 23.9 13', 0xffffff, 4, '3.2 6.75')
+}
 function strike(c: Pen) { c.line('M8 42L40 6', 0xffffff, 10); c.line('M8 42L40 6', 0xff4b4b, 5.5) }
 function translate(c: Pen) {
   c.box(3, 5, 28, 29, 7, 0x1899d6); c.box(3, 5, 28, 27, 7, 0x1cb0f6)
@@ -390,4 +399,9 @@ export function AppIcon({ name, className = 'size-7' }: { name: IconName; classN
   let els = drawn.get(name)
   if (!els) { els = []; ICONS[name](new Pen(els)); drawn.set(name, els) }
   return <svg viewBox="0 0 48 48" aria-hidden="true" className={`shrink-0 overflow-visible ${className}`}>{els}</svg>
+}
+
+/** An icon and its struck-out twin: the stroke fades in and out over it. */
+export function OnOffIcon({ icons, on, className }: { icons: [IconName, IconName]; on: boolean; className?: string }) {
+  return <span className="grid *:[grid-area:1/1]"><AppIcon name={icons[0]} className={className} /><AppIcon name={icons[1]} className={`${className} transition-opacity duration-300 ${on ? 'opacity-0' : ''}`} /></span>
 }

@@ -262,8 +262,9 @@ export function Layout() {
         {/* Inside the sheet: the sheet isolates, so the frame's blur must share its stacking context to sit under the notch. */}
         <EventFall className="z-[5] max-md:hidden" />
         <DesktopFrame left={collapsed ? 'left-[6.5rem]' : 'left-[17.5rem]'} />
-      {/* One column for every page, as iOS readable(): 820 wide with 28 at the sides on iPad and desktop, 16 on a phone. */}
-      <main id="main-content" className="mx-auto w-full max-w-[51.25rem] min-w-0 px-4 max-md:-mt-3 pb-[calc(6.75rem+var(--dock-gap))] md:px-7 md:pt-[4.5rem] md:pb-14">
+      {/* One column for every page, as iOS readable(): 820 wide with 28 at the sides on iPad and desktop, 16 on a phone. Wider as a
+          panel opens beside the page: --beside goes from 0 to 1 (components/lesson/LessonGrammar). */}
+      <main id="main-content" className="mx-auto w-full max-w-[calc(51.25rem+var(--beside,0)*(min(100%,78rem)-51.25rem))] min-w-0 px-4 max-md:-mt-3 pb-[calc(6.75rem+var(--dock-gap))] md:px-7 md:pt-[4.5rem] md:pb-14">
         <AudioStatus />
         <PillDressings />
         {/* Each page springs in; while its code downloads, a placeholder of the same shape holds its place. */}

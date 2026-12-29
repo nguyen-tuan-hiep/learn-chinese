@@ -1,5 +1,6 @@
 import { playSfx } from '@/lib/sfx'
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useReducedMotion } from 'framer-motion'
 import { progress, springy } from '@/lib/keyframes'
 import { useClock } from '@/lib/useClock'
@@ -105,7 +106,8 @@ export function LessonCelebration({ title, words, done }: { title: string; words
     ])
   })
 
-  return <div role="dialog" aria-modal="true" aria-label={`Lesson complete. ${title}`} onPointerDown={done}
+  // Into <body>: the page is a layer of its own, under the sidebar and the corner buttons.
+  return createPortal(<div role="dialog" aria-modal="true" aria-label={`Lesson complete. ${title}`} onPointerDown={done}
     className="fixed inset-0 z-[90] cursor-pointer overflow-hidden text-white" style={{ opacity: shown }}>
     <div className="absolute inset-0 bg-black/58" />
     <p role="status" className="sr-only">Lesson complete</p>
@@ -128,5 +130,5 @@ export function LessonCelebration({ title, words, done }: { title: string; words
       <p lang="zh-CN" className="max-w-full truncate font-han text-[1.375rem]">{title}</p>
       <p className="text-subhead font-semibold text-white/75">{words} words learned</p>
     </div>
-  </div>
+  </div>, document.body)
 }

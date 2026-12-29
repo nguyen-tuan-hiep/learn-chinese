@@ -9,7 +9,7 @@ import { CardOptions } from '@/components/review/CardOptions'
 import { LiveMascot } from '@/components/mascot/LiveMascot'
 import type { PoseName } from '@/components/mascot/poses'
 import { dateKey } from '@/lib/progress'
-import { Button, ButtonLink } from '@/components/ui/Button'
+import { Button, ButtonLink, Kbd } from '@/components/ui/Button'
 import { LargeTitle } from '@/components/ui/PageHeader'
 import { Segmented } from '@/components/ui/Segmented'
 import { ProgressBar } from '@/components/ui/Progress'
@@ -29,18 +29,17 @@ import { speak } from '@/lib/speech'
 import { useStudyTimer } from '@/lib/useStudyTimer'
 import { useSettings } from '@/store/settings'
 import { shuffle } from '@/lib/shuffle'
-import { AnimatePresence, motion } from 'framer-motion'
-import { RatingReaction, ratingMood } from '@/components/mascot/RatingReaction'
+import { ReviewMascot, ratingMood } from '@/components/mascot/RatingReaction'
 
 type Mode = 'due' | 'all'
 
-/** Space flips, Enter reads the word aloud, ← → move (browse mode only). Ignored while typing or on a focused button. */
+/** Space flips, Enter reads the word aloud, ← → move (browse mode only). Ignored while typing, on a focused button or under a sheet. */
 function useCardKeys({ hanzi, onFlip, onMove }: { hanzi: string; onFlip: () => void; onMove?: (offset: number) => void }) {
   const rate = useSettings((state) => state.speechRate)
   useEffect(() => {
     if (!hanzi) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.altKey || event.ctrlKey || event.metaKey || document.querySelector('[aria-modal=true]')) return
       const target = event.target
       if (target instanceof HTMLElement && target.matches('input, textarea, select, [contenteditable="true"]')) return
       if (target instanceof HTMLElement && target.matches('button, a, [role="button"]') && (event.code === 'Space' || event.key === ' ' || event.key === 'Enter')) return
@@ -73,7 +72,7 @@ export function nextCard(cards: StoredCard[], now: Date) {
 
 /** A full-size card standing in for the flashcard when there is none (iOS empty). */
 function Empty({ pose, title, children, action }: { pose: PoseName; title: string; children: React.ReactNode; action: React.ReactNode }) {
-  return <section className="glass flex min-h-[280px] flex-col items-center justify-center gap-2.5 rounded-[2.25rem]! p-6 text-center md:min-h-[clamp(280px,calc(100dvh-36rem),340px)]">
+  return <section className="glass flex min-h-[280px] flex-col items-center justify-center gap-2.5 rounded-[2.25rem]! p-6 text-center md:min-h-[clamp(280px,calc(100dvh-var(--around)),520px)]">
     <LiveMascot pose={pose} size={112} />
     <h2 className="font-display text-title2 font-black">{title}</h2>
     <p className="max-w-md text-callout font-semibold text-secondary-label text-pretty">{children}</p>
@@ -88,9 +87,10 @@ const GRADE_SOUND: Record<Grade, string> = { 1: 'again', 2: 'hard', 3: 'good', 4
  * Look at the word, recall its reading and meaning, flip, then grade how well you remembered;
  * FSRS sets when the card comes back.
  */
-function ScheduledReview({ deck, onBrowse }: { deck: ReviewWord[]; onBrowse: () => void }) {
+function ScheduledReview({ deck, onBrowse, onRated }: { deck: ReviewWord[]; onBrowse: () => void; onRated: (g: Grade) => void }) {
   const { cards, reviews, now: dataNow } = useStudyData()
   const newCardsPerDay = useSettings((state) => state.newCardsPerDay)
+  const typing = useSettings((state) => state.typePinyin)
   const learnAheadMinutes = useSettings((state) => state.learnAheadMinutes)
   const [now, setNow] = useState(() => new Date())
   useEffect(() => { setNow(new Date()) }, [dataNow])
@@ -100,10 +100,8 @@ function ScheduledReview({ deck, onBrowse }: { deck: ReviewWord[]; onBrowse: () 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [answersThisSession, setAnswersThisSession] = useState(0)
-  const [reaction, setReaction] = useState<Grade | null>(null)
   // Answers that can be taken back, newest last (as iOS keeps up to 50).
   const [undo, setUndo] = useState<{ before: StoredCard; at: Date; wordId: string }[]>([])
-  const reactionTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const queue = useMemo(() => buildQueue(deck, cards, reviews, now, { extraNew, graded, newCardsPerDay, learnAheadMinutes }), [deck, cards, reviews, now, extraNew, graded, newCardsPerDay, learnAheadMinutes])
 
   // Keep the card on screen until it is graded, even if the queue reorders underneath (new data, clock tick).
@@ -127,9 +125,7 @@ function ScheduledReview({ deck, onBrowse }: { deck: ReviewWord[]; onBrowse: () 
       const next = await grade(item.card, g, at)
       setUndo((u) => [...u.slice(-49), { before: item.card, at: next.reviewAt, wordId: item.word.id }])
       cheer(ratingMood[g])
-      setReaction(g)
-      clearTimeout(reactionTimer.current)
-      reactionTimer.current = setTimeout(() => setReaction(null), 900)
+      onRated(g)
       const after = new Map(graded).set(next.id, next), now = new Date()
       setGraded(after)
       // An Again or Hard can bring the card straight back; only an emptied queue gets the arpeggio.
@@ -145,7 +141,7 @@ function ScheduledReview({ deck, onBrowse }: { deck: ReviewWord[]; onBrowse: () 
     } finally {
       setBusy(false)
     }
-  }, [item, busy, queue, graded, deck, cards, reviews, extraNew, newCardsPerDay, learnAheadMinutes])
+  }, [item, busy, queue, graded, deck, cards, reviews, extraNew, newCardsPerDay, learnAheadMinutes, onRated])
   useEffect(() => prepareSfx(...Object.values(GRADE_SOUND), 'caughtup'), [])
 
   /** Takes back the last answer: the card returns, answer up, to be rated again. */
@@ -201,18 +197,16 @@ function ScheduledReview({ deck, onBrowse }: { deck: ReviewWord[]; onBrowse: () 
     <FlashCard card={item.word} revealed={revealed} direction={1} isNew={item.isNew} onFlip={flip} />
     <p role="status" aria-live="polite" className="sr-only">{revealed ? `Back: ${item.word.pinyin}, ${item.word.meaning}. Rate how well you remembered.` : `Front: ${item.word.hanzi}`}</p>
     {/* Phones: the controls ride just above the tab bar, so a tall card never pushes them under it. */}
-    <div className="relative max-md:sticky max-md:bottom-[calc(5rem+var(--dock-gap))] max-md:z-10">
-      {/* Baobao's reaction to the last answer, held a moment over the buttons. */}
-      <AnimatePresence>
-        {reaction && <motion.div key={`${reaction}-${answersThisSession}`} initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.3, opacity: 0 }}
-          transition={{ type: 'spring', duration: 0.3, bounce: 0.45 }} className="pointer-events-none absolute right-2 bottom-full z-20 mb-2 size-28">
-          <RatingReaction rating={reaction} className="size-full" />
-        </motion.div>}
-      </AnimatePresence>
+    {/* A grid, so an event's room for a hat (hat-room) counts the same over "Show answer" and the ratings. */}
+    <div className="relative grid max-md:sticky max-md:bottom-[calc(5rem+var(--dock-gap))] max-md:z-10">
       {revealed
         ? <RatingBar card={item.card} onRate={(g) => void rate(g)} disabled={busy} />
         : <Button size="lg" onClick={flip} className="min-h-[3.625rem] w-full"><Eye aria-hidden="true" className="size-6" strokeWidth={2.6} />Show answer</Button>}
     </div>
+    {/* The keys, where there is a keyboard. While the pinyin is typed they belong to the field, so the line steps aside. */}
+    <p className={`-mb-4 hidden text-center text-caption text-secondary-label md:block ${typing && !revealed ? 'invisible' : ''}`}>
+      <Kbd>Space</Kbd> flip <span className="mx-1">·</span> <Kbd>1</Kbd> <Kbd>2</Kbd> <Kbd>3</Kbd> <Kbd>4</Kbd> rate <span className="mx-1">·</span> <Kbd>Enter</Kbd> listen
+    </p>
     {error && <p role="alert" className="text-center text-footnote text-danger">{error}</p>}
   </>
 }
@@ -275,6 +269,14 @@ export function ReviewPage() {
   const lesson = lessonParam && allWords.some((w) => w.lessonId === lessonParam) ? lessonParam : null
   const words = useMemo(() => (mode === 'all' && lesson ? allWords.filter((w) => w.lessonId === lesson) : allWords), [allWords, lesson, mode])
   const [picking, setPicking] = useState(false)
+  // The header's Baobao reacts to the last answer for a moment.
+  const [reaction, setReaction] = useState<{ rating: Grade } | null>(null)
+  const onRated = useCallback((rating: Grade) => setReaction({ rating }), [])
+  useEffect(() => {
+    if (!reaction) return
+    const id = setTimeout(() => setReaction(null), 900)
+    return () => clearTimeout(id)
+  }, [reaction])
   const closePicker = useCallback(() => setPicking(false), [])
   const startCustom = (lessonId: string | null) => { setParams({ mode: 'all', ...(lessonId ? { lesson: lessonId } : {}) }, { replace: true }); setPicking(false) }
   const endCustom = () => setParams({}, { replace: true })
@@ -284,10 +286,10 @@ export function ReviewPage() {
   const lessonName = lesson ? allWords.find((w) => w.lessonId === lesson)?.lessonLabel : null
 
   return (
-    <div className="relative mx-auto w-full space-y-5 pt-3 pb-10 sm:pt-4 md:pt-0">
+    <div className={`relative mx-auto w-full space-y-5 pt-3 pb-10 sm:pt-4 md:-mb-6 md:py-0 ${mode === 'all' ? '[--around:33rem]' : '[--around:28rem]'}`}>
       {/* Card options at the top right, as the iOS top bar has them; on phones they sit in the app's own top bar. */}
       <Corner><CardOptions /></Corner>
-      <LargeTitle eyebrow={mode === 'all' ? 'Custom study' : nextCard(cards, now) ?? 'Spaced repetition'} title="Review" pose="hello" />
+      <LargeTitle eyebrow={mode === 'all' ? 'Custom study' : nextCard(cards, now) ?? 'Spaced repetition'} title="Review" mascot={<ReviewMascot reaction={reaction} />} />
       {mode === 'all' && allWords.length > 0
         ? <div className="glass flex items-center gap-3 rounded-[1.75rem]! py-2.5 pr-2.5 pl-4 [corner-shape:round]!">
           <span style={{ '--tint': 'var(--pastel-lilac)' } as CSSProperties} className="glass glass-tint on-pastel grid size-9 shrink-0 place-items-center rounded-full text-label"><BookOpenCheck aria-hidden="true" className="size-4.5" /></span>
@@ -304,7 +306,7 @@ export function ReviewPage() {
         <Empty pose="searching" title="No words yet" action={<ButtonLink to="/lesson" size="lg">Open Lessons</ButtonLink>}>
           Learn words in a lesson and they come here for review at the right time.
         </Empty>
-      ) : mode === 'due' ? <ScheduledReview deck={words} onBrowse={() => setPicking(true)} /> : <BrowseDeck key={lesson ?? 'all'} words={words} />}
+      ) : mode === 'due' ? <ScheduledReview deck={words} onBrowse={() => setPicking(true)} onRated={onRated} /> : <BrowseDeck key={lesson ?? 'all'} words={words} />}
       <CustomStudySheet open={picking} onClose={closePicker} levels={levels} words={allWords} value={mode === 'all' ? lesson : undefined} onPick={startCustom} />
     </div>
   )

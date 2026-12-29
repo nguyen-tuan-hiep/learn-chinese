@@ -13,6 +13,8 @@ export function ListGroup({ className = '', clip = true, plain = false, children
 interface RowProps {
   /** Router path: the row renders as a link. */
   to?: string
+  /** Another site: the row renders as a link that opens in a new tab. */
+  href?: string
   /** Click handler: the row renders as a button (ignored when `to` is set). */
   onClick?: () => void
   /** Content before the text, e.g. a status circle or icon. */
@@ -28,8 +30,8 @@ interface RowProps {
 }
 
 /** One row of a ListGroup: at least 44px high, press highlight, link / button / plain div depending on props. */
-export function ListRow({ to, onClick, leading, title, subtitle, trailing, className = '', title_attr, ...aria }: RowProps) {
-  const interactive = !!(to || onClick)
+export function ListRow({ to, href, onClick, leading, title, subtitle, trailing, className = '', title_attr, ...aria }: RowProps) {
+  const interactive = !!(to || href || onClick)
   const cls = `flex min-h-11 w-full min-w-0 items-center gap-3 px-4 py-3 text-left ${interactive ? 'cursor-pointer transition-colors active:bg-fill' : ''} ${className}`
   const body = <>
     {leading}
@@ -40,6 +42,7 @@ export function ListRow({ to, onClick, leading, title, subtitle, trailing, class
     {trailing}
   </>
   if (to) return <Link to={to} title={title_attr} {...aria} className={cls}>{body}</Link>
+  if (href) return <a href={href} target="_blank" rel="noreferrer" title={title_attr} {...aria} className={cls}>{body}</a>
   if (onClick) return <button type="button" onClick={onClick} title={title_attr} {...aria} className={cls}>{body}</button>
   return <div title={title_attr} {...aria} className={cls}>{body}</div>
 }

@@ -4,15 +4,16 @@
 
 import { useSyncExternalStore } from 'react'
 import { lengthNote, tidied, type Example } from './chatParts'
-import { chatInstructions, DEPTH_NOTE, WORD_TASK } from './chatPrompt'
+import { chatInstructions, DEPTH_NOTE, GRAMMAR_NOTE, WORD_TASK } from './chatPrompt'
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/'
-const KEY = 'baobao-gemini-key', MODEL = 'baobao-gemini-model', CHATS = 'baobao-chats'
+const KEY = 'baobao-gemini-key', MODEL = 'baobao-gemini-model', CHATS = 'baobao-chats', PASSAGE = 'baobao-passage-', EXPLAIN = 'baobao-explain-'
+const MODELS = 'baobao-gemini-models', CHECKED = 'baobao-gemini-checked', CHECKED_AT = 'baobao-gemini-checked-at', USAGE = 'baobao-gemini-usage', LIMITS = 'baobao-gemini-limits'
 
 export type ChatKind = 'free' | 'explain' | 'compare' | 'usage' | 'sentences' | 'translate'
 export interface Section { head: string; pinyin: string; note: string; examples: Example[] }
 /** `sections` and `examples`: only in chats kept from when a template's answer had a fixed shape. */
-export interface Message { id: string; fromUser: boolean; text: string; date: number; kind?: ChatKind; sections?: Section[]; examples?: Example[] }
+export interface Message { id: string; fromUser: boolean; text: string; date: number; kind?: ChatKind; /** The grammar point a lesson's chat is about, on its first question. */ about?: string; sections?: Section[]; examples?: Example[] }
 export interface Chat { id: string; messages: Message[]; updated: number }
 
 // A tiny store so the Chat pages redraw when the key, model or chats change.
@@ -23,7 +24,11 @@ export const useGemini = () => useSyncExternalStore((l) => { listeners.add(l); r
 
 export const getKey = () => localStorage.getItem(KEY) ?? ''
 export const getModel = () => localStorage.getItem(MODEL) ?? ''
-export function setKey(key: string) { key ? localStorage.setItem(KEY, key.trim()) : localStorage.removeItem(KEY); changed() }
+/** Another key may reach other models: they are listed and tested again. */
+export function setKey(key: string) {
+  if (key.trim() !== getKey()) { [MODEL, MODELS, CHECKED, CHECKED_AT].forEach((k) => localStorage.removeItem(k)); lastError = '' }
+  key.trim() ? localStorage.setItem(KEY, key.trim()) : localStorage.removeItem(KEY); changed()
+}
 export function setModel(model: string) { localStorage.setItem(MODEL, model); changed() }
 export const ready = () => !!getKey() && !!getModel()
 
@@ -37,27 +42,165 @@ export function saveChats(chats: Chat[]) {
   chatsCache = [...chats].sort((a, b) => b.updated - a.updated).slice(0, 50).map((c) => ({ ...c, messages: c.messages.slice(-200) }))
   localStorage.setItem(CHATS, JSON.stringify(chatsCache)); changed()
 }
+
+/** Everything the AI wrote that this browser keeps: the chats, word explanations and lesson dialogues, not the key or model. */
+const keptKeys = () => Object.keys(localStorage).filter((k) => k === CHATS || k.startsWith(PASSAGE) || k.startsWith(EXPLAIN))
+/** The bytes it takes up (iOS Gemini.keptSize). */
+export const keptSize = () => keptKeys().reduce((n, k) => n + new Blob([localStorage.getItem(k)!]).size, 0)
+export function eraseKept() { keptKeys().forEach((k) => localStorage.removeItem(k)); chatsCache = null; changed() }
+
 export const chatTitle = (c: Chat) => c.messages.find((m) => m.fromUser)?.text ?? 'New Chat'
 
-async function check(r: Response) {
-  if (r.ok) return
-  let message = `${r.status}`
-  try { message = (await r.json()).error?.message ?? message } catch { /* not JSON */ }
-  if (r.status === 429) message = 'Today’s free limit for this model is used up, or too many requests a minute. Try again later or pick another model.'
-  throw new Error(message)
+/** One day's use of one model, as Google's usageMetadata counts it. */
+export interface Usage { requests: number; input: number; output: number; thoughts: number; errors: number }
+const NONE: Usage = { requests: 0, input: 0, output: 0, thoughts: 0, errors: 0 }
+export interface Limit { perDay: number; perMinute: number }
+export interface Model { id: string; name: string }
+const read = <T,>(k: string, none: T): T => { try { return JSON.parse(localStorage.getItem(k) ?? 'null') ?? none } catch { return none } }
+const keep = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* full: an answer matters more than its count */ } }
+
+/** The day Google counts by: its quotas start again at midnight in California. */
+const googleDay = (at = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
+/** When the day's count starts again, in this device's time. */
+export function resetTime() {
+  const HOUR = 3_600_000, today = googleDay()
+  let t = Math.ceil(Date.now() / HOUR) * HOUR
+  while (googleDay(t) === today) t += HOUR
+  return new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+}
+/** What each model was used for over the last `days` Google days, today included (iOS Gemini.usage). */
+export function usage(days: number): Record<string, Usage> {
+  const since = googleDay(Date.now() - (days - 1) * 86_400_000), out: Record<string, Usage> = {}
+  for (const [k, u] of Object.entries(read<Record<string, Usage>>(USAGE, {}))) if (k.slice(0, 10) >= since) out[k.slice(11)] = plus(out[k.slice(11)] ?? NONE, u)
+  return out
+}
+const plus = (a: Usage, b: Usage): Usage => ({ requests: a.requests + b.requests, input: a.input + b.input, output: a.output + b.output, thoughts: a.thoughts + b.thoughts, errors: a.errors + b.errors })
+/** Counted per day ("2026-12-29 gemini-…") and kept for 31 days: enough for the month shown. */
+function record(u: Partial<Usage>, model: string) {
+  const oldest = googleDay(Date.now() - 31 * 86_400_000), key = `${googleDay()} ${model}`
+  const all = Object.fromEntries(Object.entries(read<Record<string, Usage>>(USAGE, {})).filter(([k]) => k >= oldest))
+  keep(USAGE, { ...all, [key]: plus(all[key] ?? NONE, { ...NONE, ...u }) }); changed()
+}
+interface Meta { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number }
+const counted = (m?: Meta): Usage => ({ requests: 1, input: m?.promptTokenCount ?? 0, output: m?.candidatesTokenCount ?? 0, thoughts: m?.thoughtsTokenCount ?? 0, errors: 0 })
+
+let sent: number[] = []
+/** Requests sent in the last minute, for the limit a minute. */
+export const lastMinute = () => (sent = sent.filter((t) => t > Date.now() - 60_000)).length
+
+/** A model's free quota: what a 429 taught or was typed in, else the free tier as on iOS. Google tells it only in AI Studio. */
+export const getLimit = (model: string): Limit | undefined => read<Record<string, Limit>>(LIMITS, {})[model]
+  ?? (model.includes('flash-lite') ? { perDay: 500, perMinute: 15 } : model.startsWith('gemma') ? { perDay: 14_400, perMinute: 30 } : undefined)
+export function setLimit(model: string, limit?: Limit) { keep(LIMITS, { ...read(LIMITS, {}), [model]: limit }); changed() }
+
+/** Which request quota a 429 names: a day's or a minute's, its size, and the wait Google asks for ("23s"). */
+interface Quota { daily: boolean; limit?: number; retry?: string }
+interface Detail { violations?: { quotaId?: string; quotaValue?: string }[]; retryDelay?: string }
+function quota(details: Detail[] = []): Quota | undefined {
+  const retry = details.find((d) => d.retryDelay)?.retryDelay
+  const requests = details.flatMap((d) => d.violations ?? []).filter((v) => v.quotaId?.includes('Requests'))
+  // A day's quota first: when both ran out, waiting a minute doesn't help.
+  const v = requests.find((x) => x.quotaId!.includes('PerDay')) ?? requests.find((x) => x.quotaId!.includes('PerMinute'))
+  if (!v) return retry ? { daily: false, retry } : undefined
+  return { daily: v.quotaId!.includes('PerDay'), limit: v.quotaValue ? Number(v.quotaValue) : undefined, retry }
 }
 
+/** Google's answer was no: its status, and the quota that ran out if it names one. */
+class Refused extends Error { constructor(readonly code: number, message: string, readonly quota?: Quota) { super(message) } }
+async function check(r: Response) {
+  if (r.ok) return
+  let error: { message?: string; details?: Detail[] } | undefined
+  try { error = (await r.json()).error } catch { /* not JSON */ }
+  if (r.status !== 429) throw new Refused(r.status, error?.message ?? `HTTP ${r.status}`)
+  const q = quota(error?.details)
+  throw new Refused(429, q && !q.daily ? `Too many requests this minute${q.limit ? ` (limit ${q.limit})` : ''}. Try again in ${q.retry ?? 'a minute'}.`
+    : `Today’s free limit${q?.limit ? ` (${q.limit} requests)` : ''} for this model is used up. It resets at ${resetTime()}.`, q)
+}
+/** The model will never answer this key: retired, not allowed, or without free requests. */
+const closes = (e: Refused) => e.code === 404 || e.code === 403 || /no longer available|is not found/.test(e.message) || e.quota?.limit === 0
+
 /** Only Flash, Flash-Lite and Gemma 4 suit short answers on a free key (Gemini.suits). */
-const suits = (id: string) => ((id.startsWith('gemini') && id.includes('flash')) || id.startsWith('gemma-4'))
+export const suits = (id: string) => ((id.startsWith('gemini') && id.includes('flash')) || id.startsWith('gemma-4'))
   && !['image', 'tts', 'audio', 'live', 'embedding', 'robotics', 'computer-use', 'banana', 'transcribe', 'pro', 'omni', 'customtools'].some((w) => id.includes(w))
 
-/** The models this key can call to write text, newest first. */
-export async function listModels(key: string): Promise<string[]> {
-  const r = await fetch(`${BASE}models?pageSize=1000`, { headers: { 'x-goog-api-key': key } })
-  await check(r)
-  const { models = [] } = await r.json() as { models?: { name: string; supportedGenerationMethods?: string[] }[] }
-  return models.map((m) => ({ id: m.name.replace(/^models\//, ''), m })).filter(({ id, m }) => suits(id) && m.supportedGenerationMethods?.includes('generateContent'))
-    .map(({ id }) => id).sort().reverse()
+/** The models that answered their test, kept so Settings shows them at once. */
+export const getModels = () => read<Model[]>(MODELS, [])
+const WEEK = 7 * 86_400_000
+/** Last tested over a week ago: time to list and test them again. */
+export const stale = () => read(CHECKED_AT, 0) < Date.now() - WEEK
+let checking = false, lastError = ''
+export const isChecking = () => checking
+export const getLastError = () => lastError
+
+/** The newest stable Flash-Lite: the cheapest that writes well enough. */
+function pickDefault() {
+  const all = getModels(), stable = all.filter(({ id }) => !/preview|exp|latest/.test(id))
+  setModel((stable.find(({ id }) => id.includes('flash-lite')) ?? stable[0] ?? all[0])?.id ?? '')
+}
+
+/** One small request: whether the model works (undefined when it was slow or the network failed: tried again next time). */
+async function test(id: string, key: string): Promise<boolean | undefined> {
+  try {
+    const r = await fetch(`${BASE}models/${id}:generateContent`, { method: 'POST', signal: AbortSignal.timeout(20_000), headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Hi' }] }], generationConfig: { maxOutputTokens: 16 } }) })
+    await check(r)
+    record(counted((await r.json()).usageMetadata), id)
+    return true
+  } catch (e) {
+    if (!(e instanceof Refused)) return undefined
+    // A quota above 0 that ran out, or Google being busy, still means the model works.
+    return (e.quota?.limit ?? 0) > 0 || e.code >= 500
+  }
+}
+
+/** Lists the models this key can call and keeps those that answer one test request each, once a week (iOS Gemini.loadModels). */
+export async function loadModels() {
+  const key = getKey()
+  if (checking || !key) return
+  checking = true; lastError = ''; changed()
+  try {
+    const r = await fetch(`${BASE}models?pageSize=1000`, { headers: { 'x-goog-api-key': key } })
+    await check(r)
+    const { models = [] } = await r.json() as { models?: { name: string; displayName?: string; supportedGenerationMethods?: string[] }[] }
+    const listed = models.map((m) => ({ id: m.name.replace(/^models\//, ''), m })).filter(({ id, m }) => suits(id) && m.supportedGenerationMethods?.includes('generateContent'))
+      .map(({ id, m }): Model => ({ id, name: m.displayName ?? id })).sort((a, b) => (a.id < b.id ? 1 : -1))
+    const known: Record<string, boolean> = stale() ? {} : read(CHECKED, {}), asks = listed.filter(({ id }) => known[id] === undefined)
+    const answers = await Promise.all(asks.map(({ id }) => test(id, key)))
+    // Removed or changed while the tests were out.
+    if (getKey() !== key) return
+    asks.forEach(({ id }, i) => { if (answers[i] !== undefined) known[id] = answers[i]! })
+    keep(CHECKED, known); if (asks.length) keep(CHECKED_AT, Date.now())
+    const works = listed.filter(({ id }) => known[id])
+    keep(MODELS, works)
+    if (!works.length) lastError = 'No model answered with this key. Check it in AI Studio, or try again later.'
+    if (!works.some(({ id }) => id === getModel())) pickDefault()
+  } catch (e) { if (getKey() === key) lastError = e instanceof Error ? e.message : String(e) } finally { checking = false; changed() }
+  // Another key was added meanwhile.
+  if (getKey() && getKey() !== key) await loadModels()
+}
+
+/** A request refused: counted, its limit learned from Google's own number, and a model closed to this key taken off the list. */
+function refused(e: Refused, model: string): Error {
+  record({ errors: 1 }, model)
+  if (closes(e)) {
+    keep(CHECKED, { ...read(CHECKED, {}), [model]: false })
+    keep(MODELS, getModels().filter(({ id }) => id !== model))
+    if (getModel() === model) pickDefault()
+    const next = getModel()
+    return new Error(`${model} can’t be used with this key, so it’s left out of the list now. ${next ? `Ask again to use ${next}.` : 'Load the models again in Settings › AI.'}`)
+  }
+  if (e.quota?.limit) {
+    const n = e.quota.limit, old = getLimit(model) ?? { perDay: n, perMinute: n }
+    setLimit(model, e.quota.daily ? { ...old, perDay: n } : { ...old, perMinute: n })
+  }
+  return e
+}
+
+if (import.meta.env.DEV) {
+  const q = quota([{ violations: [{ quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier', quotaValue: '15' }, { quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', quotaValue: '500' }] }, { retryDelay: '23s' }])
+  console.assert(q?.daily && q.limit === 500 && q.retry === '23s', 'quota: the day first', q)
+  console.assert(closes(new Refused(429, '', { daily: true, limit: 0 })) && !closes(new Refused(429, '', q)) && !closes(new Refused(400, 'bad')), 'closes')
+  console.assert(googleDay(Date.UTC(2026, 11, 29, 7, 59)) === '2026-12-28' && googleDay(Date.UTC(2026, 11, 29, 8)) === '2026-12-29', 'googleDay')
 }
 
 /** A message as context for the next question: the text, then its sections and examples, a line each. */
@@ -72,25 +215,41 @@ async function send(contents: { role: string; parts: { text: string }[] }[], ins
   // Gemma before 4 refuses a system instruction: it goes in front of the first turn instead.
   const plain = model.startsWith('gemma') && !model.startsWith('gemma-4')
   if (plain) contents[0].parts[0].text = instructions + '\n\n' + contents[0].parts[0].text
-  const body = { ...(plain ? {} : { systemInstruction: { parts: [{ text: instructions }] } }), contents, generationConfig: { maxOutputTokens: 8192 } }
-  const r = await fetch(`${BASE}models/${model}:streamGenerateContent?alt=sse`, {
-    method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': getKey() }, body: JSON.stringify(body),
-  })
-  await check(r)
-  const reader = r.body!.pipeThrough(new TextDecoderStream()).getReader()
-  let text = '', buffer = '', finish: string | undefined
-  for (;;) {
-    const { value, done } = await reader.read()
-    if (done) break
-    buffer += value
-    const lines = buffer.split('\n'); buffer = lines.pop()!
-    for (const line of lines) {
-      if (!line.startsWith('data:')) continue
-      const c = JSON.parse(line.slice(5)).candidates?.[0]
-      text += (c?.content?.parts ?? []).filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text ?? '').join('')
-      if (c?.finishReason) finish = c.finishReason
-      partial(text)
-    }
+  return stream({ ...(plain ? {} : { systemInstruction: { parts: [{ text: instructions }] } }), contents, generationConfig: { maxOutputTokens: 8192 } }, partial, signal)
+}
+
+/** One streamed request to the chosen model: `partial` gets the text so far, the whole of it is returned. */
+async function stream(body: object, partial: (text: string) => void, signal?: AbortSignal): Promise<string> {
+  const model = getModel()
+  let text = '', buffer = '', finish: string | undefined, meta: Meta | undefined
+  sent.push(Date.now()); lastError = ''
+  try {
+    const r = await fetch(`${BASE}models/${model}:streamGenerateContent?alt=sse`, {
+      method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': getKey() }, body: JSON.stringify(body),
+    })
+    await check(r)
+    // Taken: it counts, even when stopped or cut off before the end.
+    try {
+      const reader = r.body!.pipeThrough(new TextDecoderStream()).getReader()
+      for (;;) {
+        const { value, done } = await reader.read()
+        if (done) break
+        buffer += value
+        const lines = buffer.split('\n'); buffer = lines.pop()!
+        for (const line of lines) {
+          if (!line.startsWith('data:')) continue
+          const piece = JSON.parse(line.slice(5)), c = piece.candidates?.[0]
+          meta = piece.usageMetadata ?? meta
+          text += (c?.content?.parts ?? []).filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text ?? '').join('')
+          if (c?.finishReason) finish = c.finishReason
+          partial(text)
+        }
+      }
+    } finally { record(counted(meta), model) }
+  } catch (e) {
+    const error = e instanceof Refused ? refused(e, model) : e
+    if (!signal?.aborted) lastError = error instanceof Error ? error.message : String(error)
+    throw error
   }
   if (!finish) throw new Error('The answer was cut off before the end. Ask again.')
   if (finish !== 'STOP') throw new Error(finish === 'MAX_TOKENS' ? 'The answer was too long.' : `Stopped: ${finish.toLowerCase()}`)
@@ -106,7 +265,9 @@ export async function reply(messages: Message[], partial: (text: string) => void
   // A text of a length asked for is only that text.
   const asked = messages.at(-1)!.text, length = lengthNote(asked)
   contents.at(-1)!.parts[0].text += length || DEPTH_NOTE
-  const text = await send(contents, chatInstructions(kind, length ? 0 : 5), (t) => partial(tidied(t, asked)), signal)
+  // Told with every question, so later ones about it still have it.
+  const about = messages.find((m) => m.about)?.about
+  const text = await send(contents, chatInstructions(kind, length ? 0 : 5) + (about ? GRAMMAR_NOTE + about : ''), (t) => partial(tidied(t, asked)), signal)
   return { id: crypto.randomUUID(), date: Date.now(), fromUser: false, text: tidied(text, asked) }
 }
 
@@ -132,36 +293,60 @@ const PASSAGE_SCHEMA = { type: 'object', properties: {
 }, required: ['title', 'lines'] }
 
 /** The dialogue last written for a lesson, kept on this device until asked again. */
-export const keptPassage = (lessonId: string): Passage | null => { try { return JSON.parse(localStorage.getItem(`baobao-passage-${lessonId}`) ?? 'null') } catch { return null } }
+export const keptPassage = (lessonId: string): Passage | null => { try { return JSON.parse(localStorage.getItem(PASSAGE + lessonId) ?? 'null') } catch { return null } }
 
-/** One non-streamed JSON answer from the chosen model; plain Gemma models get the schema in the prompt. */
-async function askJson(rules: string, schema: object, prompt: string): Promise<string> {
-  const model = getModel()
-  const plain = model.startsWith('gemma') && !model.startsWith('gemma-4')
-  const body = plain
-    ? { contents: [{ role: 'user', parts: [{ text: `${rules}\n\nReply with only a JSON object matching this JSON schema:\n${JSON.stringify(schema)}\n\n${prompt}` }] }], generationConfig: { maxOutputTokens: 8192 } }
-    : { systemInstruction: { parts: [{ text: rules }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { maxOutputTokens: 8192, responseMimeType: 'application/json', responseJsonSchema: schema } }
-  const r = await fetch(`${BASE}models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': getKey() }, body: JSON.stringify(body) })
-  await check(r)
-  const c = (await r.json()).candidates?.[0]
-  if (c?.finishReason && c.finishReason !== 'STOP') throw new Error(c.finishReason === 'MAX_TOKENS' ? 'The answer was too long.' : `Stopped: ${String(c.finishReason).toLowerCase()}`)
-  return (c?.content?.parts ?? []).filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text ?? '').join('')
+/** JSON still being written, read as far as it goes: cut back to where closing what is open makes it whole. */
+export function partialJson(s: string): unknown {
+  for (let end = s.length; end > 0; end--) {
+    const part = s.slice(0, end), open: string[] = []
+    let quoted = false
+    for (let i = 0; i < part.length; i++) {
+      const c = part[i]
+      if (quoted) { if (c === '\\') i++; else if (c === '"') quoted = false }
+      else if (c === '"') quoted = true
+      else if (c === '{' || c === '[') open.push(c === '{' ? '}' : ']')
+      else if (c === '}' || c === ']') open.pop()
+    }
+    try { return JSON.parse(part + (quoted ? '"' : '') + open.reverse().join('')) } catch { /* mid-key or after a comma: a little less */ }
+  }
+  return null
 }
 
-/** A dialogue built on one lesson's words (iOS Gemini.passage). Not streamed: shortcut, shown whole when it comes. */
-export async function passage(lesson: { id: string; book: string; number: number; title: string; words: { hanzi: string; pinyin: string; meaning: string }[]; properNouns: { hanzi: string; meaning: string }[] }): Promise<Passage> {
-  const model = getModel()
+/** The dialogue in a reply, whole or still being written: only the lines that have begun to say something. */
+function readPassage(text: string): Passage | null {
+  const at = text.indexOf('{'), whole = text.lastIndexOf('}') + 1
+  if (at < 0) return null
+  let out: Partial<Passage> | null
+  try { out = JSON.parse(text.slice(at, whole)) } catch { out = partialJson(text.slice(at)) as Partial<Passage> | null }
+  const lines = (Array.isArray(out?.lines) ? out.lines as Partial<Line>[] : []).map((l) => ({
+    speaker: l.speaker ?? '', tokens: (l.tokens ?? []).map((t) => t.replace(/\n/g, '')).filter(Boolean), pinyin: l.pinyin ?? '', vi: l.vi ?? '',
+  })).filter((l) => l.speaker && l.tokens.length)
+  return out?.title ? { title: out.title, lines } : null
+}
+
+/** A dialogue built on one lesson's words (iOS Gemini.passage), streamed: `partial` gets what is written so far. Plain Gemma models get the schema in the prompt. */
+export async function passage(lesson: { id: string; book: string; number: number; title: string; words: { hanzi: string; pinyin: string; meaning: string }[]; properNouns: { hanzi: string; meaning: string }[] }, partial: (p: Passage) => void): Promise<Passage> {
+  const model = getModel(), plain = model.startsWith('gemma') && !model.startsWith('gemma-4')
   const words = lesson.words.map((w) => `${w.hanzi} (${w.pinyin}): ${w.meaning}`).join('\n')
   const names = lesson.properNouns.map((w) => `${w.hanzi} (${w.meaning})`).join(', ')
   const prompt = `${lesson.book}, lesson ${lesson.number}: ${lesson.title}\nNew words:\n${words}` + (names ? `\nProper nouns: ${names}` : '')
-  const text = await askJson(PASSAGE_RULES, PASSAGE_SCHEMA, prompt)
-  let out: Passage
-  try { out = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)) } catch { throw new Error('Unreadable reply. Ask again.') }
-  if (!out.lines?.length) throw new Error('Empty reply. Ask again.')
-  out = { ...out, lines: out.lines.map((l) => ({ ...l, tokens: l.tokens.map((t) => t.replace(/\n/g, '')) })), model, date: Date.now() }
-  localStorage.setItem(`baobao-passage-${lesson.id}`, JSON.stringify(out))
+  const text = await stream(plain
+    ? { contents: [{ role: 'user', parts: [{ text: `${PASSAGE_RULES}\n\nReply with only a JSON object matching this JSON schema:\n${JSON.stringify(PASSAGE_SCHEMA)}\n\n${prompt}` }] }], generationConfig: { maxOutputTokens: 8192 } }
+    : { systemInstruction: { parts: [{ text: PASSAGE_RULES }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { maxOutputTokens: 8192, responseMimeType: 'application/json', responseJsonSchema: PASSAGE_SCHEMA } },
+  (t) => { const p = readPassage(t); if (p) partial(p) })
+  const read = readPassage(text)
+  if (!read?.lines.length) throw new Error('Unreadable reply. Ask again.')
+  const out = { ...read, model, date: Date.now() }
+  localStorage.setItem(PASSAGE + lesson.id, JSON.stringify(out))
   return out
+}
+
+if (import.meta.env.DEV) {
+  const whole = '{"title":"买\\"茶","lines":[{"speaker":"李","tokens":["你","好"],"vi":"Chào"},{"speaker":"王","tokens":["好"]}]}'
+  for (let i = 1; i <= whole.length; i++) console.assert(partialJson(whole.slice(0, i)) !== null, 'partialJson', whole.slice(0, i))
+  console.assert(JSON.stringify(partialJson(whole)) === whole, 'partialJson whole')
+  console.assert(readPassage(whole.slice(0, 52))?.lines[0].tokens[0] === '你', 'readPassage', readPassage(whole.slice(0, 52)))
 }
 
 export interface Compare { hanzi: string; pinyin: string; vi: string; difference: string }
@@ -169,13 +354,13 @@ export interface Compare { hanzi: string; pinyin: string; vi: string; difference
 export interface Answer { text?: string; meaning?: string; hanviet?: string; examples?: Example[]; tip?: string; similar?: Compare[]; lookalike?: Compare[]; model?: string; date?: number }
 
 /** The AI explanation kept for a word, if it was asked for before (iOS Gemini.kept). */
-export const keptAnswer = (wordId: string): Answer | null => { try { return JSON.parse(localStorage.getItem(`baobao-explain-${wordId}`) ?? 'null') } catch { return null } }
+export const keptAnswer = (wordId: string): Answer | null => { try { return JSON.parse(localStorage.getItem(EXPLAIN + wordId) ?? 'null') } catch { return null } }
 
 /** Explains a word in the chat's blocks (iOS Gemini.explain). Kept per word. */
 export async function explain(word: { id: string; hanzi: string; pinyin: string; meaning: string }, level: string | undefined, partial: (a: Answer) => void): Promise<Answer> {
   const prompt = `Word: ${word.hanzi} (${word.pinyin})${level ? `, ${level}` : ''}. Course meaning: ${word.meaning}.`
   const text = await send([{ role: 'user', parts: [{ text: prompt + DEPTH_NOTE }] }], chatInstructions('explain', 5, WORD_TASK), (t) => partial({ text: tidied(t, word.hanzi) }))
   const out: Answer = { text: tidied(text, word.hanzi), model: getModel(), date: Date.now() }
-  localStorage.setItem(`baobao-explain-${word.id}`, JSON.stringify(out))
+  localStorage.setItem(EXPLAIN + word.id, JSON.stringify(out))
   return out
 }
