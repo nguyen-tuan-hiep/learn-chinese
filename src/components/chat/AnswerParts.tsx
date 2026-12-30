@@ -73,16 +73,17 @@ if (import.meta.env.DEV) {
   console.assert(courseWords('我们很有缘分。').join('|') === '我们|很|有|缘分|。', 'courseWords', courseWords('我们很有缘分。'))
 }
 
-type Open = (word: Word) => void
+/** `at`: the word tapped, for a popup by it. */
+export type Open = (word: Word, at: Element) => void
 const STOP = /^[，。？！、；：”’）》]$/
-/** Chinese whose course words open their sheet; underlined in short sentences, not in a reading, where nearly every word is one. */
+/** Chinese whose course words can be tapped; underlined in short sentences, not in a reading, where nearly every word is one. */
 function Hanzi({ text, onWord, underline = false }: { text: string; onWord?: Open; underline?: boolean }) {
   const words = useMemo(() => courseWords(text), [text])
   return <span lang="zh-CN">{words.map((w, i) => {
     const word = onWord && byHanzi.get(w), stop = STOP.test(words[i + 1] ?? '') ? words[i + 1] : ''
     if (i && STOP.test(w) && onWord && byHanzi.has(words[i - 1])) return null // drawn with the word before it
     // A line may break after a button, even before a full stop: the two are kept together.
-    return word ? <span key={i} className="whitespace-nowrap"><button type="button" onClick={(e) => { e.stopPropagation(); onWord(word) }} aria-label={`${w}, open this word`}
+    return word ? <span key={i} className="whitespace-nowrap"><button type="button" onClick={(e) => { e.stopPropagation(); onWord(word, e.currentTarget) }} aria-label={`${w}, what it means`}
       className={`cursor-pointer select-text ${underline ? 'underline decoration-[#1cb0f6] decoration-1 underline-offset-4' : ''}`}>{w}</button>{stop}</span> : w
   })}</span>
 }
@@ -101,7 +102,7 @@ export function Sentence({ ex, onWord }: { ex: Example; onWord?: Open }) {
     <div className="min-w-0 flex-1 space-y-0.5">
       <p className="font-han text-[1.375rem] leading-snug"><Hanzi text={ex.hanzi} onWord={onWord} underline /></p>
       <p className="font-pinyin text-subhead font-bold text-tint-text">{ex.pinyin}</p>
-      {ex.vi && <p className="text-subhead font-semibold text-secondary-label">{ex.vi}</p>}
+      {ex.vi && <p className="meaning text-subhead font-semibold text-secondary-label">{ex.vi}</p>}
     </div>
     <Listen text={ex.hanzi} />
   </div>

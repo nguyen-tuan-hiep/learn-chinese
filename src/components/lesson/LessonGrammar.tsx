@@ -43,7 +43,7 @@ function PointChat({ lesson, point, index, beside, onClose }: { lesson: CourseLe
     {!ready() ? <>
       <p className="text-callout font-semibold text-secondary-label">Add a free Gemini API key, then ask {name} anything about this grammar point.</p>
       <AISetup brief />
-    </> : <ChatThread id={`${lesson.id}-g${index}`} place="bottom-0" about={`${lessonName(lesson)}: ${point.title_vi} (${point.title})\n${wholeText(point)}`}
+    </> : <ChatThread id={`${lesson.id}-g${index}`} place={beside ? 'bottom-0' : 'bottom-[max(0.75rem,env(safe-area-inset-bottom))]'} about={`${lessonName(lesson)}: ${point.title_vi} (${point.title})\n${wholeText(point)}`}
       empty={(ask) => <div className="space-y-3">{QUESTIONS.map((q) => <button key={q.name} type="button" onClick={() => ask(`${q.ask}: ${point.title_vi}`)} className="glass flex w-full cursor-pointer items-center gap-3.5 rounded-2xl px-4 py-3 text-left">
         <AppIcon name={q.icon} className="size-9" />
         <span className="min-w-0 flex-1"><span className="block text-subhead font-semibold text-secondary-label">{q.name}</span><span className="block text-headline font-extrabold">{q.ask}</span></span>
@@ -104,7 +104,7 @@ opened.on('change', (v) => document.getElementById('main-content')?.style.setPro
 const PANEL_TOP = 84
 
 /** A lesson's grammar, a card a point. The AI answers beside the cards in a wide window, in a sheet over them otherwise. */
-export function LessonGrammar({ lesson, showPinyin, open }: { lesson: CourseLesson; showPinyin: boolean; open: (w: Word) => void }) {
+export function LessonGrammar({ lesson, showPinyin, showMeaning, open }: { lesson: CourseLesson; showPinyin: boolean; showMeaning: boolean; open: (w: Word) => void }) {
   const [asking, setAsking] = useState<number | null>(null)
   // What the panel shows: still there while it slides shut.
   const [kept, setKept] = useState<number | null>(null)
@@ -139,8 +139,8 @@ export function LessonGrammar({ lesson, showPinyin, open }: { lesson: CourseLess
     className={wide ? 'grid [--panel:22rem] xl:[--panel:26rem]' : ''}>
     <div className="min-w-0 space-y-5">
       <h2 className="pop-in mb-4! font-display text-title3 font-black [--i:2]">{points.length} grammar point{points.length === 1 ? '' : 's'}</h2>
-      {/* Hidden pinyin keeps its line, as on the word cards. */}
-      <div role="list" className={`space-y-5 ${showPinyin ? '' : '[&_.font-pinyin]:invisible'}`}>{points.map((p, i) =>
+      {/* Hidden pinyin or meaning keeps its line, as on the word cards. */}
+      <div role="list" className={`space-y-5 ${showPinyin ? '' : '[&_.font-pinyin]:invisible'} ${showMeaning ? '' : '[&_.meaning]:invisible'}`}>{points.map((p, i) =>
         <GrammarCard key={p.title_vi} point={p} index={i} asking={asking === i} ask={(b) => ask(i, b)} open={open} />)}</div>
     </div>
     {/* As wide as it will be from the start, so its text doesn't move; its column uncovers it. */}

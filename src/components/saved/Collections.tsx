@@ -109,7 +109,7 @@ export function SaveMenu({ wordId, hanzi, size = 'md', glass = false, className 
   return <>
     <button ref={button} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={saved ? `${hanzi} is saved: choose collections` : `Save ${hanzi}`}
       title={saved ? 'Saved' : 'Save'} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o) }}
-      className={`${dims} grid shrink-0 cursor-pointer place-items-center rounded-full transition-[colors,transform] active:scale-[0.92] ${glass ? 'relative liquid-glass liquid-glass-clear' : saved ? 'bg-tint-soft text-tint-text' : 'bg-fill text-label hover:bg-separator'} ${className}`}>
+      className={`${dims} grid shrink-0 cursor-pointer place-items-center rounded-full transition-[colors,transform] active:scale-[0.92] ${glass ? 'glass' : saved ? 'bg-tint-soft text-tint-text' : 'bg-fill text-label hover:bg-separator'} ${className}`}>
       {glass ? <AppIcon name={saved ? 'bookmark' : 'save'} className="size-[1.625rem]" /> : <Mark name="bookmark" className="size-[1.125rem]" />}
     </button>
     {createPortal(<PopMenu open={open && !!at} from={at?.from} ref={menu} aria-label="Save to" onClick={(e) => e.stopPropagation()}

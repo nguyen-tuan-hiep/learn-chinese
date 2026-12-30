@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Square } from 'lucide-react'
 import { Mark } from '@/components/ui/GlyphIcons'
-import { AnswerParts, Listen, Sentence } from '@/components/chat/AnswerParts'
-import { StrokeOrderGuide } from '@/components/hanzi/StrokeOrder'
+import { AnswerParts, Listen, Sentence, type Open } from '@/components/chat/AnswerParts'
+import { useWordPopup } from '@/components/chat/WordPopup'
 import { LiveMascot } from '@/components/mascot/LiveMascot'
 import { useMascotName } from '@/components/mascot/mascots'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { Button } from '@/components/ui/Button'
-import { Sheet } from '@/components/ui/Sheet'
-import type { Word } from '@/data/types'
 import { chatParts } from '@/lib/chatParts'
 import { getChats, reply, saveChats, useGemini, type Chat, type ChatKind, type Message } from '@/lib/gemini'
 
@@ -46,11 +44,11 @@ export function AskBox({ onSend, busy, onStop, starters = false, place = 'bottom
     onSend(tpl ? question(tpl, t) : t, tpl?.kind ?? 'free'); setDraft(''); setTpl(null)
   }
   return <div className={`sticky z-10 mt-auto ${place}`}>
-    {starters && focused && !draft && !tpl && <div className="liquid-glass liquid-glass-clear relative mb-2 flex flex-col rounded-3xl p-2">
+    {starters && focused && !draft && !tpl && <div className="glass relative mb-2 flex flex-col rounded-3xl p-2">
       {STARTERS.map((t) => <button key={t.kind} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { setTpl(t); field.current?.focus() }}
         className="cursor-pointer rounded-xl px-3 py-2 text-left text-callout font-bold text-tint-text hover:bg-fill">{shown(t)}</button>)}
     </div>}
-    <form onSubmit={(e) => { e.preventDefault(); send() }} className="liquid-glass liquid-glass-clear relative flex flex-wrap items-end gap-2 rounded-3xl p-2 pl-4">
+    <form onSubmit={(e) => { e.preventDefault(); send() }} className="glass relative flex flex-wrap items-end gap-2 rounded-3xl p-2 pl-4">
       {/* The template being filled: its words around the field, ✕ to go back to a free question. */}
       {tpl && <span className="flex w-full items-center gap-2 pt-1 text-callout font-bold text-tint-text">
         <span className="min-w-0 flex-1 truncate">{shown(tpl)}</span>
@@ -80,7 +78,7 @@ function Said({ mine = false, children }: { mine?: boolean; children: ReactNode 
   </div>
 }
 
-function Bubble({ m, writing = false, onWord }: { m: Message; writing?: boolean; onWord?: (w: Word) => void }) {
+function Bubble({ m, writing = false, onWord }: { m: Message; writing?: boolean; onWord?: Open }) {
   const name = useMascotName()
   const parts = useMemo(() => (m.fromUser ? [] : chatParts(m.text, writing)), [m, writing])
   if (m.fromUser) return <Said mine><p className="text-body font-semibold whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</p></Said>
@@ -111,9 +109,7 @@ export function ChatThread({ id, first, about, empty, place }: {
   const [answer, setAnswer] = useState<string | null>(null)
   const [error, setError] = useState('')
   const stop = useRef<AbortController | null>(null)
-  // A course word tapped in an answer.
-  const [word, setWord] = useState<Word | null>(null)
-  const closeWord = useCallback(() => setWord(null), [])
+  const { show, popup } = useWordPopup()
   const writing = useMemo(() => (answer === null ? null : message(false, answer)), [answer])
   const end = useRef<HTMLDivElement>(null)
   const chat: Chat = getChats().find((c) => c.id === id) ?? { id, messages: [], updated: Date.now() }
@@ -144,8 +140,8 @@ export function ChatThread({ id, first, about, empty, place }: {
   return <>
     {!chat.messages.length && empty?.((text) => void ask(text))}
     <div className="space-y-5">
-      {chat.messages.map((m) => <Bubble key={m.id} m={m} onWord={setWord} />)}
-      {writing && <Bubble m={writing} writing onWord={setWord} />}
+      {chat.messages.map((m) => <Bubble key={m.id} m={m} onWord={show} />)}
+      {writing && <Bubble m={writing} writing onWord={show} />}
       {error && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl bg-danger-soft px-4 py-3 text-subhead font-semibold text-danger-text">
         <AppIcon name="warning" className="size-6" /><span className="min-w-0 flex-1">{error}</span>
         {last?.fromUser && <Button size="sm" variant="secondary" onClick={() => void ask(last.text, last.kind, chat.messages.slice(0, -1), last.about)}>Ask again</Button>}
@@ -154,8 +150,6 @@ export function ChatThread({ id, first, about, empty, place }: {
       <div ref={end} className={place ? 'scroll-mb-24' : 'scroll-mb-44 md:scroll-mb-24'} />
     </div>
     <AskBox onSend={(t, k) => void ask(t, k)} busy={answer !== null} onStop={() => stop.current?.abort()} place={place} />
-    <Sheet open={!!word} onClose={closeWord} label={word ? `How to write ${word.hanzi}` : 'How to write'} tall>
-      {word && <StrokeOrderGuide key={word.id} hanzi={word.hanzi} pinyin={word.pinyin} meaning={word.meaning} wordId={word.id} onClose={closeWord} />}
-    </Sheet>
+    {popup}
   </>
 }

@@ -8,5 +8,5 @@ export function ChatSettings() {
   const open = useSearchParams()[0].has('settings')
   if (!ready()) return null
   return <Link to={open ? '/chat' : '/chat?settings'} replace aria-label={open ? 'Close AI settings' : 'AI settings'} title="AI settings"
-    className="liquid-glass liquid-glass-clear grid size-[3.25rem] cursor-pointer place-items-center rounded-full transition-transform active:scale-90"><AppIcon name="gear" className="size-[1.625rem]" /></Link>
+    className="glass grid size-[3.25rem] cursor-pointer place-items-center rounded-full transition-transform active:scale-90"><AppIcon name="gear" className="size-[1.625rem]" /></Link>
 }

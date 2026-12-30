@@ -15,7 +15,7 @@ export const isSubpage = (pathname: string, search: string) => pathname.split('/
  */
 export function BackBar({ to, label, icon, onBack, children }: { to?: string; label: string; /** The page's own, in the bar's middle on phones. */ icon?: IconName; onBack?: () => void; children?: ReactNode }) {
   const collapsed = useSettings((s) => s.sidebarCollapsed)
-  const cls = 'liquid-glass liquid-glass-clear grid size-[3.25rem] cursor-pointer place-items-center rounded-full transition-transform active:scale-90'
+  const cls = 'glass grid size-[3.25rem] cursor-pointer place-items-center rounded-full transition-transform active:scale-90'
   const arrow = <AppIcon name="back" className="size-7" />
   const back = to ? <Link to={to} aria-label={label} title={label} className={cls}>{arrow}</Link>
     : <button type="button" onClick={onBack} aria-label={label} title={label} className={cls}>{arrow}</button>

@@ -23,7 +23,7 @@ export function HomePage() {
 
   return <Stagger className="relative mx-auto w-full min-w-0 space-y-5 pt-3 pb-6 sm:pt-4 md:pt-0">
     {/* The streak at the top right, as in the iOS top bar; on phones it sits in the app's own top bar. */}
-    <Corner><StreakCount className="liquid-glass liquid-glass-clear min-h-[3.25rem] px-3" /></Corner>
+    <Corner><StreakCount className="glass min-h-[3.25rem] px-3" /></Corner>
     {/* As iOS: Baobao waves from the left, saying hello in a speech bubble (a raised card with a tail);
         during an event its scene to play with takes the whole row instead. */}
     {hasScene(event) ? <Rise><h1 className="sr-only">{greeting(now.getHours())}</h1><EventScene key={event} event={event} /></Rise> : <Rise className="flex items-center gap-3.5 sm:gap-4">

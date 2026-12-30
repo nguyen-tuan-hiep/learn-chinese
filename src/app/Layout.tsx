@@ -254,10 +254,10 @@ export function Layout() {
         {/* Three slots: menu at the left, Baobao centred, search at the right; quiet grey glyphs, no chips. */}
         <div className="relative mx-auto grid h-[4.5rem] max-w-[51.25rem] grid-cols-[1fr_auto_1fr] items-center px-4 md:px-7">
           <button ref={menuButton} type="button" onClick={openMenu} aria-label="Menu" title="Menu" aria-expanded={menuOpen} aria-controls="mobile-menu"
-            className="liquid-glass liquid-glass-clear grid size-[3.25rem] cursor-pointer place-items-center justify-self-start rounded-full transition-transform active:scale-90"><MenuIcon className="size-[1.625rem]" /></button>
+            className="glass grid size-[3.25rem] cursor-pointer place-items-center justify-self-start rounded-full transition-transform active:scale-90"><MenuIcon className="size-[1.625rem]" /></button>
           {/* As iOS: the open page's icon in the middle of the bar; Baobao waits there for the opening to land. */}
           <span data-brand className="grid size-11 place-items-center">{PageIcon ? <PageIcon active className="size-[1.875rem]" /> : <Brand />}</span>
-          <span className="justify-self-end">{pathname === '/' && <StreakCount className="liquid-glass liquid-glass-clear min-h-[3.25rem] px-3" />}{pathname === '/review' && <CardOptions />}{pathname === '/lesson' && <PrintMenu />}{pathname === '/chat' && <ChatSettings />}</span>
+          <span className="justify-self-end">{pathname === '/' && <StreakCount className="glass min-h-[3.25rem] px-3" />}{pathname === '/review' && <CardOptions />}{pathname === '/lesson' && <PrintMenu />}{pathname === '/chat' && <ChatSettings />}</span>
         </div>
       </motion.header>}
 
@@ -299,10 +299,10 @@ export function Layout() {
       <motion.nav aria-label="Main" style={{ x: shift }} className="fixed inset-x-0 bottom-0 z-20 flex md:hidden justify-center px-4 pb-(--dock-gap) pointer-events-none">
         {/* What scrolls behind and below the bar blurs away into the page (iOS's scroll edge). */}
         <span aria-hidden="true" className="absolute inset-x-0 -top-2 -bottom-6 bg-linear-to-t from-paper/80 to-transparent backdrop-blur-md [mask-image:linear-gradient(transparent,#000_55%)]" />
-        {/* Phone tab bar: a clear glass pill of plain icon tabs, the open one filled on an oval; the other pages live in the menu. */}
+        {/* Phone tab bar: a raised pill of plain icon tabs, the open one filled on an oval; the other pages live in the menu. */}
         <div className="pointer-events-auto relative flex w-full">
           {/* As wide as the page content (same side padding as <main>), the tabs sharing it evenly. */}
-          <div ref={dock} className="liquid-glass liquid-glass-clear dock-bar relative flex w-full gap-0.5 rounded-full p-1.5 pb-[9px]">
+          <div ref={dock} className="glass relative flex w-full gap-0.5 rounded-full p-2 pb-[11px]">
             {/* 3 px more below, for the oval's lip: the same gap all round it. */}
             {/* One oval slides to the open tab. Measured with offsetLeft (not a shared layoutId), so it never flies in from elsewhere. */}
             {bead && <motion.span aria-hidden="true" initial={false} animate={{ x: bead.x, width: bead.width, opacity: bead.on ? 1 : 0 }}

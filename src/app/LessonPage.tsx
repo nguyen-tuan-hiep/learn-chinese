@@ -55,7 +55,7 @@ function Speak({ text, className = 'size-[38px]' }: { text: string; className?: 
 }
 
 /** A word as a card: tone-coloured hanzi and speaker on top, emoji and pinyin, meaning, the learned check in the corner. */
-function WordCard({ word, learned, showPinyin, onToggle, onOpen, disabled }: { word: Word; learned: boolean; showPinyin: boolean; onToggle?: () => void; onOpen: () => void; disabled?: boolean }) {
+function WordCard({ word, learned, showPinyin, showMeaning, onToggle, onOpen, disabled }: { word: Word; learned: boolean; showPinyin: boolean; showMeaning: boolean; onToggle?: () => void; onOpen: () => void; disabled?: boolean }) {
   return <div role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === 'Enter') onOpen() }}
     style={{ '--tint': '#58cc02' } as CSSProperties}
     className={`glass flex min-w-0 cursor-pointer flex-col gap-1.5 rounded-[22px]! p-3.5 transition-colors ${learned ? 'glass-tint [--tint-mix:22%]' : ''}`}>
@@ -67,10 +67,10 @@ function WordCard({ word, learned, showPinyin, onToggle, onOpen, disabled }: { w
       <div className="min-w-0 flex-1 space-y-1.5">
         <p className="flex items-center gap-1.5">
           {word.emoji && <span aria-hidden="true" className="text-body">{word.emoji}</span>}
-          {/* Hidden pinyin keeps its line, so hiding it doesn't move the card. */}
+          {/* Hidden pinyin or meaning keeps its line, so hiding it doesn't move the card. */}
           <span className={`truncate font-pinyin text-subhead font-bold text-tint-text transition-opacity ${showPinyin ? '' : 'opacity-0'}`} aria-hidden={!showPinyin}>{word.pinyin}</span>
         </p>
-        <p className="truncate text-subhead font-semibold text-secondary-label">{word.meaning}</p>
+        <p className={`truncate text-subhead font-semibold text-secondary-label transition-opacity ${showMeaning ? '' : 'opacity-0'}`} aria-hidden={!showMeaning}>{word.meaning}</p>
       </div>
       {onToggle && <div className="-mr-[3px] -mb-[3px] shrink-0"><LearnedCheck learned={learned} onToggle={onToggle} disabled={disabled} /></div>}
     </div>
@@ -175,6 +175,7 @@ export function LessonPage() {
   const endParty = useCallback(() => setParty(false), [])
   const [error, setError] = useState('')
   const [showPinyin, setShowPinyin] = useState(true)
+  const [showMeaning, setShowMeaning] = useState(true)
   const [filter, setFilter] = useState<Filter>('all')
   const [open, setOpen] = useState<Word | null>(null)
   const close = useCallback(() => setOpen(null), [])
@@ -198,8 +199,9 @@ export function LessonPage() {
   }
   // Taking them all back drops their schedules: asked first, as on the lesson path.
   const learnAll = async () => { if (!all || await askFirst({ title: 'Mark this lesson as not done?', text: `Its ${total} words leave your review schedule.`, yes: 'Not done', danger: true })) { if (!all) void playSfx('learned'); void save(lesson.words.map((w) => w.id), !all) } }
-  const tools = <div className="liquid-glass liquid-glass-clear flex rounded-full p-1">
+  const tools = <div className="glass flex rounded-full p-1">
     <button type="button" onClick={() => printWorksheet([lesson])} aria-label="Writing practice sheet" title="Writing practice sheet" className="grid size-11 cursor-pointer place-items-center rounded-full"><AppIcon name="printer" className="size-[1.6875rem]" /></button>
+    <button type="button" onClick={() => setShowMeaning(!showMeaning)} aria-label={showMeaning ? 'Hide meaning' : 'Show meaning'} title={showMeaning ? 'Hide meaning' : 'Show meaning'} className="grid size-11 cursor-pointer place-items-center rounded-full"><AppIcon name={showMeaning ? 'translate' : 'translateOff'} className="size-[1.6875rem]" /></button>
     <button type="button" onClick={() => setShowPinyin(!showPinyin)} aria-label={showPinyin ? 'Hide pinyin' : 'Show pinyin'} title={showPinyin ? 'Hide pinyin' : 'Show pinyin'} className="grid size-11 cursor-pointer place-items-center rounded-full"><AppIcon name={showPinyin ? 'eye' : 'eyeOff'} className="size-[1.6875rem]" /></button>
   </div>
 
@@ -240,7 +242,7 @@ export function LessonPage() {
     <div className="relative">
     <AnimatePresence initial={false} mode="popLayout">
     <motion.div key={tab} {...fromSide(tab === 'grammar' ? 1 : -1, still)} className={`space-y-5 ${switched ? '[&_.pop-in]:animate-none!' : ''}`}>
-    {tab === 'grammar' ? <Suspense fallback={<Block className="glass h-96 rounded-[26px]" />}><LessonGrammar lesson={lesson} showPinyin={showPinyin} open={setOpen} /></Suspense> : <>
+    {tab === 'grammar' ? <Suspense fallback={<Block className="glass h-96 rounded-[26px]" />}><LessonGrammar lesson={lesson} showPinyin={showPinyin} showMeaning={showMeaning} open={setOpen} /></Suspense> : <>
     <div className="pop-in mb-4! flex items-center justify-between gap-3 [--i:2]">
       <div className="min-w-0 space-y-1">
         <h2 aria-live="polite" className="font-display text-title3 font-black">{filter === 'all' ? `${total} words` : filter === 'toLearn' ? `${total - done} to learn` : `${done} learned`}</h2>
@@ -259,7 +261,7 @@ export function LessonPage() {
         <p className="text-callout font-semibold text-secondary-label">{filter === 'learned' ? 'No words learned yet. Tap the circle on a card to learn it.' : 'Every word in this lesson is learned.'}</p>
       </div>
       : <div role="list" className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-2.5 gap-y-3.5">{shown.map((w, i) =>
-        <div key={w.id} role="listitem" className="pop-in min-w-0" style={{ '--i': 3 + Math.min(i, 8) } as CSSProperties}><WordCard word={w} learned={learnedIds.has(w.id)} showPinyin={showPinyin} disabled={busy}
+        <div key={w.id} role="listitem" className="pop-in min-w-0" style={{ '--i': 3 + Math.min(i, 8) } as CSSProperties}><WordCard word={w} learned={learnedIds.has(w.id)} showPinyin={showPinyin} showMeaning={showMeaning} disabled={busy}
           onToggle={() => void save([w.id], !learnedIds.has(w.id))} onOpen={() => setOpen(w)} /></div>)}</div>}
 
     {lesson.properNouns.length > 0 && <>
@@ -268,7 +270,7 @@ export function LessonPage() {
         <p className="text-footnote font-semibold text-secondary-label">Names of people, places and things in this lesson. Not counted as new words or reviewed.</p>
       </div>
       <div role="list" className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-2.5 gap-y-3.5">{lesson.properNouns.map((w) =>
-        <div key={w.id} role="listitem" className="pop-in min-w-0" style={after(0)}><WordCard word={w} learned={false} showPinyin={showPinyin} onOpen={() => setOpen(w)} /></div>)}</div>
+        <div key={w.id} role="listitem" className="pop-in min-w-0" style={after(0)}><WordCard word={w} learned={false} showPinyin={showPinyin} showMeaning={showMeaning} onOpen={() => setOpen(w)} /></div>)}</div>
     </>}
 
     <LessonPassage key={lesson.id} lesson={lesson} showPinyin={showPinyin} open={setOpen} step={after(1)} />

@@ -106,7 +106,7 @@ export function ChatPage() {
           })}
         </div>
         {selecting
-          ? <div className="liquid-glass liquid-glass-clear sticky bottom-[calc(5.25rem+var(--dock-gap))] z-10 mt-auto flex items-center justify-between rounded-full p-1.5 text-headline font-bold md:bottom-4">
+          ? <div className="glass sticky bottom-[calc(5.25rem+var(--dock-gap))] z-10 mt-auto flex items-center justify-between rounded-full p-1.5 text-headline font-bold md:bottom-4">
             <button type="button" onClick={() => setPicked(all ? new Set() : new Set(chats.map((c) => c.id)))} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-full pr-3 pl-1.5"><PickMark on={all} />{all ? 'Deselect All' : 'Select All'}</button>
             <button type="button" disabled={!picked.size} onClick={() => void remove(picked)} className="min-h-11 cursor-pointer rounded-full bg-danger px-4.5 tabular-nums text-white disabled:cursor-default disabled:bg-fill disabled:text-tertiary-label">Delete{picked.size > 0 && ` ${picked.size}`}</button>
           </div>

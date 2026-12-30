@@ -76,10 +76,11 @@ export function Sheet({ open, onClose, label, tall = false, children }: { open: 
         className="absolute inset-0 cursor-default bg-(--scrim) backdrop-blur-sm" />
       <motion.div ref={panel} tabIndex={-1} initial={offscreen} animate={{ y: 0 }} exit={offscreen} transition={spring.smooth}
         style={{ y }}
-        className={`liquid-glass sheet relative flex max-h-(--sheet-h) w-full flex-col overflow-hidden outline-none max-md:rounded-b-none md:w-[44rem] md:max-w-[calc(100vw-3rem)] ${tall ? 'h-(--sheet-h)' : ''}`}>
+        className={`sheet relative flex max-h-(--sheet-h) w-full flex-col overflow-hidden outline-none! md:w-[44rem] md:max-w-[calc(100vw-3rem)] ${tall ? 'h-(--sheet-h)' : ''}`}>
         <span aria-hidden="true" className="pointer-events-none absolute top-1.5 left-1/2 z-30 h-[5px] w-9 -translate-x-1/2 rounded-full bg-tertiary-label" />
-        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)] [scrollbar-width:thin]">
-          <div className="p-4 pt-6 sm:p-5 sm:pt-7">{children}</div>
+        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+          {/* The home indicator's room is in here, not on the scroller: a bar stuck to the bottom counts from the scroller's padding. */}
+          <div className="p-4 pt-6 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-5 sm:pt-7 sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]">{children}</div>
         </div>
       </motion.div>
     </div>}
