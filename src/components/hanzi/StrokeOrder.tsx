@@ -245,8 +245,8 @@ export function StrokeOrderGuide({ hanzi, pinyin, meaning, wordId, ai = true, on
   const chars = [...head].filter((c) => HAN.test(c))
   const rate = useSettings((s) => s.speechRate)
   const [index, setIndex] = useState(0)
-  // Watch the strokes drawn, or write the character in the same square. Kept, for practising word after word.
-  const [writing, setWriting] = useKept('strokeWriting', false), [trace, setTrace] = useKept('traceHanzi', true)
+  // Watch the strokes drawn, or write the character in the same square. Every word opens on Watch.
+  const [writing, setWriting] = useState(false), [trace, setTrace] = useKept('traceHanzi', true)
   // While writing, the frames below can be hidden so they don't give the strokes away. For this sheet only.
   const [orderHidden, setOrderHidden] = useState(false)
   const [copied, setCopied] = useState(false)
