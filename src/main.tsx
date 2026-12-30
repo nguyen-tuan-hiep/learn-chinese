@@ -4,12 +4,10 @@ import App from './App'
 import { StudyErrorBoundary } from './components/StudyErrorBoundary'
 import { recoverPendingRestoreSettings } from './lib/restoreJournal'
 import { startSync } from './lib/sync'
-import 'lxgw-wenkai-gb-web/lxgwwenkaigb-regular/result.css'
-import '@fontsource/nunito/latin-800.css'
-import '@fontsource/nunito/vietnamese-800.css'
-import '@fontsource/nunito/latin-900.css'
-import '@fontsource/nunito/vietnamese-900.css'
 import './index.css'
+
+// The hanzi font's 200 KB of @font-face rules, apart: in the page's own CSS they held up the first paint.
+void import('lxgw-wenkai-gb-web/lxgwwenkaigb-regular/result.css')
 
 // iOS home-screen apps report navigator.standalone; mark the page so layout can pad for the rounded screen corners.
 if ((navigator as Navigator & { standalone?: boolean }).standalone || window.matchMedia('(display-mode: standalone)').matches) {

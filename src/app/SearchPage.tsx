@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { X } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import { LESSONS } from '@/data/course'
 import { fold } from '@/lib/searchIndex'
 import { LiveMascot } from '@/components/mascot/LiveMascot'
@@ -42,15 +42,15 @@ export function SearchPage() {
   const hits = useMemo(() => searchWords(q), [q])
 
   return <div className="w-full min-w-0 pt-3 pb-10 sm:pt-4 md:pt-0">
-    <div className="pt-1 pb-3">
+    <div className="pt-1 pb-5">
       <div className="flex items-center gap-3.5">
-        <label className="flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-[18px] border-[2.5px] border-(--card-edge) bg-(--card-fill) px-4">
+        <label className="flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-[18px] border-[2.5px] border-(--card-edge) bg-(--card-fill) px-[13.5px]">
           <span className="sr-only">Search</span>
           <input ref={field} type="search" value={query} onChange={(e) => setQuery(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
             placeholder="你好, ni hao, xin chào" enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
             className="min-w-0 flex-1 bg-transparent text-[17px] font-medium text-label placeholder:text-tertiary-label [&::-webkit-search-cancel-button]:hidden" />
           {query && <button type="button" aria-label="Clear" onClick={() => { setQuery(''); field.current?.focus() }}
-            className="grid size-[22px] shrink-0 cursor-pointer place-items-center rounded-full bg-tertiary-label text-(--card-fill)"><X className="size-3.5" strokeWidth={3} /></button>}
+            className="grid size-[22px] shrink-0 cursor-pointer place-items-center rounded-full bg-tertiary-label text-(--card-fill)"><Mark name="cross" className="size-3.5" /></button>}
         </label>
         {(focused || query) && <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { setQuery(''); field.current?.blur(); setFocused(false) }}
           className="cursor-pointer text-headline font-bold text-tint-text">Cancel</button>}
@@ -66,13 +66,13 @@ export function SearchPage() {
       : !hits.length ? <Prompt mood="sad" title={`No match for “${q}”`} detail="Check the spelling, or try the Vietnamese meaning." />
       : <div className="space-y-2.5">
         <p className="pl-1.5 text-footnote font-bold text-tertiary-label">{hits.length === 80 ? 'Top 80 words' : hits.length === 1 ? '1 word' : `${hits.length} words`}</p>
-        <ul className="glass rounded-[26px]! py-0.5">
+        <ul className="glass rounded-[26px]!">
           {hits.map((h, i) => <li key={h.word.id} className={i ? 'bg-[image:linear-gradient(var(--color-separator),var(--color-separator))] bg-[length:calc(100%-88px)_1px] bg-[position:86px_0] bg-no-repeat' : ''}>
             <button type="button" onClick={() => setOpen(h.word)} className="flex w-full cursor-pointer items-center gap-3.5 px-3.5 py-2.5 text-left active:scale-[0.98] transition-transform">
               <span lang="zh-CN" className={`grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-fill font-han leading-none whitespace-nowrap text-label ${[...h.word.hanzi].length > 2 ? 'text-base' : [...h.word.hanzi].length > 1 ? 'text-[22px]' : 'text-[26px]'}`}>{h.word.hanzi}</span>
               <span className="min-w-0 flex-1">
-                <span className="block font-pinyin text-headline font-black text-label">{h.word.pinyin}</span>
-                <span className="block truncate text-subhead font-semibold text-secondary-label">{h.word.meaning}</span>
+                <span className="block font-pinyin text-headline font-extrabold text-label">{h.word.pinyin}</span>
+                <span className="mt-[3px] block truncate text-subhead font-semibold text-secondary-label">{h.word.meaning}</span>
               </span>
               <span className="shrink-0 text-right text-caption font-semibold tabular-nums text-tertiary-label">
                 <span className="block font-bold">{h.lesson.book}</span>Lesson {h.lesson.number}

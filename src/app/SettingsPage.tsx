@@ -1,3 +1,4 @@
+import { Mark } from '@/components/ui/GlyphIcons'
 import { installed } from '@/lib/installed'
 import { playSfx } from '@/lib/sfx'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -5,7 +6,6 @@ import { BackBar } from '@/components/ui/BackBar'
 import { Navigate, useParams } from 'react-router-dom'
 import { ListRow } from '@/components/ui/ListGroup'
 import { LargeTitle } from '@/components/ui/PageHeader'
-import { Segmented } from '@/components/ui/Segmented'
 import { Stagger } from '@/components/ui/motion'
 import { StudyBackup } from '@/components/StudyBackup'
 import { SyncSettings } from '@/components/SyncSettings'
@@ -19,15 +19,14 @@ import { askFirst } from '@/components/ui/Confirm'
 import { useSync } from '@/lib/sync'
 import { InstallGuide } from '@/components/settings/InstallGuide'
 import { SrsSettings } from '@/components/settings/SrsSettings'
-import { SettingsSection, StackedRow } from '@/components/settings/SettingsSection'
+import { SettingsSection } from '@/components/settings/SettingsSection'
+import { ValueRow } from '@/components/settings/ValueRow'
 import { startAchievementsOver } from '@/lib/achievements'
 import { db } from '@/lib/db'
 import { setSyncKey } from '@/lib/sync'
 import { chineseVoices, currentVoiceName, hasChineseVoice, setPreferredVoice, speak } from '@/lib/speech'
 import { useSettings } from '@/store/settings'
 
-/** Speech speeds offered, slowest first, each with what it is good for. */
-const RATES = [{ v: 0.4, note: 'Very slow, to catch each tone' }, { v: 0.6, note: 'Slow, good for new words' }, { v: 0.8, note: 'Natural, a little gentle' }, { v: 1.0, note: 'Native speed' }, { v: 1.2, note: 'Fast, for fluent listening' }] as const
 
 /** The pages Settings is split into, one per topic, as on iOS (SettingsPage). */
 const PAGES = {
@@ -46,7 +45,7 @@ type Page = keyof typeof PAGES
 function PageLink({ page, value }: { page: Page; value?: ReactNode }) {
   const { title, icon } = PAGES[page]
   return <ListRow to={`/settings/${page}`} leading={<IconBadge icon={icon} />} title={<span className="font-semibold">{title}</span>}
-    trailing={<span className="flex items-center gap-2 text-body text-secondary-label tabular-nums">{value}<span aria-hidden="true" className="text-tertiary-label">›</span></span>} />
+    trailing={<span className="flex items-center gap-2 text-body text-secondary-label tabular-nums">{value}<Mark name="chevron" className="size-4 text-tertiary-label" /></span>} />
 }
 
 /** Settings: the list of its pages (`/settings`), or one of them (`/settings/:page`). */
@@ -58,7 +57,7 @@ export function SettingsPage() {
   if (page) return <SettingsSubpage page={page as Page} />
   return <div className="mx-auto w-full min-w-0 pt-3 pb-10 sm:pt-4 md:pt-0">
     <LargeTitle eyebrow="Make it yours" title="Settings" pose="settings" />
-    <Stagger gap={0.07}>
+    <Stagger gap={0.07} className="-mt-1.5 flow-root">
       <SettingsSection title="Learning">
         <PageLink page="goals" value={`${s.dailyMinutes} min`} />
         <PageLink page="repetition" value={`${Math.round(s.desiredRetention * 100)}%`} />
@@ -81,14 +80,14 @@ export function SettingsPage() {
 function SettingsSubpage({ page }: { page: Page }) {
   const { title, pose } = PAGES[page]
   return <div className="mx-auto w-full min-w-0 pb-10">
-    <BackBar to="/settings" label="Back to Settings" />
+    <BackBar to="/settings" label="Back to Settings" icon={PAGES[page].icon} />
     <LargeTitle eyebrow={page === 'repetition' ? 'Settings · FSRS-6' : page === 'ai' ? 'Gemini' : 'Settings'} title={title} pose={pose} />
-    <Stagger gap={0.07}>
+    <Stagger gap={0.07} className="-mt-1.5 flow-root">
       {page === 'goals' && <GoalSettings />}
       {page === 'repetition' && <SrsSettings />}
       {page === 'appearance' && <AppearanceSettings />}
       {page === 'sound' && <SoundSettings />}
-      {page === 'ai' && <div className="pt-7"><AISetup /></div>}
+      {page === 'ai' && <div className="pt-5"><AISetup /></div>}
       {page === 'sync' && <SyncSettings />}
       {page === 'data' && <DataSettings />}
       {page === 'install' && <InstallGuide />}
@@ -98,11 +97,8 @@ function SettingsSubpage({ page }: { page: Page }) {
 
 function GoalSettings() {
   const s = useSettings()
-  return <SettingsSection title="Study" footer="Minutes of study a day; Home and the streak count toward it.">
-    <StackedRow icon={<IconBadge icon="target" />} title="Daily goal">
-      <Segmented label="Daily study goal" fill className="max-w-full" value={String(s.dailyMinutes)} onChange={(v) => s.set({ dailyMinutes: Number(v) })}
-        options={[10, 15, 20, 30, 60].map((m) => ({ value: String(m), label: `${m}′` }))} />
-    </StackedRow>
+  return <SettingsSection footer="Minutes of study a day; Home and the streak count toward it.">
+    <ValueRow title="Daily goal" icon="target" value={s.dailyMinutes} values={[5, 10, 15, 20, 30, 45, 60]} text={(v) => `${v} min`} label={String} onChange={(dailyMinutes) => s.set({ dailyMinutes })} />
   </SettingsSection>
 }
 
@@ -118,19 +114,14 @@ function SoundSettings() {
     return () => speechSynthesis.removeEventListener('voiceschanged', update)
   }, [])
 
-  // A rate saved by the old slider (any 0.1 step) shows as the nearest preset.
-  const rate = RATES.reduce((a, b) => (Math.abs(b.v - s.speechRate) < Math.abs(a.v - s.speechRate) ? b : a))
   return (
   <>
   <SettingsSection title="Voice" clip={false}>
-    <StackedRow icon={<IconBadge icon="speed" />} title="Speed">
-      <Segmented label="Speech speed" fill className="max-w-full" value={String(rate.v)} onChange={(v) => s.set({ speechRate: Number(v) })}
-        options={RATES.map((r) => ({ value: String(r.v), label: `${r.v}×` }))} />
-      <p className="mt-1.5 px-1 text-footnote text-secondary-label">{rate.note}</p>
-    </StackedRow>
+    <ValueRow title="Speed" icon="speed" value={s.speechRate} values={[0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2]} text={(v) => `${v.toFixed(1)}×`}
+      label={(v) => (Math.round(v * 10) % 2 ? null : `${v.toFixed(1)}×`)} onChange={(speechRate) => s.set({ speechRate })} />
     <ListRow
       leading={<IconBadge icon="mouth" />}
-      title="Voice"
+      title={<span className="font-semibold">Voice</span>}
       subtitle={`In use: ${currentVoiceName() ?? 'none'}`}
       trailing={
         <select
@@ -153,8 +144,8 @@ function SoundSettings() {
       }
     />
     <ListRow
-      leading={<IconBadge icon="sound" />}
-      title={<span className="text-tint-text">Play sample</span>}
+      leading={<IconBadge icon="speaker" />}
+      title={<span className="font-semibold">Test Voice</span>}
       onClick={async () => (await speak('你好，欢迎学习中文', s.speechRate), refresh((n) => n + 1))}
     />
     {!hasChineseVoice() && (
@@ -170,10 +161,10 @@ function SoundSettings() {
   <SettingsSection title="Effects" footer="Short sounds when you learn words, answer a card, finish a lesson, reach your daily goal or tap an event's scene on Home. The voice that reads words aloud stays on.">
     <ListRow
       leading={<IconBadge icon="note" />}
-      title="Sound effects"
+      title={<span className="font-semibold">Sound effects</span>}
       trailing={<button type="button" role="switch" aria-checked={s.soundEffects} aria-label="Sound effects"
         onClick={() => { s.set({ soundEffects: !s.soundEffects }); void playSfx('learned') }}
-        className={`flex h-8 w-13 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors ${s.soundEffects ? 'bg-[#58cc02]' : 'bg-separator'}`}>
+        className={`flex h-8 w-13 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors ${s.soundEffects ? 'bg-tint' : 'bg-separator'}`}>
         <span className={`size-7 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.25)] transition-transform duration-200 ${s.soundEffects ? 'translate-x-5' : ''}`} />
       </button>}
     />
@@ -192,13 +183,13 @@ function AIData() {
     if (await askFirst({ title: 'Delete all AI data?', text: 'Every chat, word explanation and lesson dialogue is deleted from this browser. This cannot be undone. Your learning progress and Gemini key stay.', yes: 'Delete', danger: true })) eraseKept()
   }
   return <SettingsSection title="On this device" footer="AI answers are kept only in this browser: they are not synced and not in a backup.">
-    <ListRow leading={<IconBadge icon="ai" />} title={<span className={size ? 'text-danger-text' : 'text-secondary-label'}>Delete AI Data</span>}
+    <ListRow leading={<IconBadge icon="aiErase" />} title={<span className={size ? 'font-semibold text-danger-text' : 'font-semibold text-secondary-label'}>Delete AI Data</span>}
       trailing={<span className="text-body text-secondary-label tabular-nums">{size ? fileSize(size) : 'None'}</span>} onClick={size ? () => void erase() : undefined} />
   </SettingsSection>
 }
 
 async function eraseProgress() {
-  if (!await askFirst({ title: 'Delete all progress?', text: 'Learned words, saved words, review history, study time and achievements are deleted. This cannot be undone. Download a backup first to keep a copy.', yes: 'Delete', danger: true })) return
+  if (!await askFirst({ title: 'Erase all progress?', text: 'Learned words, saved words, review history, study time and achievements are deleted. This cannot be undone. Export a backup first to keep a copy. Sync is turned off; your other devices keep their progress.', yes: 'Erase', danger: true })) return
   startAchievementsOver()
   // All at once, so no badge is earned again from progress half erased.
   const all = [db.cards, db.reviews, db.archive, db.days, db.lessonState, db.remoteDays, db.saved, db.lists, db.earned]
@@ -209,10 +200,9 @@ async function eraseProgress() {
 
 function DataSettings() {
   return <>
-    <StudyBackup />
-  <SettingsSection title="Data" footer="Lesson progress, saved words, achievements, study time and review history in this browser will be deleted permanently. Sync is turned off; your other devices keep their progress.">
-    <ListRow leading={<IconBadge icon="trash" />} title={<span className="text-danger-text">Delete progress</span>} onClick={() => void eraseProgress()} />
-  </SettingsSection>
+    <StudyBackup>
+      <ListRow leading={<IconBadge icon="trash" />} title={<span className="font-semibold text-danger-text">Erase All Progress</span>} onClick={() => void eraseProgress()} />
+    </StudyBackup>
   <AIData />
   </>
 }

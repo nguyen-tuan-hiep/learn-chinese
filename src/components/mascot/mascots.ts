@@ -19,6 +19,8 @@ export const MASCOTS: { id: MascotName; name: string; han: string; note: string 
 ]
 /** The picked mascot's name, as the app calls itself. */
 export const useMascotName = () => useSettings((s) => MASCOTS.find((m) => m.id === s.mascot)!.name)
+/** How far down to move it beside a line of text, as a share of its size: its middle, not its box's, level with the text's (iOS Mascot.level). */
+export const levelOf = (m: MascotName) => (m === 'fengfeng' ? 0.05 : m === 'jiujiu' ? 0.09 : 0) - 0.0375
 /** Drawn flat (Baobao and the three of their own), not in pixels. */
 export const isFlat = (m: MascotName) => m === 'baobao' || m === 'huhu' || m === 'fengfeng' || m === 'miaomiao'
 

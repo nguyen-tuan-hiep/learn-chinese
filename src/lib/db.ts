@@ -102,7 +102,7 @@ export interface SavedWord {
 export interface WordList {
   id: string
   name: string
-  /** An icon key from COLLECTION_ICONS (the iOS app's SF Symbol names); none shows a folder. */
+  /** An icon key from COLLECTION_MARKS (the iOS app's SF Symbol names); none shows a folder. */
   icon?: string
   /** A colour key from COLLECTION_COLORS; none is plain ink. */
   color?: string

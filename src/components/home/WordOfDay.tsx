@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { LESSONS } from '@/data/course'
 import type { Word } from '@/data/types'
@@ -8,8 +8,10 @@ import { Pinyin } from '@/components/hanzi/Pinyin'
 import { SpeakButton } from '@/components/hanzi/SpeakButton'
 import { Segmented } from '@/components/ui/Segmented'
 import { spring } from '@/components/ui/motion'
-import { StrokeOrderGuide } from '@/components/hanzi/StrokeOrder'
 import { Sheet } from '@/components/ui/Sheet'
+
+// Opened by a tap: the stroke drawing and the AI's answers stay out of what Home loads.
+const StrokeOrderGuide = lazy(() => import('@/components/hanzi/StrokeOrder').then((m) => ({ default: m.StrokeOrderGuide })))
 
 const HAN = /^\p{Script=Han}$/u
 
@@ -46,7 +48,7 @@ export function WordOfDay({ current, day, compact = false, className = '' }: { c
   const front = order.find((i) => i < words.length) ?? 0
   const word = words[front]
   const sheet = <Sheet open={open} onClose={close} label={`How to write ${word.hanzi}`} tall>
-    {open && <StrokeOrderGuide hanzi={word.hanzi} pinyin={word.pinyin} meaning={word.meaning} onClose={close} />}
+    {open && <Suspense><StrokeOrderGuide hanzi={word.hanzi} pinyin={word.pinyin} meaning={word.meaning} onClose={close} /></Suspense>}
   </Sheet>
 
   const choose = (i: number) => setOrder([i, ...order.filter((o) => o !== i)])
@@ -62,7 +64,7 @@ export function WordOfDay({ current, day, compact = false, className = '' }: { c
             className="flex min-h-12 items-center gap-2 px-2.5 py-1.5">
             {/* Longer words step the hanzi down so pinyin and meaning keep their room. */}
             <span className={`font-han shrink-0 leading-none ${[...word.hanzi].length > 2 ? 'text-[1.25rem]' : [...word.hanzi].length > 1 ? 'text-[1.5rem]' : 'text-[1.75rem]'}`}>{word.hanzi}</span>
-            <span lang="en" className="flex min-w-0 flex-1 flex-col leading-tight">
+            <span lang="en" className="flex min-w-0 flex-1 flex-col leading-[1.364]">
               <span className="truncate text-caption font-semibold"><Pinyin text={word.pinyin} /></span>
               <span className="truncate text-[11px] text-secondary-label">{word.meaning}</span>
             </span>
@@ -87,19 +89,19 @@ export function WordOfDay({ current, day, compact = false, className = '' }: { c
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <h2 className="font-display text-[1.0625rem] font-black whitespace-nowrap">Words of the day</h2>
       <Segmented label="Today's three words" value={String(front)} onChange={(v) => choose(Number(v))}
-        options={words.map((w, i) => ({ value: String(i), label: <span lang="zh-CN" className="font-han text-lg">{w.hanzi}</span> }))} />
+        options={words.map((w, i) => ({ value: String(i), label: <span lang="zh-CN" className="text-callout font-bold">{w.hanzi}</span> }))} />
     </div>
     <div className="flex items-center gap-3">
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.button key={word.hanzi} type="button" onClick={() => setOpen(true)} aria-label={`${word.hanzi}, ${word.pinyin}, ${word.meaning}. Shows how to write it`}
           initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={spring.snappy}
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left">
-          <span lang="zh-CN" className="font-han shrink-0 text-[2.75rem] leading-none">{word.hanzi}</span>
+          <span lang="zh-CN" className="font-han shrink-0 text-[2.75rem] leading-[1.19]">{word.hanzi}</span>
           <span className="min-w-0 flex-1">
             <Pinyin text={word.pinyin} plain className="block truncate font-pinyin text-headline font-bold text-tint-text" />
-            <span className="line-clamp-2 text-subhead font-semibold text-secondary-label">{word.meaning}</span>
+            <span className="mt-0.5 line-clamp-2 text-subhead font-semibold text-secondary-label">{word.meaning}</span>
           </span>
-          {word.emoji && <span aria-hidden="true" className="shrink-0 text-[2rem] leading-none">{word.emoji}</span>}
+          {word.emoji && <span aria-hidden="true" className="shrink-0 text-[2.125rem] leading-[1.19]">{word.emoji}</span>}
         </motion.button>
       </AnimatePresence>
       <SpeakButton text={word.hanzi} size="md" />

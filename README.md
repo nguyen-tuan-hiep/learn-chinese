@@ -82,9 +82,25 @@ scripts/         tạo dữ liệu từ vựng, nét chữ, icon, splash
 
 Nguồn dữ liệu và giấy phép: xem [SOURCES.md](SOURCES.md).
 
-## Công nghệ
+## Stack
 
-React 18, TypeScript, Vite, Tailwind CSS 4, Framer Motion, Dexie, ts-fsrs, Hanzi Writer, vite-plugin-pwa.
+| Phần | Công nghệ | Dùng để |
+|---|---|---|
+| Giao diện | React 18, TypeScript 5.6 | Toàn bộ ứng dụng, chạy phía trình duyệt. |
+| Điều hướng | React Router 6 | Mỗi trang một đường dẫn, các trang tải riêng khi cần. |
+| Kiểu dáng | Tailwind CSS 4 | Màu, cỡ chữ và khoảng cách đặt trong `src/index.css`, theo app iOS. |
+| Chuyển động | Framer Motion 11, Canvas 2D | Chuyển trang và cử chỉ; mascot và cảnh sự kiện vẽ bằng canvas (`src/lib/gfx.ts`). |
+| Phông chữ | Nunito (variable), LXGW WenKai GB | Chữ Latin, tiếng Việt và chữ Hán, đóng gói sẵn cùng app. |
+| Dữ liệu học | Dexie 4 (IndexedDB) | Tiến độ, thẻ ôn tập, từ đã lưu và thời gian học. |
+| Cài đặt | Zustand 5 | Trạng thái cài đặt. |
+| Ôn tập | ts-fsrs 5 | Thuật toán FSRS-6. |
+| Nét chữ | Hanzi Writer 3 | Vẽ thứ tự nét và luyện viết. |
+| Giọng đọc | Web Speech API | Đọc từ và câu bằng giọng có trên thiết bị. |
+| AI | Gemini API | Chat, giải thích từ, ngữ pháp và hội thoại. Trình duyệt gọi thẳng tới Google bằng key của người dùng. |
+| Offline | vite-plugin-pwa (Workbox) | Cài như ứng dụng và dùng khi không có mạng. |
+| Đồng bộ | Cloudflare Workers, D1, Web Crypto | Lưu bản đã mã hóa đầu cuối; cron xoá dữ liệu bỏ không. |
+| Build | Vite 6, Node.js 24 | Bản dev và bản production. |
+| Deploy | GitHub Actions, GitHub Pages | Tự deploy khi push lên `main`; server đồng bộ deploy riêng bằng Wrangler. |
 
 ## Lưu ý
 

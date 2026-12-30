@@ -9,6 +9,14 @@
 
 /* Visual language: Apple system colors, frosted panels and one restrained accent.
    Light values here; dark overrides in :root.dark. */
+/* One file for every weight, as the iOS app. Nunito Latin and Vietnamese only: pinyin has a face of its own. */
+@font-face { font-family: Nunito; font-style: normal; font-weight: 200 1000; font-display: swap;
+  src: url('../node_modules/@fontsource-variable/nunito/files/nunito-vietnamese-wght-normal.woff2') format('woff2');
+  unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB; }
+@font-face { font-family: Nunito; font-style: normal; font-weight: 200 1000; font-display: swap;
+  src: url('../node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
 @theme static {
   --font-sans: "Nunito", ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-display: "Nunito", var(--font-sans);
@@ -54,7 +62,6 @@
   --color-streak-core: #ffc800;
   --color-streak-soft: #fee3c5;
   /* Warm progress fill: the flame's yellow core into its orange. */
-  --streak-gradient: linear-gradient(90deg, var(--color-streak-core), var(--color-streak));
   /* Every progress fill is a left-to-right gradient; bars with no colour of their own take the streak's. */
   --bar-from: var(--color-streak-core);
   --bar-to: var(--color-streak);
@@ -142,30 +149,30 @@
 
   /* HIG type scale */
   --text-large-title: 2.125rem;
-  --text-large-title--line-height: 1.2;
+  --text-large-title--line-height: 1.364;
   --text-large-title--font-weight: 700;
   --text-title1: 1.75rem;
-  --text-title1--line-height: 1.2;
+  --text-title1--line-height: 1.364;
   --text-title1--font-weight: 700;
   --text-title2: 1.375rem;
-  --text-title2--line-height: 1.25;
+  --text-title2--line-height: 1.364;
   --text-title2--font-weight: 700;
   --text-title3: 1.25rem;
-  --text-title3--line-height: 1.25;
+  --text-title3--line-height: 1.364;
   --text-title3--font-weight: 600;
   --text-headline: 1.0625rem;
-  --text-headline--line-height: 1.3;
+  --text-headline--line-height: 1.364;
   --text-headline--font-weight: 600;
   --text-body: 1.0625rem;
-  --text-body--line-height: 1.4;
+  --text-body--line-height: 1.364;
   --text-callout: 1rem;
-  --text-callout--line-height: 1.4;
+  --text-callout--line-height: 1.364;
   --text-subhead: 0.9375rem;
-  --text-subhead--line-height: 1.35;
-  --text-footnote: 0.8125rem;
-  --text-footnote--line-height: 1.3;
-  --text-caption: 0.75rem;
-  --text-caption--line-height: 1.3;
+  --text-subhead--line-height: 1.364;
+  --text-footnote: 0.84375rem;
+  --text-footnote--line-height: 1.364;
+  --text-caption: 0.78125rem;
+  --text-caption--line-height: 1.364;
 }
 
 :root {
@@ -177,6 +184,7 @@
   --tint-edge: #1792cc;
   /* The page runs to the window's edges, as on iPad; the sidebar floats over it. */
   --frame: #ffffff;
+  --menu-backdrop: #f0f0f0;
   --sidebar: #fafafa;
   --sidebar-active: #e2e2e2;
   --sidebar-shadow: 0 6px 28px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.04);
@@ -199,7 +207,6 @@
   /* Small decorative bits that need their own day/night strength. */
   --day-off: rgb(21 18 15 / 0.1);
   --day-ring: rgb(21 18 15 / 0.16);
-  --art-opacity: 0.7;
   /* The app's black ink, the same in both themes (sidebar frame, island, search, text on pastel). */
   --ink: #15120f;
   /* "Up next" outline: dark ink by day; none at night, where the lit edge and badge are enough. */
@@ -216,6 +223,7 @@
   --glass-solid: #ffffff;
   /* Body of content cards (.glass, .glass-card): plain paper by day, charcoal glass lit from above at night. */
   --card-fill: var(--glass-regular);
+  --group-fill: #f7f7f7;
   /* Segmented pickers: a soft track, the chosen option a solid ink pill. */
   --seg-track: var(--card-fill);
   --seg-track-shadow: inset 0 0 0 2px var(--card-edge);
@@ -243,6 +251,7 @@
   --card-edge: #37464f;
   --seg-edge: #3f85a7;
   --frame: #131f24;
+  --menu-backdrop: #0c1518;
   --sidebar: #1a2a31;
   --sidebar-active: #2c3e46;
   --sidebar-shadow: 0 6px 28px rgb(0 0 0 / 0.35), 0 0 0 1px rgb(255 255 255 / 0.05);
@@ -348,7 +357,6 @@
   --glass-shadow: 0 4px 0 var(--card-edge);
   --day-off: rgb(255 255 255 / 0.18);
   --day-ring: rgb(255 255 255 / 0.28);
-  --art-opacity: 0.35;
   --next-ring: var(--color-tint);
   --cta-shadow: 0 4px 0 var(--primary-edge);
   --badge-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
@@ -360,6 +368,7 @@
   --glass-solid: #202f36;
   /* Barely-there fall-off (about as visible as the day card's shadow); the lit top edge does the work. */
   --card-fill: #202f36;
+  --group-fill: #202f36;
   --seg-track: var(--card-fill);
   --seg-track-shadow: inset 0 0 0 2px var(--card-edge);
   --seg-pill: var(--color-tint-soft);
@@ -469,6 +478,9 @@ body {
 
 body {
   min-height: 100dvh;
+  /* What iOS text is unless it says otherwise (Font.ui). */
+  font-weight: 600;
+  line-height: 1.364;
 }
 
 :focus-visible {
@@ -490,23 +502,31 @@ fieldset { min-width: 0; }
 @media (min-width: 40rem) { :root { --radius-panel: 2.75rem; } }
 
 /* Glass materials (HIG ultraThin / thin / regular / thick). Transform-free, so they nest safely. */
+/* WenKai's own line, as iOS sets it; a size's or a leading- class still wins. */
+@layer base { .font-han { line-height: 1.19; } }
+
 @layer components {
+  /* The title over a part of a page (iOS SectionTitle); like a header, what follows starts 16 under it. */
+  .section-title { font: 800 1.375rem/1.364 var(--font-display); }
+
 .glass,
 .glass-card,
 .glass-ultrathin,
 .glass-thin,
 .glass-thick {
   background: var(--card-fill);
-  border: var(--glass-border);
-  box-shadow: var(--glass-shadow);
+  /* The outline is laid over the face and takes no room, as iOS strokeBorder: a card's padding counts from its very edge. */
+  box-shadow: inset 0 0 0 2px var(--card-edge), var(--glass-shadow);
 }
+/* Dialogs and menus, whose own soft shadow replaces the one above. */
+.glass-thick { border: var(--glass-border); box-shadow: var(--glass-shadow); }
 /* A raised card that is a button sinks onto its edge when pressed (iOS SoftStyle). */
-:is(button, a).glass:active:not(:disabled), :is(button, a).glass-card:active:not(:disabled), :is(button, a).glass-thick:active:not(:disabled) { translate: 0 3px; box-shadow: 0 1px 0 var(--card-edge); }
+:is(button, a).glass:active:not(:disabled), :is(button, a).glass-card:active:not(:disabled), :is(button, a).glass-thick:active:not(:disabled) { translate: 0 3px; box-shadow: inset 0 0 0 2px var(--card-edge), 0 1px 0 var(--card-edge); }
 /* A chunky button: a vivid face on a darker edge it presses into (iOS Chunky). Set --face and --edge. */
 .chunky { background: var(--face); box-shadow: 0 4px 0 var(--edge); transition: translate 80ms, box-shadow 80ms, filter 150ms; }
 .chunky:hover { filter: brightness(1.06); }
 /* The one strong action on a screen: chunky green, heavy capitals (iOS InkPillStyle). Pair with .chunky. */
-.cta { --face: var(--color-primary-bg); --edge: var(--primary-edge); color: #fff; font-family: var(--font-display); font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; }
+.cta { --face: var(--color-primary-bg); --edge: var(--primary-edge); color: #fff; font-family: var(--font-display); font-weight: 900; text-transform: uppercase; }
 .chunky:active:not(:disabled) { translate: 0 3px; box-shadow: 0 1px 0 var(--edge); }
 .glass-ultrathin { background: var(--glass-sheen), var(--glass-ultrathin); }
 .glass-thin { background: var(--glass-sheen), var(--glass-thin); }
@@ -515,7 +535,7 @@ fieldset { min-width: 0; }
 /* Tinted glass: pair with .glass and set --tint (a pastel). Pair with .on-pastel so dark mode gets the deep pastel and light text. */
 /* --tint-mix / --tint-mix-dark: how much pastel; less lets the sky through so the tile reads as glass. */
 /* --glass-border and --glass-shadow are resolved at :root, so the tinted edge is set here (iOS GlassCard tint: the outline and lower edge in the tint). */
-.glass-tint { --card-edge: color-mix(in srgb, var(--tint) 50%, white); border-color: var(--card-edge); box-shadow: 0 4px 0 var(--card-edge); background: var(--glass-sheen), color-mix(in srgb, var(--tint) var(--tint-mix, 62%), var(--card-fill)); }
+.glass-tint { --card-edge: color-mix(in srgb, var(--tint) 50%, white); box-shadow: inset 0 0 0 2px var(--card-edge), 0 4px 0 var(--card-edge); background: var(--glass-sheen), color-mix(in srgb, var(--tint) var(--tint-mix, 62%), var(--card-fill)); }
 :root.dark .glass-tint { --card-edge: color-mix(in srgb, var(--tint) 50%, #202f36); }
 /* Light pastel tiles: a see-through pastel straight over the sky mixes with its blue and turns muddy,
    so a white frost sits under the pastel and keeps it clean, more of it over the night sky.
@@ -550,7 +570,7 @@ fieldset { min-width: 0; }
   --tile-wash: 14%;
   --tile-track: color-mix(in srgb, var(--tint) 22%, transparent);
   --tile-chip: rgb(255 255 255 / 0.08);
-  --tile-shadow: var(--glass-shadow);
+  --tile-shadow: inset 0 0 0 2px var(--card-edge), var(--glass-shadow);
 }
 .glow-tiles::after {
   content: '';
@@ -563,38 +583,6 @@ fieldset { min-width: 0; }
   -webkit-mask-image: radial-gradient(var(--sun), #000 30%, transparent 70%);
   mask-image: radial-gradient(var(--sun), #000 30%, transparent 70%);
 }
-
-/* A card on a painting (the iOS app's ArtTile): the whole picture pinned bottom right, so its scene stays put however
-   tall the card grows; a blurred copy fills the sky left over and the picture's top and left edges fade into it.
-   Set --art: url(...). Day ink in both themes; night dims the painting a little. */
-.art-tile {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border: 2px solid var(--card-edge);
-  box-shadow: 0 4px 0 var(--card-edge);
-}
-.art-tile::before,
-.art-tile::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-}
-.art-tile::before {
-  inset: -24px;
-  z-index: -2;
-  background: var(--art) center / cover;
-  filter: blur(24px);
-}
-.art-tile::after {
-  inset: 0;
-  z-index: -1;
-  background: var(--art) right bottom / contain no-repeat;
-}
-:root.dark .art-tile { border-color: #37464f; box-shadow: 0 4px 0 #37464f; }
-:root.dark .art-tile::before,
-:root.dark .art-tile::after { filter: brightness(0.82); }
-:root.dark .art-tile::before { filter: blur(24px) brightness(0.82); }
 
 /* Liquid glass, for layers that float over content (header, dock, sheets). Content cards stay paper:
    glass only reads when something moves underneath it.
@@ -791,8 +779,8 @@ fieldset { min-width: 0; }
 :root { --grey-face: #e5e5e5; --grey-edge: #cfcfcf; --path-road: #ededed; --group: #f7f7f7; }
 :root.dark { --grey-face: #37464f; --grey-edge: #283740; --path-road: #2a3a42; --group: #202f36; }
 /* The current stop's ring ripples out; its Start bubble bobs. */
-.path-pulse { box-shadow: 0 0 0 0 color-mix(in srgb, var(--face) 45%, transparent); animation: path-pulse 2s ease-out infinite; }
-@keyframes path-pulse { to { box-shadow: 0 0 0 16px transparent; } }
+.path-pulse { border: 6px solid var(--face); opacity: 0; animation: path-pulse 2s ease-in-out infinite; }
+@keyframes path-pulse { from { scale: 1; opacity: 0.55; } to { scale: 1.3; opacity: 0; } }
 .path-bob { translate: -50% 0; animation: path-bob 1.4s ease-in-out infinite; white-space: nowrap; }
 @keyframes path-bob { 50% { translate: -50% -5px; } }
 @media (prefers-reduced-motion: reduce) { .path-pulse, .path-bob { animation: none; } }
@@ -805,6 +793,7 @@ fieldset { min-width: 0; }
 
 /* The event's dressing over a green button (PillDressing.tsx): past its edges, taking no clicks. */
 @layer components {
+
   .cta { position: relative; }
   /* What an event sets on a full-width button (Santa's hat, a bat) stands clear of what is above it. */
   :root[data-event] :is(.cta.w-full, .hat-room) { margin-top: 10px; }

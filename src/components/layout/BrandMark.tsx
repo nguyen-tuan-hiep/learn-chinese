@@ -42,13 +42,11 @@ export function BrandMark({ className = '', live = false }: { className?: string
   const origin = { originX: 0.5, originY: 0.84 }
   return <span aria-hidden="true" className={`inline-block ${className}`}
     onPointerEnter={live ? (e) => { if (e.pointerType === 'mouse' && shared === 'idle') cheer('happy', 900) } : undefined}>
-    {/* Breathing (idle only) wraps the mood motion. */}
-    <motion.span className="block size-full" style={origin}
-      animate={live && mood === 'idle' && !reduce ? { scaleY: [1, 1.03, 1], scaleX: [1, 0.99, 1] } : { scaleY: 1, scaleX: 1 }}
-      transition={live && mood === 'idle' ? { duration: 3.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}>
+    {/* Breathing (idle only) wraps the mood motion. In CSS: by framer it kept a loop going at every frame on every page. */}
+    <span className={`block size-full ${live && mood === 'idle' ? 'mascot-breathe' : ''}`}>
       <motion.span key={live ? beat : 0} className="block size-full" style={origin} animate={reduce ? BODY.idle : BODY[mood]} transition={{ duration: 0.3 }}>
         <Baobao mood={mood} blink={blink} pose={mood === 'happy' || mood === 'starry' ? { armL: 0.9, armR: 0.9 } : undefined} className="size-full" />
       </motion.span>
-    </motion.span>
+    </span>
   </span>
 }

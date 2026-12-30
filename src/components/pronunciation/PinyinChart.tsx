@@ -53,7 +53,7 @@ function SyllableSheet({ s, onClose }: { s: Syllable | null; onClose: () => void
         <span className="block text-footnote font-extrabold text-secondary-label">{tone === 5 ? 'Neutral' : `Tone ${tone}`}</span>
         <span className="block truncate font-pinyin text-title2 font-black" style={{ color: chars ? TONE[tone - 1] : 'var(--color-tertiary-label)' }}>{marked(s!, tone)}</span>
       </span>
-      {chars ? <span lang="zh-CN" className="font-han flex flex-col items-center leading-tight"><span className="text-[2rem]">{chars[0]}</span>{chars.length > 1 && <span className="text-[0.9375rem] text-secondary-label">{chars.slice(1)}</span>}</span>
+      {chars ? <span lang="zh-CN" className="font-han flex flex-col items-center leading-[1.19]"><span className="text-[2rem]">{chars[0]}</span>{chars.length > 1 && <span className="text-[0.9375rem] text-secondary-label">{chars.slice(1)}</span>}</span>
         : <span className="text-footnote font-bold text-tertiary-label">No word</span>}
     </button>
   }

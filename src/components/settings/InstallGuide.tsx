@@ -59,7 +59,7 @@ export function InstallGuide() {
             {picture}
             <span className="flex items-start gap-2">
               <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-[#1cb0f6] text-footnote font-black text-white">{i + 1}</span>
-              <span className="min-w-0 flex-1 pt-0.5 text-subhead leading-snug font-semibold">{text}</span>
+              <span className="min-w-0 flex-1 pt-0.5 text-subhead leading-[1.364] font-semibold">{text}</span>
             </span>
           </li>)}
         </ol>

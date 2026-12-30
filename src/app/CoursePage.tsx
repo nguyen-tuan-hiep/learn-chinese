@@ -2,7 +2,6 @@ import { playSfx } from '@/lib/sfx'
 import { useState } from 'react'
 import { Corner } from '@/components/ui/Corner'
 import { useSearchParams } from 'react-router-dom'
-import { AlignLeft, BookX, Route } from 'lucide-react'
 import { useCourse } from '@/lib/courseModel'
 import { markLearned, setSkipped } from '@/lib/lessonState'
 import { ButtonLink, Card } from '@/components/ui/Button'
@@ -10,6 +9,7 @@ import { LargeTitle } from '@/components/ui/PageHeader'
 import { Rise, Stagger } from '@/components/ui/motion'
 import { LevelPanel } from '@/components/course/LevelPanel'
 import { LessonHero } from '@/components/home/LessonHero'
+import { Mark } from '@/components/ui/GlyphIcons'
 import { Segmented } from '@/components/ui/Segmented'
 import { PrintMenu } from '@/components/course/PrintMenu'
 import { useSettings } from '@/store/settings'
@@ -44,7 +44,7 @@ export function CoursePage() {
     {/* As iOS: the header, the lesson to continue, then the levels, each a path of stops or a list. */}
     <LargeTitle eyebrow={`New HSK 3.0 · ${lessons.filter((l) => l.status === 'done').length}/${lessons.length} lessons`} title="Lessons" pose="graduate" />
     {levels.length === 0 ? <Card className="p-6 text-center">
-      <BookX aria-hidden="true" className="mx-auto size-8 text-secondary-label" />
+      <Mark name="book" className="mx-auto size-8 text-secondary-label" />
       <p className="mt-3 text-headline">No lessons yet</p>
       <p className="mt-1 text-subhead text-secondary-label">The content is still being written.</p>
       <ButtonLink to="/" variant="secondary" className="mt-4">Back to home</ButtonLink>
@@ -52,12 +52,12 @@ export function CoursePage() {
       <Rise><LessonHero current={course.current} next={course.next} /></Rise>
       {error && <p role="alert" className="text-center text-footnote text-danger">{error}</p>}
       {skippedCount > 0 && <p className="text-footnote text-secondary-label">{skippedCount} skipped lesson{skippedCount === 1 ? '' : 's'}: open the list to bring {skippedCount === 1 ? 'it' : 'them'} back.</p>}
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-title3 font-black">Levels</h2>
+      <div className="flex items-center justify-between gap-3 pt-2 mb-4!">
+        <h2 className="section-title">Levels</h2>
         <span className="flex items-center gap-2">
-          <Segmented label="Lesson layout" value={layout} onChange={(v) => setSettings({ lessonLayout: v })}
-            options={[{ value: 'path', label: <><Route aria-hidden="true" className="size-5" /><span className="sr-only">Path</span></> },
-              { value: 'list', label: <><AlignLeft aria-hidden="true" className="size-5" /><span className="sr-only">List</span></> }]} />
+          <Segmented fill className="w-28" label="Lesson layout" value={layout} onChange={(v) => setSettings({ lessonLayout: v })}
+            options={[{ value: 'path', label: <><Mark name="path" /><span className="sr-only">Path</span></> },
+              { value: 'list', label: <><Mark name="lines" /><span className="sr-only">List</span></> }]} />
         </span>
       </div>
       <Stagger gap={0.05} delay={0.1} aria-label="Levels" className="space-y-5">

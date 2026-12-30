@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowRight } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import { AppIcon, type IconName as AppIconName } from '@/components/ui/AppIcon'
 import { PracticeGame } from '@/components/practice/PracticeGame'
 import { ButtonLink } from '@/components/ui/Button'
@@ -39,7 +39,7 @@ export function PracticePage() {
     <LargeTitle eyebrow="Play with words you know" title="Practice" pose="play" />
     {words.length < GAME_LENGTH ? <Glass className="flex flex-col items-center gap-3 p-6 text-center">
       <p className="text-body font-semibold text-secondary-label">Learn a lesson first, then come back to play with its words.</p>
-      <ButtonLink to="/lesson" className="hat-room"><ArrowRight aria-hidden="true" className="size-4" strokeWidth={3} />Go to Lessons</ButtonLink>
+      <ButtonLink to="/lesson" className="hat-room"><Mark name="arrow" className="size-4.5" />Go to Lessons</ButtonLink>
     </Glass> : <>
       <ul className="grid grid-cols-2 gap-x-3.5 gap-y-[1.125rem] md:grid-cols-4">
         {GAMES.map(({ game, title, about, icon }) => {
@@ -49,7 +49,7 @@ export function PracticePage() {
               className="glass flex size-full cursor-pointer flex-col items-start gap-1 rounded-[1.625rem] p-4 text-left transition-transform duration-200 active:scale-[0.98] disabled:cursor-default disabled:opacity-55">
               <AppIcon name={icon} className="mb-2 size-[3.25rem]" />
               <span className="font-display text-[1.1875rem] font-black">{title}</span>
-              <span className="line-clamp-2 min-h-[2lh] text-footnote font-semibold text-secondary-label">{empty ? 'None right now' : about}</span>
+              <span className="line-clamp-2 min-h-[2.375rem] text-footnote font-semibold text-secondary-label">{empty ? 'None right now' : about}</span>
             </button>
           </li>
         })}

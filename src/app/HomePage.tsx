@@ -26,13 +26,14 @@ export function HomePage() {
     <Corner><StreakCount className="liquid-glass liquid-glass-clear min-h-[3.25rem] px-3" /></Corner>
     {/* As iOS: Baobao waves from the left, saying hello in a speech bubble (a raised card with a tail);
         during an event its scene to play with takes the whole row instead. */}
-    {hasScene(event) ? <Rise><h1 className="sr-only">{greeting(now.getHours())}</h1><EventScene key={event} event={event} /></Rise> : <Rise className="flex items-center gap-4">
-      <LiveMascot mood="happy" waves size={96} />
-      <header className="relative min-w-0 flex-1 rounded-[1.25rem] border-2 border-(--card-edge) bg-(--card-fill) px-4 py-3 shadow-[0_4px_0_var(--card-edge)] sm:px-5 sm:py-4">
+    {hasScene(event) ? <Rise><h1 className="sr-only">{greeting(now.getHours())}</h1><EventScene key={event} event={event} /></Rise> : <Rise className="flex items-center gap-3.5 sm:gap-4">
+      {/* Taller than the bubble on phones: what sticks out does not widen the gap to the next card. */}
+      <LiveMascot mood="happy" waves level size={96} className="-my-2.5" />
+      <header className="relative min-w-0 flex-1 rounded-[1.25rem] border-2 border-(--card-edge) bg-(--card-fill) px-3.5 py-2.5 shadow-[0_4px_0_var(--card-edge)] sm:px-5 sm:py-4">
         {/* The tail, pointing at Baobao: a square turned on its corner, outlined on its two outer sides. */}
         <span aria-hidden="true" className="absolute top-1/2 -left-[9px] size-4 -translate-y-1/2 rotate-45 border-b-2 border-l-2 border-(--card-edge) bg-(--card-fill)" />
         <p className="text-footnote font-bold capitalize text-secondary-label">{date}</p>
-        <h1 className="font-display text-[1.5625rem] leading-tight font-black text-balance sm:text-[2.25rem]">{greeting(now.getHours())} 👋</h1>
+        <h1 className="mt-0.5 font-display text-[1.5625rem] leading-[1.364] font-black text-balance sm:text-[2.25rem]">{greeting(now.getHours())} 👋</h1>
         <p className="sr-only">{streak}-day streak, {summary.wordsLearned} words learned, {minutesToday} minutes today.</p>
       </header>
     </Rise>}

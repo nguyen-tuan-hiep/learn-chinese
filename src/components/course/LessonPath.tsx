@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { Check } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import type { CourseLevel } from '@/lib/courseModel'
 import { bookArt } from '@/lib/art'
 import { levelColor } from '@/lib/palette'
@@ -37,30 +37,34 @@ function Stop({ lesson, current, onLearn }: { lesson: CourseLevel['lessons'][num
   const lit = complete || current
   const started = !complete && lesson.progress > 0
   const { hold } = useMark(lesson, onLearn)
-  const ring = 2 * Math.PI * 35
+  const ring = 2 * Math.PI * 38
   return <Link to={lesson.to} {...hold} aria-current={current ? 'step' : undefined}
     aria-label={`Lesson ${lesson.number}, ${lesson.title}, ${complete ? 'learned' : `${Math.round(lesson.progress * 100)}% of words learned`}`}
     className="group flex flex-col items-center gap-0.5 select-none [-webkit-touch-callout:none]">
     <span className="relative grid size-[76px] place-items-center" style={{ height: BOX }}>
-      {(current || started) && <>
-        <span className="absolute inset-0 rounded-full bg-paper" />
-        {current && <span aria-hidden="true" className="path-pulse absolute inset-0 rounded-full" />}
-        <svg viewBox="0 0 76 76" className="absolute inset-0 -rotate-90" aria-hidden="true">
-          <circle cx="38" cy="38" r="35" fill="none" strokeWidth="6" className="stroke-(--grey-face)" />
-          <circle cx="38" cy="38" r="35" fill="none" strokeWidth="6" stroke="var(--face)" strokeLinecap="round" strokeDasharray={`${ring * lesson.progress} ${ring}`} />
+      {/* A 76 circle with a 6 line along its edge, as iOS strokes it: half of the line is outside. */}
+      {(current || started) && <span aria-hidden="true" className="absolute inset-x-0 inset-y-0.5">
+        <span className="absolute inset-0 rounded-full bg-(--card-fill)" />
+        {current && <span className="path-pulse absolute inset-0 rounded-full" />}
+        <svg viewBox="0 0 76 76" className="absolute inset-0 -rotate-90 overflow-visible">
+          <circle cx="38" cy="38" r="38" fill="none" strokeWidth="6" className="stroke-(--grey-face)" />
+          {/* Nothing learned draws nothing: a round cap would leave a dot. */}
+          {lesson.progress > 0 && <circle cx="38" cy="38" r="38" fill="none" strokeWidth="6" stroke="var(--face)" strokeLinecap="round" strokeDasharray={`${ring * lesson.progress} ${ring}`} />}
         </svg>
-      </>}
+      </span>}
       {/* The raised stop: a face on a darker edge it presses into. */}
       <span className={`relative -top-[3px] grid h-[54px] w-[60px] place-items-center rounded-[50%] font-display text-[1.5rem] font-black tabular-nums transition-transform group-active:translate-y-[4px] group-active:shadow-[0_2px_0_var(--e)] ${lit ? 'text-white' : 'text-secondary-label'}`}
         style={{ background: lit ? 'var(--face)' : 'var(--grey-face)', '--e': lit ? 'var(--edge)' : 'var(--grey-edge)', boxShadow: '0 6px 0 var(--e)' } as CSSProperties}>
         {lesson.number}
-        {complete && <span className="absolute -top-1.5 -right-1.5 grid size-[22px] place-items-center rounded-full bg-success text-white ring-[2.5px] ring-(--color-paper)"><Check className="size-3" strokeWidth={4} /></span>}
+        {complete && <span className="absolute -top-[3px] -right-[5px] grid size-[22px] place-items-center rounded-full bg-success text-white ring-[2.5px] ring-(--card-fill)"><Mark name="tick" className="size-3" /></span>}
       </span>
       {current && <span aria-hidden="true" className="path-bob absolute -top-[38px] left-1/2 rounded-xl border-2 border-(--card-edge) bg-(--card-fill) px-3.5 py-1 font-display text-callout font-black tracking-wide uppercase shadow-[0_3px_0_var(--card-edge)]" style={{ color: 'var(--face)' }}>
         {lesson.progress > 0 ? 'Continue' : 'Start'}
+        {/* Its tail, pointing at the lesson. */}
+        <span className="absolute -bottom-[7px] left-1/2 size-2.5 -translate-x-1/2 rotate-45 rounded-[2px] border-r-[3px] border-b-[3px] border-(--card-edge) bg-(--card-fill)" />
       </span>}
     </span>
-    <span lang="zh-CN" className={`font-han line-clamp-2 px-0.5 text-center text-[0.9375rem] leading-tight ${lit ? 'text-label' : 'text-secondary-label'}`}>{lesson.title}</span>
+    <span lang="zh-CN" className={`font-han line-clamp-2 px-0.5 text-center text-[0.9375rem] leading-[1.19] ${lit ? 'text-label' : 'text-secondary-label'}`}>{lesson.title}</span>
   </Link>
 }
 
@@ -95,19 +99,19 @@ export function LessonPath({ level, onLearn }: { level: CourseLevel; onLearn?: O
     {width > 0 && <>
       <svg aria-hidden="true" className="absolute inset-0 overflow-visible" width={width} height={height}>
         <path d={road(points, width)} fill="none" strokeWidth="18" strokeLinecap="round" strokeLinejoin="round" className="stroke-(--path-road)" />
-        <path d={road(points, width)} fill="none" strokeWidth="3" strokeLinecap="round" strokeDasharray="5 11" className="stroke-(--color-paper)" />
+        <path d={road(points, width)} fill="none" strokeWidth="3" strokeLinecap="round" strokeDasharray="5 11" className="stroke-(--card-fill)" />
       </svg>
       {lessons.map((lesson, i) => {
         const p = spot(i)
         return <div key={lesson.id} className="absolute -translate-x-1/2" style={{ left: p.x, top: p.y, width: cell }}>
-          {i === perch && <LiveMascot pose="hello" size={52} className="pointer-events-none absolute -top-[47px] left-1/2 z-10 -translate-x-1/2" />}
+          {i === perch && <LiveMascot pose="hello" size={52} className="pointer-events-none absolute -top-[35px] left-1/2 z-10 -translate-x-1/2" />}
           <Stop lesson={lesson} current={i === cur} onLearn={onLearn} />
         </div>
       })}
       {/* The end of the road: the level's landmark, grey until every lesson is done. */}
       <div className="absolute flex -translate-x-1/2 flex-col items-center gap-0.5" style={{ left: spot(lessons.length).x, top: spot(lessons.length).y, width: cell }}>
         <span className="grid place-items-center" style={{ height: BOX }}>
-          <img src={bookArt(level.id)} alt="" className={`size-[72px] rounded-full border-[3px] border-white bg-paper object-cover ${reached ? '' : 'grayscale'}`}
+          <img src={bookArt(level.id)} alt="" className={`size-[72px] rounded-full border-[3px] border-white bg-(--card-fill) object-cover ${reached ? '' : 'grayscale'}`}
             style={{ boxShadow: `0 0 0 3px var(--face), 0 7px 0 var(--edge)`, filter: reached ? undefined : 'grayscale(1)' }} />
         </span>
         <span className={`text-footnote font-black ${reached ? 'text-success-text' : 'text-secondary-label'}`}>{reached ? 'Complete!' : 'Finish'}</span>

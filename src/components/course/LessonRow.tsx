@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import type { CourseLessonItem } from '@/lib/courseModel'
@@ -29,12 +29,12 @@ export function LessonRow({ lesson, current, onSkip, onLearn }: { lesson: Course
         onClick={(e) => { if (complete) ask(); else { burst(e.currentTarget); onLearn?.(lesson.wordIds, true) } }}
         className={`chunky mb-1 grid h-[38px] w-[42px] cursor-pointer place-items-center rounded-[13px] font-display text-lg font-black tabular-nums ${lit ? 'text-white' : 'text-secondary-label'}`}
         style={{ '--face': lit ? color : 'var(--grey-face)', '--edge': lit ? `color-mix(in oklab, ${color} 78%, black)` : 'var(--grey-edge)' } as CSSProperties}>{lesson.number}</button>
-      {complete && <span aria-hidden="true" className="pointer-events-none absolute -top-[7px] -right-1 grid size-[22px] place-items-center rounded-full bg-success text-white ring-[2.5px] ring-(--color-paper)"><Check className="size-3" strokeWidth={4} /></span>}
+      {complete && <span aria-hidden="true" className="pointer-events-none absolute -top-[7px] -right-1 grid size-[22px] place-items-center rounded-full bg-success text-white ring-[2.5px] ring-(--card-fill)"><Mark name="tick" className="size-3" /></span>}
     </span>
     <span aria-hidden="true" className="pointer-events-none relative min-w-0 flex-1">
-      <span lang="zh-CN" className="block truncate font-han text-[1.3125rem] leading-snug">{lesson.title}</span>
+      <span lang="zh-CN" className="block truncate font-han text-[1.3125rem] leading-[1.19]">{lesson.title}</span>
       {lesson.subtitle && <span className="mt-0.5 line-clamp-2 text-footnote font-semibold text-secondary-label">{plainTitle(lesson.subtitle)}</span>}
-      {(current || (learned > 0 && !complete)) && <span className="mt-1.5 flex items-center gap-2">
+      {(current || (learned > 0 && !complete)) && <span className="mt-[7px] flex items-center gap-2">
         <ProgressBar color={color} value={lesson.progress} className="h-2.5 flex-1" />
         <span className="text-caption font-extrabold tabular-nums text-secondary-label">{learned}/{lesson.wordCount}</span>
       </span>}

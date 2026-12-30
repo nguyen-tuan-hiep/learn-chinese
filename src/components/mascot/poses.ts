@@ -14,8 +14,8 @@ export type PoseName = 'reading' | 'hello' | 'brush' | 'asleep' | 'cheer' | 'sea
 
 /** The 200-point body box sits this far into the picture, which is this big: props reach outside the body. */
 export const INSET = { x: 30, y: 20 }, FRAME = { w: 260, h: 230 }
-/** What of the picture is below the mascot's feet: only a few props reach into it. */
-export const UNDERFOOT = 26
+/** What of the picture is above its head: only props, steam and raised arms reach into it (iOS PosedMascot.headroom). */
+export const HEADROOM = INSET.y + 45
 
 const { sin, cos, min, max, abs, PI } = Math
 const TAU = 2 * PI

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { BackBar } from '@/components/ui/BackBar'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronRight, Volume2 } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import { PinyinChart } from '@/components/pronunciation/PinyinChart'
 import { SOUND_GUIDE, SOUND_GROUPS, TONE_GUIDE, type SoundGuide } from '@/data/pronunciationGuide'
 import { SpeakButton } from '@/components/hanzi/SpeakButton'
@@ -20,12 +20,12 @@ const TONE_TEXT = ['', 'text-tone1', 'text-tone2', 'text-tone3', 'text-tone4', '
 /** The row to the Pinyin chart (iOS). */
 function ChartRow({ open }: { open: () => void }) {
   return <button type="button" onClick={open} className="glass flex w-full cursor-pointer items-center gap-3.5 rounded-[1.375rem]! p-3.5 text-left transition-transform active:scale-[0.98]">
-    <span className="grid size-12 shrink-0 place-items-center rounded-[0.875rem] bg-[#1cb0f6] font-pinyin text-headline font-black text-white">pīn</span>
+    <span className="grid size-12 shrink-0 place-items-center rounded-[0.875rem] bg-[#1cb0f6] font-pinyin text-headline font-extrabold text-white">pīn</span>
     <span className="min-w-0 flex-1">
       <span className="block font-display text-[1.1875rem] font-black">Pinyin chart</span>
-      <span className="block text-subhead font-semibold text-secondary-label">Every syllable, in each of its tones</span>
+      <span className="mt-0.5 block text-subhead font-semibold text-secondary-label">Every syllable, in each of its tones</span>
     </span>
-    <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-tertiary-label" strokeWidth={3} />
+    <Mark name="chevron" className="size-4 shrink-0 text-tertiary-label" />
   </button>
 }
 
@@ -71,20 +71,20 @@ export function PronunciationPage() {
 
   return <div className="mx-auto w-full min-w-0 space-y-5 pt-3 pb-10 sm:pt-4 md:pt-0">
     <PageHeader eyebrow="Tones and pinyin" title="Pronunciation" pose="tones" />
-    <h2 className="font-display text-title3 font-black">The tones</h2>
+    <h2 className="section-title mb-4 pt-2">The tones</h2>
     {/* Two a row on phones, three on wide screens; on phones the lone neutral tone takes the whole row. */}
     <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-3">
       {TONE_GUIDE.map((t, i) => <button key={t.tone} type="button" onClick={() => speak(t.say, rate)} aria-label={`${t.label}, ${t.pinyin}. ${t.direction}`}
-        className={`glass flex cursor-pointer flex-col items-start gap-2 rounded-[1.625rem]! p-4 text-left transition-transform active:scale-[0.98] ${i === 4 ? 'max-md:col-span-2' : ''}`}>
-        <span className="flex w-full items-center justify-between text-footnote font-extrabold text-secondary-label">{t.label}<Volume2 aria-hidden="true" className="size-[1.375rem] text-[#1cb0f6]" strokeWidth={2.5} /></span>
-        <span className="flex items-baseline gap-1.5"><span className={`font-pinyin text-[2.125rem] leading-none font-black ${TONE_TEXT[t.tone]}`}>{t.pinyin}</span><span lang="zh-CN" className="font-han text-[1.25rem]">{t.say}</span></span>
+        className={`glass flex cursor-pointer flex-col items-start gap-2 rounded-[1.625rem]! p-4 pb-[1.375rem] text-left transition-transform active:scale-[0.98] ${i === 4 ? 'max-md:col-span-2' : ''}`}>
+        <span className="flex w-full items-center justify-between text-footnote font-extrabold text-secondary-label">{t.label}<Mark name="speaker" className="size-[1.375rem] text-[#1cb0f6]" /></span>
+        <span className="flex items-baseline gap-1.5"><span className={`font-pinyin text-[2.125rem] leading-[1.364] font-extrabold ${TONE_TEXT[t.tone]}`}>{t.pinyin}</span><span lang="zh-CN" className="font-han text-[1.25rem]">{t.say}</span></span>
         <ToneContour tone={t.tone} size={56} />
         <span className="text-footnote font-bold text-secondary-label">{t.direction}</span>
       </button>)}
     </div>
     <ChartRow open={() => go('chart')} />
-    <h2 className="font-display text-title3 font-black">Sounds</h2>
-    <Segmented fill label="Sounds" value={kind} onChange={(k) => go(k)} options={[{ value: 'initials' as Kind, label: 'Initials' }, { value: 'finals' as Kind, label: 'Finals' }]} />
+    <h2 className="section-title mb-4 pt-2">Sounds</h2>
+    <Segmented fill className="mb-4!" label="Sounds" value={kind} onChange={(k) => go(k)} options={[{ value: 'initials' as Kind, label: 'Initials' }, { value: 'finals' as Kind, label: 'Finals' }]} />
     {SOUND_GROUPS.map((g) => {
       const sounds = SOUND_GUIDE.filter((s) => s.group === g.id && s.kind === kind)
       if (!sounds.length) return null
@@ -93,8 +93,8 @@ export function PronunciationPage() {
         <div className="grid grid-cols-[repeat(auto-fill,minmax(4.625rem,1fr))] gap-x-2.5 gap-y-3.5">
           {sounds.map((s) => <button key={s.id} type="button" onClick={() => { setOpen(s); speak(s.say, rate) }} aria-label={`${s.label}, as in ${s.pinyin}`}
             className="glass flex min-h-[4.25rem] cursor-pointer flex-col items-center justify-center rounded-[1.25rem]! transition-transform active:scale-[0.97]">
-            <span className="font-display text-[1.375rem] leading-tight font-extrabold">{s.label}</span>
-            <span lang="zh-CN" className="font-han text-[0.9375rem] text-secondary-label">{s.say}</span>
+            <span className="font-display text-[1.375rem] leading-[1.364] font-extrabold">{s.label}</span>
+            <span lang="zh-CN" className="font-han mt-0.5 text-[0.9375rem] text-secondary-label">{s.say}</span>
           </button>)}
         </div>
       </section>

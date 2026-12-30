@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
 import { useAnimate, useReducedMotion, type AnimationOptions, type DOMKeyframesDefinition } from 'framer-motion'
 import { burst } from '@/components/ui/burst'
+import { MASCOT } from '@/components/ui/PageHeader'
 import { useClock } from '@/lib/useClock'
 import { Baobao, type Mood } from './Baobao'
 import { LiveMascot } from './LiveMascot'
-import { FRAME, INSET, UNDERFOOT } from './poses'
+import { FRAME, HEADROOM, INSET } from './poses'
 import { SPARKLE } from './Sparkle'
 
 /** Baobao's face for each answer (1 Again, 2 Hard, 3 Good, 4 Easy). */
@@ -61,11 +62,11 @@ export function ReviewMascot({ reaction = null }: { reaction?: { rating: 1 | 2 |
     if (reaction.rating > 2) burst(body.current, reaction.rating === 4 ? 100 : 70)
   }, [reaction, reduce, animate, body])
   // The box of the other pages' posing mascot, so he sits where theirs does.
-  const k = 80 / 200
-  return <span aria-hidden="true" className="relative inline-block shrink-0" style={{ width: FRAME.w * k, height: (FRAME.h - UNDERFOOT) * k }}>
+  const k = MASCOT / 200
+  return <span aria-hidden="true" className="relative inline-block shrink-0" style={{ width: FRAME.w * k, height: (FRAME.h - HEADROOM) * k }}>
     {/* Turned about his middle on Easy, about his feet otherwise. */}
-    <span ref={body} className="absolute size-20" style={{ left: INSET.x * k, top: INSET.y * k, transformOrigin: reaction?.rating === 4 ? '50% 55%' : '50% 84%' }}>
-      <LiveMascot mood={reaction ? ratingMood[reaction.rating] : 'idle'} size={80} className="absolute inset-0" />
+    <span ref={body} className="absolute" style={{ width: MASCOT, height: MASCOT, left: INSET.x * k, top: (INSET.y - HEADROOM) * k, transformOrigin: reaction?.rating === 4 ? '50% 55%' : '50% 84%' }}>
+      <LiveMascot mood={reaction ? ratingMood[reaction.rating] : 'idle'} size={MASCOT} className="absolute inset-0" />
     </span>
   </span>
 }

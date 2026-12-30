@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronsUpDown } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import { Baobao } from '@/components/mascot/Baobao'
 import { Button } from '@/components/ui/Button'
 import { askFirst, Dialog } from '@/components/ui/Confirm'
@@ -14,7 +14,7 @@ import { SettingsSection } from './SettingsSection'
 
 const FIELD = 'min-h-12 w-full min-w-0 rounded-2xl border-2 border-(--card-edge) bg-(--card-fill) px-4 text-body font-semibold'
 const Name = ({ children, danger }: { children: string; danger?: boolean }) => <span className={`font-semibold ${danger ? 'text-danger-text' : ''}`}>{children}</span>
-const Away = () => <span aria-hidden="true" className="text-tertiary-label">›</span>
+const Away = () => <Mark name="chevron" className="size-4 text-tertiary-label" />
 const None = () => <p className="px-4 py-3 text-body text-secondary-label">No requests yet.</p>
 
 /** Used against the limit, with a bar that turns red when it's reached. */
@@ -48,7 +48,7 @@ export function AISetup({ brief = false, onDone }: { brief?: boolean; onDone?: (
   }
   const day = Math.floor(Number(perDay)), minute = Math.floor(Number(perMinute)), valid = day > 0 && minute > 0
 
-  return <Stagger className="-mt-7">
+  return <Stagger className="-mt-5">
     <SettingsSection footer="Answers in Chat and explains words and grammar. The key stays in this browser and is sent only to Google; it isn’t synced or backed up.">
       {key ? <ListRow leading={<IconBadge icon="key" />} title={<Name>Key</Name>} trailing={<span className="font-mono text-body text-secondary-label">…{key.slice(-4)}</span>} />
         : <ListRow leading={<IconBadge icon="plus" />} title={<Name>Add Key</Name>} onClick={() => { setTyped(''); setAdding(true) }} />}
@@ -64,7 +64,7 @@ export function AISetup({ brief = false, onDone }: { brief?: boolean; onDone?: (
           <select value={model} onChange={(e) => setModel(e.target.value)} className="max-w-[65%] cursor-pointer appearance-none truncate bg-transparent pr-6 text-right text-body font-semibold text-secondary-label">
             {models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
-          <ChevronsUpDown aria-hidden="true" className="pointer-events-none absolute right-4 size-4 text-secondary-label" strokeWidth={2.6} />
+          <Mark name="chevronDown" className="pointer-events-none absolute right-4 size-3.5 text-secondary-label" />
         </label>
         : <ListRow leading={<IconBadge icon="sync" />} title={<Name>Load Models</Name>} onClick={() => void loadModels()} />}
     </SettingsSection>}

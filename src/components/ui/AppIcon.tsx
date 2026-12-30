@@ -41,6 +41,13 @@ const star = (x: number, y: number, r: number, inner: number) =>
   }).join('L') + 'Z'
 const softStar = (p: Pen, x: number, y: number, r: number, c: number | string) => p.fill(star(x, y, r, 1), c, r * 0.36)
 const plumpStar = (p: Pen, x: number, y: number, r: number, c: number) => p.fill(star(x, y, r, 0.86), c, r * 0.26)
+/** A tilted eraser at the bottom right, its pink tip on what it wipes away. */
+const eraser = (c: Pen) => {
+  const e = c.about(32, 31, -45)
+  e.box(17, 25, 30, 16, 5, 0x1899d6); e.box(17, 23, 30, 15, 5, 0x1cb0f6)
+  e.shape('M28 25V41H22Q17 41 17 36V30Z', 0xd45fa8); e.shape('M28 23V38H22Q17 38 17 33V28Q17 23 22 23Z', 0xff86d0)
+  e.line('M33 27.5H42', 0x84d8ff, 3)
+}
 const sparkle = (x: number, y: number, r: number) => {
   const k = r * 0.16
   return `M${x} ${y - r}Q${x + k} ${y - k} ${x + r} ${y}Q${x + k} ${y + k} ${x} ${y + r}Q${x - k} ${y + k} ${x - r} ${y}Q${x - k} ${y - k} ${x} ${y - r}Z`
@@ -278,6 +285,11 @@ const ICONS = {
     c.fill(sparkle(17, 23, 5), 0xf0d4ff)
     c.fill(sparkle(37, 11, 9), 0xffc800)
     c.dot(39, 36, 3.5, 0xff86d0)
+  },
+  aiErase(c: Pen) {
+    c.fill(sparkle(18, 20, 17), 0xa568cc); c.fill(sparkle(18, 18, 17), 0xce82ff)
+    c.fill(sparkle(15, 14, 5), 0xf0d4ff)
+    eraser(c); c.dot(7, 40, 2.6, 0xce82ff); c.dot(15, 44, 2, 0xf0d4ff)
   },
   aiGlyph(c: Pen) {
     c.fill(sparkle(20, 27, 17), '#fff')

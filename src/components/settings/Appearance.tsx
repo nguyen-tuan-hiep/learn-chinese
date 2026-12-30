@@ -34,7 +34,7 @@ function PicturePicker<T extends string>({ title, icon, value, options, onChange
   title: string; icon: IconName; value: T; options: { value: T; name: string; note: string }[]; onChange: (v: T) => void; picture: (v: T) => ReactNode; footer: string
 }) {
   return <Rise className="mt-7">
-    <section className="rounded-[1.375rem] bg-fill p-4">
+    <section className="rounded-[1.625rem] bg-(--group-fill) p-4">
       <h2 className="flex items-center gap-3 text-body font-bold"><AppIcon name={icon} className="size-8" />{title}</h2>
       <div role="radiogroup" aria-label={title} className="mt-3 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3">
         {options.map((o) => {
@@ -59,7 +59,7 @@ export function AppearanceSettings() {
   const s = useSettings()
   return <>
     <Rise className="mt-7">
-      <section className="rounded-[1.375rem] bg-fill p-4">
+      <section className="rounded-[1.625rem] bg-(--group-fill) p-4">
         <h2 className="mb-3 flex items-center gap-3 text-body font-bold"><AppIcon name="theme" className="size-8" />Theme</h2>
         <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-3">
           {(['system', 'light', 'dark'] as Theme[]).map((t) => {

@@ -1,6 +1,7 @@
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, Copy, Eye, Pencil, Volume2 } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import { speak } from '@/lib/speech'
 import { db } from '@/lib/db'
 import { getScheduler } from '@/lib/srs'
@@ -149,7 +150,7 @@ if (import.meta.env.DEV) {
 
 /** One word's memory, as iOS WordMemory. Hidden for words not being learned. */
 function WordMemory({ wordId }: { wordId: string }) {
-  const id = `flash:${wordId}`
+  const id = `flash:${wordId}`, wide = useMediaQuery('(min-width: 640px)')
   const data = useLiveQuery(async () => ({ card: await db.cards.get(id), logs: await db.reviews.where('cardId').equals(id).toArray(), archive: await db.archive.get(id) }), [id])
   if (!data?.card) return null
   const { card, archive } = data
@@ -164,7 +165,7 @@ function WordMemory({ wordId }: { wordId: string }) {
     const start = past[0]?.t ?? now, span = Math.max(14 * DAY, 2 * (due - now), now - start)
     const ahead = Array.from({ length: 61 }, (_, i) => { const t = now + (span * i) / 60; return { t, r: f.forgetting_curve(Math.max(0, (t - last) / DAY), card.stability) } })
     const end = ahead.at(-1)!.t, low = Math.min(...[...past, ...ahead].map((p) => p.r)) - 0.03
-    const W = 600, H = 180, L = 44, B = 22
+    const W = wide ? 600 : 340, H = 180, L = 44, B = 22
     const x = (t: number) => L + 6 + ((t - start) / (end - start)) * (W - L - 12), y = (r: number) => 6 + ((1 - r) / (1 - low)) * (H - B - 12)
     const ys = [0, 1, 2, 3].map((k) => 1 - ((1 - low) * k) / 3)
     const days = now - start > 0.25 * (end - start) ? [start, now, end] : [now, end]
@@ -279,17 +280,17 @@ export function StrokeOrderGuide({ hanzi, pinyin, meaning, wordId, ai = true, on
     {!char ? <p className="text-sm text-secondary-label">This word has no Chinese characters to practise writing.</p> : <>
       <div className="flex flex-col items-center gap-3.5">
         <Segmented label="Watch or write" fill value={writing ? 'write' : 'watch'} onChange={(v) => setWriting(v === 'write')} className="w-[220px]" options={[
-          { value: 'watch', label: <span className="flex items-center justify-center gap-1.5"><Eye aria-hidden="true" className="size-4.5" strokeWidth={2.6} />Watch</span> },
-          { value: 'write', label: <span className="flex items-center justify-center gap-1.5"><Pencil aria-hidden="true" className="size-4.5" strokeWidth={2.6} />Write</span> },
+          { value: 'watch', label: <span className="flex items-center justify-center gap-1.5"><Mark name="eye" className="size-4.5" />Watch</span> },
+          { value: 'write', label: <span className="flex items-center justify-center gap-1.5"><Mark name="pencil" className="size-4.5" />Write</span> },
         ]} />
         <div className="glass w-full max-w-[272px] rounded-[28px]! p-1.5 md:max-w-[376px]">
           {writing ? <WritingPad key={char} char={char} trace={trace} onTrace={setTrace} /> : <StrokeWriter key={char} char={char} />}</div>
         <div className="flex gap-3">
           <button type="button" onClick={() => void speak(hanzi, rate)} aria-label={`Listen to ${hanzi}`} style={{ '--face': '#1cb0f6', '--edge': '#1899d6' } as React.CSSProperties}
-            className="chunky grid size-12 cursor-pointer place-items-center rounded-2xl text-white"><Volume2 aria-hidden="true" className="size-6" strokeWidth={2.6} /></button>
+            className="chunky grid size-12 cursor-pointer place-items-center rounded-2xl text-white"><Mark name="speaker" className="size-[1.6875rem]" /></button>
           <button type="button" onClick={() => { void navigator.clipboard?.writeText(hanzi); setCopied(true); setTimeout(() => setCopied(false), 1200) }} aria-label={copied ? 'Copied' : `Copy ${hanzi}`}
             style={{ '--face': '#ce82ff', '--edge': '#a568cc' } as React.CSSProperties} className="chunky grid size-12 cursor-pointer place-items-center rounded-2xl text-white">
-            {copied ? <Check aria-hidden="true" className="size-6" strokeWidth={3} /> : <Copy aria-hidden="true" className="size-6" strokeWidth={2.6} />}</button>
+            {copied ? <Mark name="tick" className="size-6" /> : <Mark name="copy" className="size-[1.6875rem]" />}</button>
         </div>
       </div>
       <StrokeSequence char={char} hidden={writing ? orderHidden : undefined} onHide={setOrderHidden} />

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Check, Keyboard } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { PopMenu, useDismiss } from '@/components/ui/PopMenu'
 import { useSettings } from '@/store/settings'
@@ -11,7 +11,7 @@ export function CardOptions() {
   const { cardFront, typePinyin, set } = useSettings()
   useDismiss(open, () => setOpen(false), box)
   const item = 'flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 text-left text-subhead font-semibold hover:bg-fill'
-  const tick = (on: boolean) => <Check aria-hidden="true" className={`size-4 shrink-0 ${on ? '' : 'invisible'}`} strokeWidth={3} />
+  const tick = (on: boolean) => <Mark name="tick" className={`size-4 shrink-0 ${on ? '' : 'invisible'}`} />
   return <div ref={box} className="relative">
     <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label="Card options" title="Card options"
       className="liquid-glass liquid-glass-clear grid size-[3.25rem] cursor-pointer place-items-center rounded-full transition-transform active:scale-90"><AppIcon name="sliders" className="size-[1.625rem]" /></button>
@@ -23,7 +23,7 @@ export function CardOptions() {
         </button>)}
       <span className="my-1 h-px bg-separator" />
       <button type="button" role="menuitemcheckbox" aria-checked={typePinyin} onClick={() => set({ typePinyin: !typePinyin })} className={item}>
-        {tick(typePinyin)}<span className="flex-1">Type pinyin</span><Keyboard aria-hidden="true" className="size-4 text-secondary-label" />
+        {tick(typePinyin)}<span className="flex-1">Type pinyin</span><Mark name="keyboard" className="size-4 text-secondary-label" />
       </button>
     </PopMenu>
   </div>

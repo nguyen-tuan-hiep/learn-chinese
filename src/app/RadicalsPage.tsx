@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowRight, ChevronDown, PenLine } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import { LiveMascot } from '@/components/mascot/LiveMascot'
 import { RADICALS, RADICAL_GROUPS, type Radical, type RadicalGroup } from '@/data/radicals'
 import radicalChars from '@/data/radicalChars.json'
@@ -57,12 +57,11 @@ function Formula({ radical, other, className = '' }: { radical: string; other: s
 function RadicalTile({ radical, onOpen }: { radical: Radical; onOpen: () => void }) {
   return <motion.li variants={riseIn}>
     <button type="button" onClick={onOpen} aria-label={`${radical.form}, ${radical.meaning}`}
-      className="glass relative flex aspect-[0.84] w-full cursor-pointer flex-col justify-between rounded-[1.375rem]! p-3 text-left transition-transform active:scale-[0.97]">
-      {radical.full && <span lang="zh-CN" className="font-han absolute top-2.5 right-3 text-caption text-tertiary-label">{radical.full}</span>}
-      <span lang="zh-CN" className="font-han text-[1.75rem] leading-none">{radical.form}</span>
+      className="glass relative flex aspect-[0.86] w-full cursor-pointer flex-col justify-between rounded-[1.375rem]! p-2.5 text-left transition-transform active:scale-[0.97]">
+      <span lang="zh-CN" className="font-han text-[1.875rem] leading-[1.19]">{radical.form}</span>
       <span className="min-w-0">
-        <span className="block truncate text-footnote font-bold">{title(radical.meaning)}</span>
-        <span className="block text-caption text-secondary-label">{radical.pinyin}</span>
+        <span className="block truncate text-caption font-extrabold">{title(radical.meaning)}</span>
+        <span className="block text-[0.71875rem] leading-[1.364] font-semibold text-secondary-label">{radical.pinyin}</span>
       </span>
     </button>
   </motion.li>
@@ -71,26 +70,26 @@ function RadicalTile({ radical, onOpen }: { radical: Radical; onOpen: () => void
 /** Radical of the day (iOS): the radical in a small card, its name and story, a few characters it builds, and the way to all of them. */
 function Featured({ radical, onOpen }: { radical: Radical; onOpen: () => void }) {
   const built = examples(radical).filter((e) => e[3]).slice(0, 3)
-  return <section aria-label="Radical of the day" className="glass relative rounded-[1.625rem]! p-4 sm:p-5">
+  return <section aria-label="Radical of the day" className="glass relative rounded-[2rem]! p-5">
     <LiveMascot pose="brush" size={74} className="absolute -top-2 right-1" />
-    <div className="flex items-center gap-3.5 pr-20">
-      <div className="glass grid size-[4.5rem] shrink-0 place-items-center rounded-[1.125rem]!">
-        <span lang="zh-CN" className="font-han text-[2.5rem] leading-none">{radical.form}</span>
+    <div className="flex items-start gap-3.5 pr-16">
+      <div className="glass grid mb-1 size-19 shrink-0 place-items-center rounded-[1.375rem]!">
+        <span lang="zh-CN" className="font-han text-[3rem] leading-none">{radical.form}</span>
       </div>
       <div className="min-w-0">
-        <p className="text-footnote font-semibold text-secondary-label">Radical of the day</p>
-        <h2 className="font-display text-title2 font-black">{title(radical.meaning)} <span className="font-pinyin text-callout font-semibold text-secondary-label">{radical.pinyin}</span></h2>
-        <p className="text-footnote font-semibold text-secondary-label text-pretty">{radical.note}</p>
+        <p className="text-footnote font-bold text-secondary-label">Radical of the day</p>
+        <h2 className="mt-0.5 font-display text-[1.625rem] leading-[1.364] font-extrabold">{title(radical.meaning)} <span className="font-pinyin text-subhead font-bold text-secondary-label">{radical.pinyin}</span></h2>
+        <p className="mt-0.5 line-clamp-3 text-footnote font-semibold text-secondary-label">{radical.note}</p>
       </div>
     </div>
-    {built.length > 0 && <div className="mt-3.5 flex flex-wrap gap-2">
-      {built.map(([c, , meaning, other]) => <span key={c} className="rounded-xl bg-fill px-2.5 py-1.5">
-        <span lang="zh-CN" className="font-han block text-callout">{radical.form}+{other}={c}</span>
-        <span className="block text-caption text-secondary-label">{meaning}</span>
+    {built.length > 0 && <div className="scrollbar-none -mx-5 mt-3.5 flex gap-2 overflow-x-auto px-5">
+      {built.map(([c, , meaning, other]) => <span key={c} className="shrink-0 rounded-[0.875rem] bg-fill px-3 py-[7px]">
+        <span lang="zh-CN" className="font-han block text-[1.0625rem]">{radical.form}+{other}={c}</span>
+        <span className="mt-px block text-[0.71875rem] leading-[1.364] font-bold text-secondary-label">{meaning}</span>
       </span>)}
     </div>}
-    <button type="button" onClick={onOpen} className="chunky cta mt-4 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-2xl px-5 text-callout">
-      All {examples(radical).length} characters<ArrowRight aria-hidden="true" className="size-4" strokeWidth={3} />
+    <button type="button" onClick={onOpen} className="chunky cta mt-3.5 mb-1 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-2xl px-[1.375rem] text-[1.0625rem]">
+      All {examples(radical).length} characters<Mark name="arrow" className="size-4.5" />
     </button>
   </section>
 }
@@ -102,7 +101,7 @@ function GroupMenu({ value, onChange }: { value: Filter; onChange: (f: Filter) =
     <select value={value} onChange={(e) => onChange(e.target.value as Filter)} className="cursor-pointer appearance-none bg-transparent pr-5 text-right font-bold outline-none">
       {FILTERS.map((f) => <option key={f.value} value={f.value}>{f.value === 'all' ? 'All groups' : f.label}</option>)}
     </select>
-    <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-0 size-4" strokeWidth={2.6} />
+    <Mark name="chevronDown" className="pointer-events-none absolute right-0 size-4" />
   </label>
 }
 
@@ -129,7 +128,7 @@ function RadicalSheet({ radical, onClose }: { radical: Radical | null; onClose: 
         <SpeakButton text={radical.full ?? radical.form} />
         <button type="button" onClick={() => setWriting({ hanzi: radical.full ?? radical.form, pinyin: radical.pinyin, meaning: radical.meaning })}
           aria-label={`How to write ${radical.full ?? radical.form}`} title="How to write"
-          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-fill text-label transition-colors hover:bg-separator"><PenLine aria-hidden="true" className="size-[1.125rem]" /></button>
+          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-fill text-label transition-colors hover:bg-separator"><Mark name="pencil" className="size-[1.125rem]" /></button>
       </div>
       <p className="mt-4 text-callout text-pretty">{radical.note}</p>
       <h3 className="mt-6 mb-3 text-footnote font-semibold text-secondary-label">In your course · {list.length} characters · tap one to write it</h3>
@@ -142,7 +141,7 @@ function RadicalSheet({ radical, onClose }: { radical: Radical | null; onClose: 
               <Formula radical={radical.form} other={other} className="text-headline" />
               <span className="block truncate text-footnote text-secondary-label">{pinyin} · {meaning}</span>
             </span>
-            <PenLine aria-hidden="true" className="size-4 shrink-0 text-tertiary-label" />
+            <Mark name="pencil" className="size-4 shrink-0 text-tertiary-label" />
           </button>
         </li>)}
       </ul>
@@ -162,16 +161,16 @@ export function RadicalsPage() {
   return <div className="mx-auto w-full min-w-0 space-y-5 pt-3 pb-12 sm:pt-4 md:pt-0">
     <PageHeader eyebrow="Building blocks of characters" title="Radicals" pose="brush" />
     <Featured radical={today} onOpen={() => setOpen(today)} />
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="font-display text-title3 font-black">All radicals</h2>
+    <div className="mb-4 flex items-center justify-between gap-3 pt-2">
+      <h2 className="section-title">All radicals</h2>
       <GroupMenu value={filter} onChange={setFilter} />
     </div>
-    {groups.map((g) => <section key={g.id} aria-labelledby={`rad-${g.id}`}>
-      <div className="mb-3 flex items-baseline justify-between gap-2">
-        <h2 id={`rad-${g.id}`} className="font-display text-title3 font-black">{g.label}</h2>
+    {groups.map((g) => <section key={g.id} aria-labelledby={`rad-${g.id}`} className="pt-2">
+      <div className="mb-4 flex items-baseline justify-between gap-2">
+        <h2 id={`rad-${g.id}`} className="section-title">{g.label}</h2>
         <span className="text-footnote font-semibold text-secondary-label">{RADICALS.filter((r) => r.group === g.id).length} radicals</span>
       </div>
-      <motion.ul className="grid grid-cols-3 gap-2.5 min-[560px]:grid-cols-4 md:grid-cols-6" initial="hidden" animate="show"
+      <motion.ul className="grid grid-cols-4 gap-x-2.5 gap-y-3.5 md:grid-cols-6" initial="hidden" animate="show"
         variants={{ hidden: {}, show: { transition: { staggerChildren: 0.03 } } }}>
         {RADICALS.filter((r) => r.group === g.id).map((r) => <RadicalTile key={r.form} radical={r} onOpen={() => setOpen(r)} />)}
       </motion.ul>

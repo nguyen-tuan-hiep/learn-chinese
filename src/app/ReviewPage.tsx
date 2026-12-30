@@ -3,7 +3,7 @@ import { cheer } from '@/store/mascot'
 import { Corner } from '@/components/ui/Corner'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { BookOpenCheck, Eye, X } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { CardOptions } from '@/components/review/CardOptions'
 import { LiveMascot } from '@/components/mascot/LiveMascot'
@@ -56,8 +56,8 @@ function useCardKeys({ hanzi, onFlip, onMove }: { hanzi: string; onFlip: () => v
 /** A small raised card, its number in the count's colour (iOS SessionProgress). */
 function CountPill({ label, value, dot }: { label: string; value: number; dot: string }) {
   return <span className="glass flex min-h-[3.5rem] min-w-0 flex-1 flex-col items-center justify-center rounded-2xl! px-1">
-    <b className="font-display text-[1.25rem] leading-tight font-black tabular-nums" style={{ color: dot }}>{value}</b>
-    <span className="truncate text-caption font-extrabold text-secondary-label">{label}</span>
+    <b className="font-display text-[1.25rem] leading-[1.364] font-black tabular-nums" style={{ color: dot }}>{value}</b>
+    <span className="-mt-0.5 truncate text-caption font-extrabold text-secondary-label">{label}</span>
   </span>
 }
 
@@ -191,7 +191,7 @@ function ScheduledReview({ deck, onBrowse, onRated }: { deck: ReviewWord[]; onBr
       <CountPill label="Done" value={doneToday} dot="var(--color-success-text)" />
       <button type="button" onClick={onBrowse} aria-label="Custom study" title="Custom study" className="glass grid min-h-[3.5rem] w-12 shrink-0 cursor-pointer place-items-center rounded-2xl!"><AppIcon name="study" className="size-[1.875rem]" /></button>
     </div>
-    <span role="progressbar" aria-label="Today's cards done" aria-valuenow={doneToday} aria-valuemax={doneToday + left} className="bar-track block h-3.5">
+    <span role="progressbar" aria-label="Today's cards done" aria-valuenow={doneToday} aria-valuemax={doneToday + left} className="bar-track mb-4! block h-4">
       <span data-empty={doneToday ? undefined : ''} className="bar-fill block bg-success transition-[width] duration-500" style={{ width: `${Math.round(100 * doneToday / Math.max(1, doneToday + left))}%` }} />
     </span>
     <FlashCard card={item.word} revealed={revealed} direction={1} isNew={item.isNew} onFlip={flip} />
@@ -201,7 +201,7 @@ function ScheduledReview({ deck, onBrowse, onRated }: { deck: ReviewWord[]; onBr
     <div className="relative grid max-md:sticky max-md:bottom-[calc(5rem+var(--dock-gap))] max-md:z-10">
       {revealed
         ? <RatingBar card={item.card} onRate={(g) => void rate(g)} disabled={busy} />
-        : <Button size="lg" onClick={flip} className="min-h-[3.625rem] w-full"><Eye aria-hidden="true" className="size-6" strokeWidth={2.6} />Show answer</Button>}
+        : <Button size="lg" onClick={flip} className="min-h-[3.625rem] w-full"><Mark name="eye" className="size-[1.375rem]" />Show answer</Button>}
     </div>
     {/* The keys, where there is a keyboard. While the pinyin is typed they belong to the field, so the line steps aside. */}
     <p className={`-mb-4 hidden text-center text-caption text-secondary-label md:block ${typing && !revealed ? 'invisible' : ''}`}>
@@ -292,13 +292,13 @@ export function ReviewPage() {
       <LargeTitle eyebrow={mode === 'all' ? 'Custom study' : nextCard(cards, now) ?? 'Spaced repetition'} title="Review" mascot={<ReviewMascot reaction={reaction} />} />
       {mode === 'all' && allWords.length > 0
         ? <div className="glass flex items-center gap-3 rounded-[1.75rem]! py-2.5 pr-2.5 pl-4 [corner-shape:round]!">
-          <span style={{ '--tint': 'var(--pastel-lilac)' } as CSSProperties} className="glass glass-tint on-pastel grid size-9 shrink-0 place-items-center rounded-full text-label"><BookOpenCheck aria-hidden="true" className="size-4.5" /></span>
+          <span style={{ '--tint': 'var(--pastel-lilac)' } as CSSProperties} className="glass glass-tint on-pastel grid size-9 shrink-0 place-items-center rounded-full text-label"><Mark name="stack" className="size-4.5" /></span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-caption font-semibold text-secondary-label">Custom study · {words.length} words</span>
             <span className="block truncate text-callout font-semibold">{lessonName ?? 'All known words'}</span>
           </span>
           <Button variant="secondary" size="sm" onClick={() => setPicking(true)}>Change</Button>
-          <Button variant="ghost" size="sm" onClick={endCustom} aria-label="End custom study"><X aria-hidden="true" className="size-4" /></Button>
+          <Button variant="ghost" size="sm" onClick={endCustom} aria-label="End custom study"><Mark name="cross" className="size-4" /></Button>
         </div>
         : null}
 

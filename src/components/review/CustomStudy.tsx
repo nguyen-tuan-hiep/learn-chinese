@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronRight, Layers, X } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import type { CourseLevel, ReviewWord } from '@/lib/courseModel'
 import { Sheet } from '@/components/ui/Sheet'
 import { Segmented } from '@/components/ui/Segmented'
@@ -33,12 +33,12 @@ export function CustomStudySheet({ open, onClose, levels, words, value, onPick }
         <h2 className="font-display text-title2 font-black">Custom study</h2>
         <p className="mt-1 text-subhead text-secondary-label text-pretty">Pick a lesson to flip through the words you know. It does not affect your review schedule.</p>
       </div>
-      <button type="button" onClick={onClose} aria-label="Close" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-fill text-secondary-label hover:text-label"><X aria-hidden="true" className="size-5" /></button>
+      <button type="button" onClick={onClose} aria-label="Close" className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-fill text-secondary-label hover:text-label"><Mark name="cross" className="size-4" /></button>
     </div>
 
     <button type="button" onClick={() => onPick(null)} aria-current={value === null ? 'true' : undefined}
       className={`mt-5 flex w-full cursor-pointer items-center gap-3 rounded-[1.5rem] px-4 py-3.5 text-left transition-transform duration-200 active:scale-[0.98] ${value === null ? 'ink-pill' : 'glass'}`}>
-      <span className={`grid size-9 shrink-0 place-items-center rounded-full ${value === null ? 'bg-[color-mix(in_srgb,var(--ink-fg)_15%,transparent)]' : 'bg-fill'}`}><Layers aria-hidden="true" className="size-4.5" /></span>
+      <span className={`grid size-9 shrink-0 place-items-center rounded-full ${value === null ? 'bg-[color-mix(in_srgb,var(--ink-fg)_15%,transparent)]' : 'bg-fill'}`}><Mark name="stack" className="size-4.5" /></span>
       <span className="min-w-0 flex-1 text-callout font-semibold">All known words</span>
       <span className="shrink-0 text-footnote font-semibold tabular-nums opacity-70">{words.length} words</span>
     </button>
@@ -65,7 +65,7 @@ export function CustomStudySheet({ open, onClose, levels, words, value, onPick }
                 <span lang="zh-CN" className="font-han block truncate text-callout">{lesson.title}</span>
                 <span className={`block truncate text-footnote ${on ? 'opacity-75' : 'text-secondary-label'}`}>{lesson.subtitle ? `${plainTitle(lesson.subtitle)} · ` : ''}{n}/{lesson.wordCount} words known</span>
               </span>
-              <ChevronRight aria-hidden="true" className={`size-4 shrink-0 ${on ? '' : 'text-tertiary-label'}`} />
+              <Mark name="chevron" className={`size-4 shrink-0 ${on ? '' : 'text-tertiary-label'}`} />
             </button>
           </li>
         })}

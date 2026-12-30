@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import type { CSSProperties } from 'react'
-import { Check, X } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSettings } from '@/store/settings'
 import { checkPinyin, numbersToMarks } from '@/lib/pinyin'
@@ -60,7 +60,7 @@ function Face({ card, revealed, reduce, onFlip }: { card: ReviewWord; revealed: 
       {/* As iOS: the word alone, large; or its meaning, to recall the word from. */}
       {front === 'meaning'
         ? <p className="flex flex-1 items-center justify-center gap-2 px-2 text-center font-display text-[1.875rem] font-black text-balance md:text-[2.625rem]">{card.meaning}{card.emoji && <span aria-hidden="true" className="text-4xl">{card.emoji}</span>}</p>
-        : <span lang="zh-CN" className="font-han flex flex-1 items-center justify-center px-2 text-center text-8xl leading-tight text-label data-[long=true]:text-7xl sm:text-9xl" data-long={card.hanzi.length > 3}>{card.hanzi}</span>}
+        : <span lang="zh-CN" className="font-han flex flex-1 items-center justify-center px-2 text-center text-8xl leading-[1.19] text-label data-[long=true]:text-7xl sm:text-9xl" data-long={card.hanzi.length > 3}>{card.hanzi}</span>}
       {typing && <input ref={field} value={typed} onChange={(e) => setTyped(numbersToMarks(e.target.value))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onFlip() } }}
         aria-label="Type pinyin" placeholder="Type pinyin" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done"
         className="min-h-12 w-full rounded-full border-[2.5px] border-(--card-edge) bg-fill px-4 text-center font-pinyin text-title3" />}
@@ -69,10 +69,10 @@ function Face({ card, revealed, reduce, onFlip }: { card: ReviewWord; revealed: 
       aria-hidden={!revealed} {...inertProps(!revealed)}
       className={`${faceClass} ${reduce ? '' : '[transform:rotateY(180deg)]'}`}>
       <div className="group flex flex-1 flex-col items-center justify-center gap-2.5 text-center data-[long=true]:gap-2" data-long={card.meaning.length > 32}>
-        <span lang="zh-CN" className="font-han text-[3.25rem] leading-tight text-label group-data-[long=false]:sm:text-7xl group-data-[long=false]:md:text-8xl">{card.hanzi}</span>
+        <span lang="zh-CN" className="font-han text-[3.25rem] leading-[1.19] text-label group-data-[long=false]:sm:text-7xl group-data-[long=false]:md:text-8xl">{card.hanzi}</span>
         <Pinyin plain text={card.pinyin} className="font-pinyin text-[1.75rem] font-bold text-tint-text group-data-[long=false]:sm:text-4xl group-data-[long=false]:md:text-[2.75rem]" />
         {typed && <p className="flex items-center gap-1.5 font-pinyin text-callout font-semibold text-tertiary-label" aria-label={`You typed ${typed}, ${verdict === 'correct' ? 'correct' : 'wrong'}`}>
-          You typed: {typed}{verdict === 'correct' ? <Check aria-hidden="true" className="size-4 text-success" strokeWidth={3.5} /> : <X aria-hidden="true" className="size-4 text-[#ff4b4b]" strokeWidth={3.5} />}
+          You typed: {typed}{verdict === 'correct' ? <Mark name="tick" className="size-4 text-success" /> : <Mark name="cross" className="size-4 text-[#ff4b4b]" />}
         </p>}
         <p className="max-w-full text-title3 font-semibold text-secondary-label text-pretty [overflow-wrap:anywhere] group-data-[long=false]:sm:text-title1">{card.meaning}{card.emoji && <span aria-hidden="true" className="ml-1.5 inline-block align-[-0.12em] text-2xl leading-none">{card.emoji}</span>}</p>
         <div className="mt-1 flex gap-3"><SpeakButton text={card.hanzi} size="md" /><AskButton card={card} /></div>

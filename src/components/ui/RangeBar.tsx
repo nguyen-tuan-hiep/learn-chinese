@@ -5,7 +5,7 @@ import { spring } from './motion'
 export function RangeBar({ value, className = '', fill = 'var(--bar-gradient)' }: { value: number; className?: string; fill?: string }) {
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100)
   return <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className={`bar-track ${/(^|\s)h-/.test(className) ? '' : 'h-3.5'} ${className}`}>
-    <motion.div className="bar-fill" data-empty={pct ? undefined : ''} style={{ background: fill }}
+    <motion.div className="bar-fill" data-empty={value > 0 ? undefined : ''} style={{ background: fill }}
       initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={spring.smooth} />
   </div>
 }

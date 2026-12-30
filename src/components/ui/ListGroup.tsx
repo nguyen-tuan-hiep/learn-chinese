@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom'
  */
 export function ListGroup({ className = '', clip = true, plain = false, children }: { className?: string; clip?: boolean; plain?: boolean; children: ReactNode }) {
   // `plain`: the grey, borderless block of an iOS Form (Settings), with separators inset past the row's icon.
-  return <div className={`${plain ? 'rounded-[1.375rem] bg-fill [&>*+*]:bg-[image:linear-gradient(var(--color-separator),var(--color-separator))] [&>*+*]:bg-no-repeat [&>*+*]:bg-[length:calc(100%-3.25rem)_1px] [&>*+*]:bg-[position:3.25rem_0]' : 'glass rounded-card divide-y divide-separator'} ${clip ? 'overflow-hidden' : '[&>:first-child]:rounded-t-[inherit] [&>:last-child]:rounded-b-[inherit]'} ${className}`}>{children}</div>
+  return <div className={`${plain ? 'rounded-[1.625rem] bg-(--group-fill) [&>*+*]:bg-[image:linear-gradient(var(--color-separator),var(--color-separator))] [&>*+*]:bg-no-repeat [&>*+*]:bg-[length:calc(100%-3.25rem)_1px] [&>*+*]:bg-[position:3.25rem_0]' : 'glass rounded-card divide-y divide-separator'} ${clip ? 'overflow-hidden' : '[&>:first-child]:rounded-t-[inherit] [&>:last-child]:rounded-b-[inherit]'} ${className}`}>{children}</div>
 }
 
 interface RowProps {
@@ -32,7 +32,7 @@ interface RowProps {
 /** One row of a ListGroup: at least 44px high, press highlight, link / button / plain div depending on props. */
 export function ListRow({ to, href, onClick, leading, title, subtitle, trailing, className = '', title_attr, ...aria }: RowProps) {
   const interactive = !!(to || href || onClick)
-  const cls = `flex min-h-11 w-full min-w-0 items-center gap-3 px-4 py-3 text-left ${interactive ? 'cursor-pointer transition-colors active:bg-fill' : ''} ${className}`
+  const cls = `flex min-h-[3.15rem] w-full min-w-0 items-center gap-3 px-4 py-2 text-left ${interactive ? 'cursor-pointer transition-colors active:bg-fill' : ''} ${className}`
   const body = <>
     {leading}
     <span className="min-w-0 flex-1">

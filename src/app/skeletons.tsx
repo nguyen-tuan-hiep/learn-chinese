@@ -1,9 +1,7 @@
 import { matchPath } from 'react-router-dom'
-import { greeting } from '@/lib/home'
-import { buildCourse } from '@/lib/courseModel'
+import { LiveMascot } from '@/components/mascot/LiveMascot'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { ProgressRing } from '@/components/ui/Progress'
-import { Block, Line, SkeletonPage, Text } from '@/components/ui/Skeleton'
+import { Block, Line, SkeletonPage } from '@/components/ui/Skeleton'
 import { CourseSkeleton } from '@/components/course/CourseSkeleton'
 import { LessonSkeleton } from '@/components/lesson/LessonSkeleton'
 import { ReviewSkeleton } from '@/components/review/ReviewSkeleton'
@@ -15,47 +13,20 @@ import { SettingsSkeleton } from '@/components/settings/SettingsSkeleton'
  * and only replaces what depends on saved progress, so the real page lands in the same place.
  */
 
-/** Card with a progress ring and two lines, as on the Pronunciation header. */
-function AsideCard() {
-  return <div className="glass flex w-full items-center gap-4 rounded-[1.75rem] p-4 pr-6 sm:w-auto">
-    <ProgressRing value={0} size={48} stroke={5} />
-    <div><Line className="font-semibold" w="9rem" /><Line className="text-sm" w="7rem" /></div>
-  </div>
-}
-
-const BLANK_STATE = new Map()
-
 export function HomeSkeleton() {
-  const now = new Date()
-  const date = now.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })
-  const levels = buildCourse(BLANK_STATE).levels
-  return <SkeletonPage label="Loading home" className="w-full min-w-0 space-y-6 pt-3 pb-6 sm:space-y-8 sm:pt-4 md:pt-0">
-    <header>
-      <p className="text-subhead font-medium capitalize">{date}</p>
-      <p className="mt-1.5 text-[2rem] leading-[1.15] font-display font-black tracking-tight text-balance sm:text-[3.5rem] sm:leading-[1.1]">{greeting(now.getHours())}</p>
-      <p className="mt-2 text-callout sm:text-title3"><Text>{`0-day streak · 0 words learned.`}</Text></p>
-    </header>
-    <Block className="h-14 w-full max-w-md rounded-full" />
-    <Block className="min-h-[18rem] rounded-[2.25rem] sm:rounded-[2.75rem]" />
-    <section>
-      <div className="mb-3.5 flex items-baseline justify-between gap-2">
-        <h2 className="font-display text-title3 font-extrabold">HSK journey</h2>
-        <Line className="text-footnote" w="3.5rem" />
-      </div>
-      <ul className="grid grid-cols-2 gap-3.5 min-[560px]:grid-cols-3 lg:grid-cols-6">
-        {levels.map((level) => <li key={level.id}><Block className="min-h-[5.5rem] rounded-[1.75rem]" /></li>)}
-      </ul>
-    </section>
+  return <SkeletonPage label="Loading home" className="w-full min-w-0 space-y-5 pt-3 pb-6 sm:pt-4 md:pt-0">
+    <div className="flex items-center gap-3"><LiveMascot mood="happy" waves level size={96} className="-my-2.5" /><Block className="h-19 flex-1 rounded-[1.25rem]" /></div>
+    <div className="grid gap-x-4 gap-y-5 md:grid-cols-2"><Block className="h-36 rounded-[1.625rem] md:order-2 md:h-48" /><Block className="h-48 rounded-[1.625rem]" /></div>
+    <div><h2 className="section-title mb-4 pt-2">HSK journey</h2><Block className="h-22 rounded-[1.625rem]" /></div>
   </SkeletonPage>
 }
 
 export function PronunciationSkeleton() {
-  return <SkeletonPage label="Loading pronunciation" className="w-full min-w-0 pt-3 pb-10 sm:pt-4 md:pt-0">
-    <PageHeader eyebrow="Pinyin · tones" title="Pronunciation" pose="tones" aside={<AsideCard />} />
-    <Block className="mt-5 h-11 rounded-xl" />
-    <div className="mt-6 py-2 md:p-0"><Block className="h-12 rounded-xl" /></div>
-    <div className="mt-6 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
-      {[0, 1, 2, 3].map((i) => <Block key={i} className="h-28 rounded-[1.75rem] min-[480px]:h-48" />)}
+  return <SkeletonPage label="Loading pronunciation" className="w-full min-w-0 space-y-5 pt-3 pb-10 sm:pt-4 md:pt-0">
+    <PageHeader eyebrow="Tones and pinyin" title="Pronunciation" pose="tones" />
+    <h2 className="section-title mb-4 pt-2">The tones</h2>
+    <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-3">
+      {[0, 1, 2, 3, 4].map((i) => <Block key={i} className={`h-52 rounded-[1.625rem] ${i === 4 ? 'max-md:col-span-2' : ''}`} />)}
     </div>
   </SkeletonPage>
 }

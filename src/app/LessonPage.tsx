@@ -1,7 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Plus, Volume2 } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { db } from '@/lib/db'
 import { useStudyData } from '@/lib/useStudyData'
 import { useStudyTimer } from '@/lib/useStudyTimer'
@@ -11,9 +10,10 @@ import { playSfx, prepareSfx } from '@/lib/sfx'
 import { keptPassage, passage as writePassage, ready, useGemini, type Line, type Passage } from '@/lib/gemini'
 import { ButtonLink, Card } from '@/components/ui/Button'
 import { AppIcon, OnOffIcon } from '@/components/ui/AppIcon'
+import { Mark } from '@/components/ui/GlyphIcons'
 import { Segmented } from '@/components/ui/Segmented'
 import { Unfold } from '@/components/ui/Disclosure'
-import { EASE } from '@/components/ui/motion'
+import { EASE, fromSide } from '@/components/ui/motion'
 import { askFirst } from '@/components/ui/Confirm'
 import { Sheet } from '@/components/ui/Sheet'
 import { LearnedCheck } from '@/components/ui/LearnedCheck'
@@ -50,7 +50,7 @@ function Speak({ text, className = 'size-[38px]' }: { text: string; className?: 
   const rate = useSettings((s) => s.speechRate)
   return <button type="button" aria-label={`Listen to ${text}`} onClick={(e) => { e.stopPropagation(); void speak(text, rate) }}
     className={`grid shrink-0 cursor-pointer place-items-center rounded-full text-[#1cb0f6] transition-transform active:scale-90 ${className}`}>
-    <Volume2 aria-hidden="true" className="size-[60%]" strokeWidth={2.6} />
+    <Mark name="speaker" className="size-[60%]" />
   </button>
 }
 
@@ -81,7 +81,7 @@ function WordCard({ word, learned, showPinyin, onToggle, onOpen, disabled }: { w
 function ToneKey() {
   return <p aria-label="Hanzi are coloured by tone: first, second, third, fourth and neutral." className="flex gap-2.5 sm:gap-3.5">
     {['mā', 'má', 'mǎ', 'mà', 'ma'].map((s, i) => <span key={s} aria-hidden="true" className="flex items-center gap-[5px] text-footnote font-bold" style={{ color: TONE[i + 1] }}>
-      <span className="hidden size-2 rounded-full sm:block" style={{ background: TONE[i + 1] }} />{s}</span>)}
+      <span className="size-2 rounded-full max-[389px]:hidden" style={{ background: TONE[i + 1] }} />{s}</span>)}
   </p>
 }
 
@@ -165,6 +165,9 @@ export function LessonPage() {
   const { id = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const tab: Tab = params.get('tab') === 'grammar' ? 'grammar' : 'words'
+  const still = useReducedMotion()
+  // Once the tabs are used, a part slides in whole: its own parts no longer spring in one by one.
+  const [switched, setSwitched] = useState(false)
   const lesson = findCourseLesson(id)
   const { lessonState, loaded } = useStudyData()
   const [busy, setBusy] = useState(false)
@@ -210,7 +213,7 @@ export function LessonPage() {
     {/* Title, one bead per word, and the mascot, who cheers once the lesson is learned. */}
     <section className="pop-in glass relative overflow-hidden rounded-[34px]! p-[22px]">
       <p className="text-footnote font-bold text-secondary-label">{lesson.book} · Lesson {lesson.number}</p>
-      <h1 lang="zh-CN" className="mt-1.5 line-clamp-2 font-han text-[clamp(1.75rem,9vw,2.75rem)] leading-tight font-bold">{lesson.title}</h1>
+      <h1 lang="zh-CN" className="mt-1.5 line-clamp-2 font-han text-[clamp(1.75rem,11.2vw,2.75rem)] leading-[1.19] font-bold">{lesson.title}</h1>
       {lesson.titlePinyin && <p className="mt-0.5 font-pinyin text-subhead font-bold text-tint-text">{lesson.titlePinyin}</p>}
       {lesson.translation && <p className="mt-0.5 text-subhead font-semibold text-secondary-label">{lesson.translation}</p>}
       <div className="mt-[18px] space-y-2 pr-[130px]">
@@ -220,8 +223,8 @@ export function LessonPage() {
         </div>
         <p className="text-footnote font-bold tabular-nums text-secondary-label">{done} of {total} words learned</p>
       </div>
-      {total > 0 && <button type="button" disabled={busy} onClick={() => void learnAll()} className="chunky cta mt-[22px] inline-flex min-h-[52px] cursor-pointer items-center gap-2 rounded-2xl px-6">
-        {all ? <Check className="size-5" strokeWidth={3.5} /> : <Plus className="size-5" strokeWidth={3.5} />}{all ? 'All learned' : 'Learn all'}</button>}
+      {total > 0 && <button type="button" disabled={busy} onClick={() => void learnAll()} className="chunky cta mt-[22px] mb-1 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-2xl px-[1.375rem] text-[1.0625rem]">
+        {all ? <Mark name="tick" className="size-5" /> : <Mark name="plus" className="size-5" />}{all ? 'All learned' : 'Learn all'}</button>}
       <AnimatePresence initial={false} mode="popLayout">
         <motion.span key={String(all)} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 16 }}
           className="absolute right-0.5 bottom-2 origin-bottom-right"><LiveMascot pose={all ? 'cheer' : 'brush'} size={108} /></motion.span>
@@ -229,20 +232,24 @@ export function LessonPage() {
     </section>
     {error && <p role="alert" className="text-subhead text-danger">{error}</p>}
 
-    <Segmented<Tab> label="Lesson content" fill className="pop-in [--i:1]" value={tab} onChange={(v) => setParams(v === 'grammar' ? { tab: v } : {}, { replace: true })}
-      options={[{ value: 'words', label: <span className="flex items-center gap-1.5"><AppIcon name="words" className="size-5" />Vocabulary</span> },
-        { value: 'grammar', label: <span className="flex items-center gap-1.5"><AppIcon name="book" className="size-5" />Grammar</span> }]} />
+    <Segmented<Tab> label="Lesson content" fill className="pop-in mb-4! [--i:1]" value={tab} onChange={(v) => { setSwitched(true); setParams(v === 'grammar' ? { tab: v } : {}, { replace: true }) }}
+      options={[{ value: 'words', label: <span className="flex items-center gap-1.5"><Mark name="stack" className="size-4" />Vocabulary</span> },
+        { value: 'grammar', label: <span className="flex items-center gap-1.5"><Mark name="lines" className="size-4" />Grammar</span> }]} />
 
+    {/* The part leaving is placed in here, so the page clips it at its sides. */}
+    <div className="relative">
+    <AnimatePresence initial={false} mode="popLayout">
+    <motion.div key={tab} {...fromSide(tab === 'grammar' ? 1 : -1, still)} className={`space-y-5 ${switched ? '[&_.pop-in]:animate-none!' : ''}`}>
     {tab === 'grammar' ? <Suspense fallback={<Block className="glass h-96 rounded-[26px]" />}><LessonGrammar lesson={lesson} showPinyin={showPinyin} open={setOpen} /></Suspense> : <>
-    <div className="pop-in flex items-center justify-between gap-3 [--i:2]">
+    <div className="pop-in mb-4! flex items-center justify-between gap-3 [--i:2]">
       <div className="min-w-0 space-y-1">
         <h2 aria-live="polite" className="font-display text-title3 font-black">{filter === 'all' ? `${total} words` : filter === 'toLearn' ? `${total - done} to learn` : `${done} learned`}</h2>
         <ToneKey />
       </div>
-      <Segmented label="Show words" value={filter} onChange={setFilter} options={[
-        { value: 'all', label: <span title="All"><AppIcon name="allWords" className="size-7" /><span className="sr-only">All</span></span> },
-        { value: 'toLearn', label: <span title="To learn"><AppIcon name="toLearn" className="size-7" /><span className="sr-only">To learn</span></span> },
-        { value: 'learned', label: <span title="Learned"><AppIcon name="learned" className="size-7" /><span className="sr-only">Learned</span></span> },
+      <Segmented fill label="Show words" className="w-36 shrink-0" value={filter} onChange={setFilter} options={[
+        { value: 'all', label: <span title="All"><Mark name="allWords" className="size-5" /><span className="sr-only">All</span></span> },
+        { value: 'toLearn', label: <span title="To learn"><Mark name="toLearn" className="size-5" /><span className="sr-only">To learn</span></span> },
+        { value: 'learned', label: <span title="Learned"><Mark name="learned" className="size-5" /><span className="sr-only">Learned</span></span> },
       ]} />
     </div>
 
@@ -256,7 +263,7 @@ export function LessonPage() {
           onToggle={() => void save([w.id], !learnedIds.has(w.id))} onOpen={() => setOpen(w)} /></div>)}</div>}
 
     {lesson.properNouns.length > 0 && <>
-      <div className="pop-in space-y-1" style={after(0)}>
+      <div className="pop-in mb-4! space-y-1 pt-2" style={after(0)}>
         <h2 className="text-title3 font-black">Proper nouns</h2>
         <p className="text-footnote font-semibold text-secondary-label">Names of people, places and things in this lesson. Not counted as new words or reviewed.</p>
       </div>
@@ -266,14 +273,17 @@ export function LessonPage() {
 
     <LessonPassage key={lesson.id} lesson={lesson} showPinyin={showPinyin} open={setOpen} step={after(1)} />
     </>}
+    </motion.div>
+    </AnimatePresence>
+    </div>
 
-    {next && <Link to={`/lesson/${next.id}${tab === 'grammar' ? '?tab=grammar' : ''}`} style={after(2)} className="pop-in glass flex items-center gap-3.5 rounded-[26px]! p-[18px] transition-transform active:scale-[0.98]">
+    {next && <Link to={`/lesson/${next.id}${tab === 'grammar' ? '?tab=grammar' : ''}`} state={{ next: true }} style={after(2)} className="pop-in glass flex items-center gap-3.5 rounded-[26px]! p-[18px] transition-transform active:scale-[0.98]">
       <span className="min-w-0 flex-1">
         <span className="block text-footnote font-bold text-secondary-label">Next · {next.book} · Lesson {next.number}</span>
-        <span lang="zh-CN" className="block truncate font-han text-2xl font-bold">{next.title}</span>
-        {next.translation && <span className="block truncate text-subhead font-semibold text-secondary-label">{next.translation}</span>}
+        <span lang="zh-CN" className="mt-[3px] block truncate font-han text-[1.5rem] leading-[1.19] font-bold">{next.title}</span>
+        {next.translation && <span className="mt-[3px] block truncate text-subhead font-semibold text-secondary-label">{next.translation}</span>}
       </span>
-      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-[#58cc02] text-white"><AppIcon name="forward" className="size-6" /></span>
+      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-[#58cc02] text-white"><Mark name="arrow" className="size-[1.375rem]" /></span>
     </Link>}
 
     <Sheet open={!!open} onClose={close} label={open ? `How to write ${open.hanzi}` : 'How to write'} tall>

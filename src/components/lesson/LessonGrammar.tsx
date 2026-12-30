@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { animate, motionValue, useReducedMotion } from 'framer-motion'
-import { ChevronRight } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import { AISetup } from '@/components/settings/AISetup'
 import { AnswerParts } from '@/components/chat/AnswerParts'
 import { ChatThread } from '@/components/chat/ChatThread'
@@ -8,7 +8,7 @@ import { LiveMascot } from '@/components/mascot/LiveMascot'
 import { useMascotName } from '@/components/mascot/mascots'
 import { AppIcon, type IconName } from '@/components/ui/AppIcon'
 import { Card } from '@/components/ui/Button'
-import { Disclosure } from '@/components/ui/Disclosure'
+import { CollapsiblePanel } from '@/components/ui/Disclosure'
 import { EASE } from '@/components/ui/motion'
 import { Sheet } from '@/components/ui/Sheet'
 import { grammarOf, pointText, sectionText, wholeText, type GrammarPoint } from '@/data/grammar'
@@ -47,9 +47,54 @@ function PointChat({ lesson, point, index, beside, onClose }: { lesson: CourseLe
       empty={(ask) => <div className="space-y-3">{QUESTIONS.map((q) => <button key={q.name} type="button" onClick={() => ask(`${q.ask}: ${point.title_vi}`)} className="glass flex w-full cursor-pointer items-center gap-3.5 rounded-2xl px-4 py-3 text-left">
         <AppIcon name={q.icon} className="size-9" />
         <span className="min-w-0 flex-1"><span className="block text-subhead font-semibold text-secondary-label">{q.name}</span><span className="block text-headline font-extrabold">{q.ask}</span></span>
-        <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-tertiary-label" strokeWidth={3} />
+        <Mark name="chevron" className="size-4 shrink-0 text-tertiary-label" />
       </button>)}</div>} />}
   </div>
+}
+
+/** A point by its title, so a lesson can be looked over; opened, the point in short, then the rest in depth (iOS GrammarCard). */
+function GrammarCard({ point, index, asking, ask, open }: { point: GrammarPoint; index: number; asking: boolean; ask: (button: Element) => void; open: (w: Word) => void }) {
+  const [expanded, setExpanded] = useState(false)
+  const id = useId(), box = useRef<HTMLElement>(null), title = useRef<HTMLButtonElement>(null)
+  const still = useReducedMotion()
+  // A card is long: read to its end, it closes from there, back at its title.
+  const collapse = () => {
+    setExpanded(false)
+    title.current?.focus({ preventScroll: true })
+    const top = box.current?.getBoundingClientRect().top ?? PANEL_TOP
+    if (top >= PANEL_TOP) return
+    // In step with CollapsiblePanel's height; the browser's own anchoring would pull against it.
+    const root = document.documentElement
+    root.style.overflowAnchor = 'none'
+    animate(window.scrollY, window.scrollY + top - PANEL_TOP, { duration: still ? 0 : 0.3, ease: [0.4, 0, 0.2, 1],
+      onUpdate: (y) => window.scrollTo({ top: y, behavior: 'instant' }), onComplete: () => { root.style.overflowAnchor = '' } })
+  }
+  return <article ref={box} role="listitem" style={{ '--i': 3 + Math.min(index, 8) } as CSSProperties} className="pop-in glass rounded-[26px]! p-[18px]">
+    <header className="flex items-start gap-1">
+      <h3 className="min-w-0 flex-1"><button ref={title} type="button" id={`${id}-title`} aria-expanded={expanded} aria-controls={`${id}-body`} onClick={() => setExpanded(!expanded)} className="flex w-full cursor-pointer items-start gap-3 text-left">
+        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-[#1cb0f6] text-callout font-extrabold tabular-nums text-white">{index + 1}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-title3 font-black">{point.title_vi}</span>
+          <span lang="zh-CN" className="block font-han text-callout text-secondary-label">{point.title}</span>
+        </span>
+        <Mark name="chevron" className={`my-2 size-4 shrink-0 text-tertiary-label transition-transform duration-300 ${expanded ? 'rotate-90' : ''}`} />
+      </button></h3>
+      <button type="button" onClick={(e) => ask(e.currentTarget)} aria-expanded={asking} aria-label={`Ask AI about ${point.title_vi}`} title="Ask AI"
+        className="-mt-1.5 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full transition-transform active:scale-90"><AppIcon name="ai" className="size-7" /></button>
+    </header>
+    <CollapsiblePanel id={`${id}-body`} labelledBy={`${id}-title`} expanded={expanded}>
+      <div className="space-y-4 pt-4">
+        <AnswerParts parts={chatParts(pointText(point))} onWord={open} />
+        {point.sections.map((s) => <section key={s.title} className="space-y-2.5 border-t-2 border-(--card-edge) pt-4">
+          <h4 className="text-headline font-extrabold">{s.title}</h4>
+          <AnswerParts parts={chatParts(sectionText(s))} onWord={open} />
+        </section>)}
+        <button type="button" onClick={collapse} aria-label={`Collapse ${point.title_vi}`} className="-mb-3 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 border-t-2 border-(--card-edge) text-subhead font-extrabold text-secondary-label">
+          <Mark name="chevron" className="size-4 -rotate-90" />Collapse
+        </button>
+      </div>
+    </CollapsiblePanel>
+  </article>
 }
 
 /** How far the panel is open, 0 to 1: the page's column, the cards and the panel all follow it, so they move as one. */
@@ -93,24 +138,10 @@ export function LessonGrammar({ lesson, showPinyin, open }: { lesson: CourseLess
   return <div ref={grid} style={wide ? { gridTemplateColumns: 'minmax(0, 1fr) calc(var(--beside, 0) * var(--panel))', columnGap: 'calc(var(--beside, 0) * 1.25rem)' } : undefined}
     className={wide ? 'grid [--panel:22rem] xl:[--panel:26rem]' : ''}>
     <div className="min-w-0 space-y-5">
-      <h2 className="pop-in font-display text-title3 font-black [--i:2]">{points.length} grammar point{points.length === 1 ? '' : 's'}</h2>
+      <h2 className="pop-in mb-4! font-display text-title3 font-black [--i:2]">{points.length} grammar point{points.length === 1 ? '' : 's'}</h2>
       {/* Hidden pinyin keeps its line, as on the word cards. */}
       <div role="list" className={`space-y-5 ${showPinyin ? '' : '[&_.font-pinyin]:invisible'}`}>{points.map((p, i) =>
-        <article key={p.title_vi} role="listitem" style={{ '--i': 3 + Math.min(i, 8) } as CSSProperties} className="pop-in glass space-y-4 rounded-[26px]! p-[18px]">
-          <header className="flex items-start gap-3">
-            <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-[#1cb0f6] text-callout font-extrabold tabular-nums text-white">{i + 1}</span>
-            <div className="min-w-0 flex-1">
-              <h3 className="font-display text-title3 font-black">{p.title_vi}</h3>
-              <p lang="zh-CN" className="font-han text-callout text-secondary-label">{p.title}</p>
-            </div>
-            <button type="button" onClick={(e) => ask(i, e.currentTarget)} aria-expanded={asking === i} aria-label={`Ask AI about ${p.title_vi}`} title="Ask AI"
-              className="glass -mt-1 -mr-1 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full! transition-transform active:scale-90"><AppIcon name="ai" className="size-6" /></button>
-          </header>
-          <AnswerParts parts={chatParts(pointText(p))} onWord={open} />
-          {/* The rest in depth, by title, so a lesson can still be looked over. */}
-          {!!p.sections.length && <div className="divide-y-2 divide-(--card-edge) border-y-2 border-(--card-edge)">{p.sections.map((s) =>
-            <Disclosure key={s.title} className="py-1" summary={<span className="block text-headline font-extrabold">{s.title}</span>}><div className="pt-1 pb-4"><AnswerParts parts={chatParts(sectionText(s))} onWord={open} /></div></Disclosure>)}</div>}
-        </article>)}</div>
+        <GrammarCard key={p.title_vi} point={p} index={i} asking={asking === i} ask={(b) => ask(i, b)} open={open} />)}</div>
     </div>
     {/* As wide as it will be from the start, so its text doesn't move; its column uncovers it. */}
     {wide ? kept !== null && <div className="min-w-0 overflow-x-clip"><aside aria-label="Ask AI about this grammar point" style={{ opacity: 'var(--beside, 0)' }}

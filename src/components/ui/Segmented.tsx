@@ -59,14 +59,14 @@ export function Segmented<T extends string>({ options, value, onChange, label, f
 
   // As iOS Segmented: 4 pt around the pill and 3 more below for its lip, so the lip never reaches the track's border.
   return <div ref={bar} role="group" aria-label={label} style={{ maskImage: fade, WebkitMaskImage: fade }}
-    className={`scrollbar-none relative flex gap-1 rounded-2xl seg-track p-1 pb-[7px] ${fill ? '' : 'overflow-x-auto'} ${className}`}>
+    className={`scrollbar-none relative flex gap-0.5 rounded-2xl seg-track p-1 pb-[7px] ${fill ? '' : 'overflow-x-auto'} ${className}`}>
     {pill && <motion.span aria-hidden="true" initial={false} animate={{ x: pill.x, width: pill.width }}
       transition={first.current || pill.resized ? { duration: 0 } : spring.snappy}
       className="pointer-events-none absolute top-1 bottom-[7px] left-0 rounded-xl seg-pill" />}
     {options.map((option) => {
       const on = option.value === value
       return <button key={option.value} type="button" aria-pressed={on} onClick={() => onChange(option.value)}
-        className={`relative min-h-10 cursor-pointer whitespace-nowrap rounded-xl text-subhead font-extrabold transition-colors ${fill ? 'flex-1 px-1' : 'shrink-0 px-4'} ${on ? 'text-tint-text' : 'text-secondary-label hover:text-label'}`}>
+        className={`relative min-h-9 cursor-pointer whitespace-nowrap rounded-xl text-subhead font-extrabold transition-colors ${fill ? 'flex-1 px-1' : 'shrink-0 px-2.5'} ${on ? 'text-tint-text' : 'text-secondary-label hover:text-label'}`}>
         <span className="relative flex justify-center">{option.label}</span>
       </button>
     })}

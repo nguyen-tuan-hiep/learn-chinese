@@ -2,7 +2,7 @@ import { playSfx } from '@/lib/sfx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
-import { ChevronRight, X } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import type { Word } from '@/data/types'
 import { makePairs, makeQuestions, type Game, type Question } from '@/lib/practice'
 import { lockScroll } from '@/lib/scrollLock'
@@ -60,7 +60,7 @@ export function PracticeGame({ game, words, close }: { game: Game; words: Word[]
   return createPortal(<motion.div role="dialog" aria-modal="true" aria-label="Practice" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}
     className="fixed inset-0 z-[35] flex flex-col bg-paper px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] text-label">
     <div className="mx-auto flex w-full max-w-2xl items-center gap-3">
-      <button ref={closeButton} type="button" onClick={close} aria-label="Close" className="glass-thin grid size-11 shrink-0 cursor-pointer place-items-center rounded-full"><X aria-hidden="true" className="size-5" /></button>
+      <button ref={closeButton} type="button" onClick={close} aria-label="Close" className="glass-thin grid size-11 shrink-0 cursor-pointer place-items-center rounded-full"><Mark name="cross" className="size-4" /></button>
       <ProgressBar value={result ? 1 : done} className="flex-1" />
     </div>
     <div key={`${round}-${!!result}`} className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
@@ -110,9 +110,9 @@ function Quiz({ game, words, progress, finish }: GameProps & { game: Exclude<Gam
           const look = chosen === null ? 'plain' : i === q.answer ? 'right' : i === chosen ? 'wrong' : 'plain'
           return <button key={`${at}-${i}`} type="button" disabled={chosen !== null} onClick={() => choose(i)}
             className={tileClass(look, `${q.kind === 'meaning' ? 'min-h-15' : 'min-h-24'} ${chosen !== null && look === 'plain' ? 'opacity-50' : ''}`)}>
-            {q.kind === 'listen' && <span lang="zh-CN" className="font-han text-4xl leading-tight">{option}</span>}
+            {q.kind === 'listen' && <span lang="zh-CN" className="font-han text-4xl leading-[1.19]">{option}</span>}
             {q.kind === 'meaning' && <span className="text-headline font-semibold text-balance">{option}</span>}
-            {q.kind === 'tone' && <span><span aria-hidden="true" className={`block text-4xl leading-tight font-semibold ${TONES[i]}`}>{option}</span><span className="text-footnote font-semibold">Tone {i + 1}</span></span>}
+            {q.kind === 'tone' && <span><span aria-hidden="true" className={`block text-4xl leading-[1.364] font-semibold ${TONES[i]}`}>{option}</span><span className="text-footnote font-semibold">Tone {i + 1}</span></span>}
           </button>
         })}
       </div>
@@ -139,8 +139,8 @@ function Prompt({ q }: { q: Question }) {
   const chars = [...q.word.hanzi]
   // Long words shrink to stay on one line.
   const size = { fontSize: `min(4.5rem, ${Math.floor(80 / chars.length)}vw)` }
-  if (q.kind === 'meaning') return <p lang="zh-CN" className="font-han leading-tight whitespace-nowrap" style={size}>{q.word.hanzi}</p>
-  return <p role="img" aria-label={`${q.word.hanzi}, the tone of ${chars[q.spot!]}`} lang="zh-CN" className="font-han flex gap-1.5 leading-tight" style={size}>
+  if (q.kind === 'meaning') return <p lang="zh-CN" className="font-han leading-[1.19] whitespace-nowrap" style={size}>{q.word.hanzi}</p>
+  return <p role="img" aria-label={`${q.word.hanzi}, the tone of ${chars[q.spot!]}`} lang="zh-CN" className="font-han flex gap-1.5 leading-[1.19]" style={size}>
     {chars.map((c, i) => <span key={i} className={`border-b-6 pb-1 ${i === q.spot ? 'border-blue text-blue' : 'border-transparent'}`}>{c}</span>)}
   </p>
 }
@@ -193,7 +193,7 @@ function Match({ words, progress, finish }: GameProps) {
       const me = { id: w.id, hanzi }, out = joined.includes(w.id)
       return <button key={w.id} type="button" disabled={out} aria-pressed={same(picked, me)} onClick={() => tap(me, w)}
         className={tileClass(out ? 'right' : wrong.some((p) => same(p, me)) ? 'wrong' : same(picked, me) ? 'picked' : 'plain', `min-h-18 ${out ? 'opacity-35' : ''}`)}>
-        {hanzi ? <span lang="zh-CN" className="font-han text-3xl leading-tight">{w.hanzi}</span> : <span className="line-clamp-3 text-subhead font-semibold text-balance">{w.meaning}</span>}
+        {hanzi ? <span lang="zh-CN" className="font-han text-3xl leading-[1.19]">{w.hanzi}</span> : <span className="line-clamp-3 text-subhead font-semibold text-balance">{w.meaning}</span>}
       </button>
     })}
   </div>
@@ -221,7 +221,7 @@ function Score({ result: { total, missed, seconds }, again, close }: { result: R
             <button type="button" onClick={() => setWord(w)} className="flex w-full cursor-pointer items-center gap-4 px-4 py-3 text-left hover:bg-fill">
               <span lang="zh-CN" className="font-han shrink-0 text-2xl">{w.hanzi}</span>
               <span className="min-w-0 flex-1"><Pinyin text={w.pinyin} className="block text-subhead font-semibold" /><span className="block truncate text-footnote text-secondary-label">{w.meaning}</span></span>
-              <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-secondary-label" />
+              <Mark name="chevron" className="size-4 shrink-0 text-secondary-label" />
             </button>
           </li>)}
         </ul>

@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check } from 'lucide-react'
 import { KIND_COLOR, Medal } from '@/components/achievements/Medal'
 import { Glass } from '@/components/ui/Glass'
 import { AppIcon, type IconName } from '@/components/ui/AppIcon'
@@ -32,24 +31,24 @@ export function AchievementsPage() {
       {KINDS.map((kind) => {
         const badges = badgesOf(kind), next = badges.find((b) => !earned.has(b.id))
         const have = next ? Math.min(reached.get(next.id)!.have, next.goal) : 0
-        return <Glass key={kind} as="section" aria-labelledby={`badges-${kind}`} className="rounded-[1.625rem]! p-4 sm:p-[1.125rem]">
+        return <Glass key={kind} as="section" aria-labelledby={`badges-${kind}`} className="rounded-[1.625rem]! p-[1.125rem]">
           <div className="flex items-center justify-between gap-3">
-            <h2 id={`badges-${kind}`} className="flex items-center gap-2.5 font-display text-title3 font-black"><AppIcon name={ICONS[kind]} className="size-7" />{TITLES[kind]}</h2>
-            {!next && <span className="inline-flex items-center gap-1 text-footnote font-semibold text-success-text"><Check aria-hidden="true" className="size-4" strokeWidth={3} />All earned</span>}
+            <h2 id={`badges-${kind}`} className="flex items-center gap-2.5 font-display text-title3 font-black"><AppIcon name={ICONS[kind]} className="size-7.5" />{TITLES[kind]}</h2>
+            {!next && <span><AppIcon name="star" className="size-6" /><span className="sr-only">All earned</span></span>}
           </div>
-          {kind === 'known' && <p className="mt-1 text-footnote text-secondary-label">Words you'd still remember after three weeks.</p>}
-          {next && kind !== 'levels' && <div className="mt-3">
-            <RangeBar value={have / next.goal} fill={KIND_COLOR[kind]} className="h-3" />
-            <p className="mt-1.5 text-footnote font-semibold tabular-nums text-secondary-label">{num(have)} of {num(next.goal)} {UNITS[kind]}</p>
+          {kind === 'known' && <p className="mt-3.5 text-footnote font-semibold text-secondary-label">Words you'd still remember after three weeks.</p>}
+          {next && kind !== 'levels' && <div className="mt-3.5">
+            <RangeBar value={have / next.goal} fill={KIND_COLOR[kind]} className="h-3.5" />
+            <p className="mt-1.5 text-footnote font-bold tabular-nums text-secondary-label">{num(have)} of {num(next.goal)} {UNITS[kind]}</p>
           </div>}
-          <ul className="mt-4 grid grid-cols-3 gap-x-3 gap-y-5 md:grid-cols-6">
+          <ul className="mt-3.5 grid grid-cols-3 gap-x-2 gap-y-4 md:grid-cols-6">
             {badges.map((b, tier) => {
               const at = earned.get(b.id)
               return <li key={b.id} className="flex flex-col items-center text-center">
                 <Medal badge={b} tier={tier} earned={at !== undefined} className="w-full max-w-24" />
                 <span className="sr-only">{sentence(b)}, {at === undefined ? 'not earned yet' : `earned ${day(at, 'long')}`}</span>
-                <span aria-hidden="true" className="mt-2.5 text-caption font-semibold tabular-nums text-secondary-label">
-                  {b.book && <b className="block font-display text-subhead font-black text-label">{b.book.name}</b>}
+                <span aria-hidden="true" className="mt-1 text-[0.71875rem] leading-[1.364] font-bold tabular-nums text-secondary-label">
+                  {b.book && <b className="mb-1 block font-display text-subhead font-black text-label">{b.book.name}</b>}
                   {at !== undefined ? day(at) : b.book ? `${num(reached.get(b.id)!.have)}/${num(b.goal)}` : null}
                 </span>
               </li>

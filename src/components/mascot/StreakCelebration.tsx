@@ -1,7 +1,7 @@
 import { playSfx } from '@/lib/sfx'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Check } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import { io, out, track, type Ease, type Key } from '@/lib/keyframes'
 import { useClock } from '@/lib/useClock'
 import { dateKey, studyDay } from '@/lib/progress'
@@ -113,7 +113,7 @@ function WeekRow({ studied, tickToday }: { studied: Set<string>; tickToday: bool
         <span className="relative grid size-[38px] place-items-center rounded-full bg-[#d97706]/75">
           <AnimatePresence>{ticked && <motion.span key="tick" initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', duration: 0.45, bounce: 0.35 }}
             className="absolute inset-0 grid place-items-center rounded-full" style={{ background: isToday ? '#fff' : '#ffd46b' }}>
-            <Check className="size-4 text-[#f59e0b]" strokeWidth={4} />
+            <Mark name="tick" className="size-4 text-[#f59e0b]" />
           </motion.span>}</AnimatePresence>
         </span>
       </div>

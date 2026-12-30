@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { motion } from 'framer-motion'
-import { Volume2 } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import { speak, type Gender } from '@/lib/speech'
 import { useSettings } from '@/store/settings'
 import { spring } from '@/components/ui/motion'
@@ -22,7 +22,7 @@ export function SpeakButton({
   const rate = useSettings((s) => s.speechRate)
   const [playing, setPlaying] = useState(false)
   const dims = { sm: 'size-9', md: 'size-11', lg: 'size-16' }[size]
-  const icon = { sm: 'size-4', md: 'size-[1.125rem]', lg: 'size-7' }[size]
+  const icon = { sm: 'size-5', md: 'size-[1.5rem]', lg: 'size-9' }[size]
 
   return (
     <motion.button
@@ -47,7 +47,7 @@ export function SpeakButton({
       {slow ? (
         <span className="text-[11px] font-bold">0.6×</span>
       ) : (
-playing ? <span aria-hidden="true" className="size-[40%] rounded-[20%] bg-white" /> : <Volume2 aria-hidden="true" className={icon} strokeWidth={2.6} />
+playing ? <span aria-hidden="true" className="size-[40%] rounded-[20%] bg-white" /> : <Mark name="speaker" className={icon} />
       )}
     </motion.button>
   )

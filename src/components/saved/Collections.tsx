@@ -1,32 +1,11 @@
 import { PopMenu, useDismiss } from '@/components/ui/PopMenu'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  Ban, Bike, BookA, BookOpen, Bookmark, Brain, Briefcase, Building2, Cake, Calendar, Camera, Car, Carrot, Check, Circle,
-  CircleCheck, CircleDollarSign, Clock, CloudSun, Coffee, CreditCard, Droplet, Dumbbell, Earth, Film, Fish, Flag, Flame,
-  Folder, Footprints, Gamepad2, Gift, GraduationCap, Headphones, Heart, House, Inbox, Leaf, Library, Lightbulb, Mail, Map,
-  MessageSquareText, Moon, Mountain, Music, Palette, PawPrint, Pencil, Phone, Pill, Plane, Plus, Puzzle, Shirt, ShoppingBag,
-  ShoppingCart, Smile, Snowflake, Sparkles, Star, Stethoscope, Sun, ThumbsUp, TramFront, TreeDeciduous, Tv, User, Users,
-  Utensils, Volleyball, X, Zap, type LucideIcon,
-} from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
+import { COLLECTION_MARKS, type MarkName } from '@/components/ui/marks'
 import { Sheet } from '@/components/ui/Sheet'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { addList, DEFAULT_LIST, inLists, saveTo, useLists, useSavedRow } from '@/lib/saved'
-
-/** The icons a collection can take, keyed by the iOS app's SF Symbol names, in its order (they sync between the two). */
-export const COLLECTION_ICONS: Record<string, LucideIcon> = {
-  folder: Folder, star: Star, heart: Heart, bookmark: Bookmark, flag: Flag, bolt: Zap, flame: Flame, sparkles: Sparkles,
-  lightbulb: Lightbulb, 'brain.head.profile': Brain, book: BookOpen, 'books.vertical': Library, 'character.book.closed': BookA,
-  graduationcap: GraduationCap, pencil: Pencil, 'text.bubble': MessageSquareText, person: User, 'person.2': Users,
-  'face.smiling': Smile, 'hand.thumbsup': ThumbsUp, house: House, 'building.2': Building2, briefcase: Briefcase, clock: Clock,
-  calendar: Calendar, phone: Phone, envelope: Mail, map: Map, 'globe.asia.australia': Earth, airplane: Plane, car: Car,
-  tram: TramFront, bicycle: Bike, 'figure.run': Footprints, dumbbell: Dumbbell, sportscourt: Volleyball, 'fork.knife': Utensils,
-  'cup.and.saucer': Coffee, 'birthday.cake': Cake, carrot: Carrot, fish: Fish, leaf: Leaf, tree: TreeDeciduous,
-  'mountain.2': Mountain, 'sun.max': Sun, moon: Moon, 'cloud.sun': CloudSun, snowflake: Snowflake, drop: Droplet,
-  pawprint: PawPrint, cart: ShoppingCart, bag: ShoppingBag, gift: Gift, creditcard: CreditCard, 'dollarsign.circle': CircleDollarSign,
-  tshirt: Shirt, stethoscope: Stethoscope, pills: Pill, 'music.note': Music, headphones: Headphones, film: Film, tv: Tv,
-  camera: Camera, paintpalette: Palette, gamecontroller: Gamepad2, puzzlepiece: Puzzle, tray: Inbox,
-}
 
 /** The colours a collection can take, keyed as on iOS (its system colours). */
 export const COLLECTION_COLORS: Record<string, string> = {
@@ -34,13 +13,15 @@ export const COLLECTION_COLORS: Record<string, string> = {
   blue: '#007aff', indigo: '#5856d6', purple: '#af52de', pink: '#ff2d55', brown: '#a2845e', gray: '#8e8e93',
 }
 
-/** A collection's icon on its rounded tile: tinted when it has a colour, plain ink otherwise. Unknown keys fall back. */
+const isMark = (icon = ''): icon is keyof typeof COLLECTION_MARKS => icon in COLLECTION_MARKS
+
+/** A collection's icon as on iOS: white on a solid tile with a darker lower edge, or plain ink on grey when it has no colour. Unknown icons fall back. */
 export function CollectionIcon({ icon, color, size = 40 }: { icon?: string; color?: string; size?: number }) {
-  const Icon = COLLECTION_ICONS[icon ?? ''] ?? Folder, tint = COLLECTION_COLORS[color ?? '']
+  const tint = color?.startsWith('#') ? color : COLLECTION_COLORS[color ?? '']
   return <span aria-hidden="true" className="grid shrink-0 place-items-center"
-    // As iOS: a solid tile in the collection's colour (sky blue when it has none) with a white glyph.
-    style={{ width: size, height: size, borderRadius: size * 0.3, color: '#fff', background: tint ?? '#1cb0f6' }}>
-    <Icon style={{ width: size * 0.45, height: size * 0.45 }} strokeWidth={2.2} />
+    style={{ width: size, height: size, borderRadius: size * 0.3, color: tint ? '#fff' : 'var(--color-label)', background: tint ?? 'var(--color-fill)',
+      boxShadow: `0 ${size * 0.07}px 0 ${tint ? `color-mix(in srgb, ${tint} 78%, #000)` : 'var(--color-separator)'}` }}>
+    <Mark name={isMark(icon) ? icon : 'folder'} style={{ width: size * 0.6, height: size * 0.6 }} />
   </span>
 }
 
@@ -52,7 +33,7 @@ export function CollectionEditor({ open, title, initial, onClose, onDone }: {
   const [name, setName] = useState(''), [icon, setIcon] = useState('folder'), [color, setColor] = useState<string | undefined>()
   useEffect(() => {
     if (!open) return
-    setName(initial?.name ?? ''); setIcon(initial?.icon && COLLECTION_ICONS[initial.icon] ? initial.icon : 'folder')
+    setName(initial?.name ?? ''); setIcon(isMark(initial?.icon) ? initial.icon : 'folder')
     setColor(initial?.color && COLLECTION_COLORS[initial.color] ? initial.color : undefined)
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const clean = name.trim()
@@ -60,9 +41,9 @@ export function CollectionEditor({ open, title, initial, onClose, onDone }: {
   return <Sheet open={open} onClose={onClose} label={title}>
     <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); done() }}>
       <header className="flex items-center gap-3">
-        <button type="button" onClick={onClose} aria-label="Cancel" className="glass-thin grid size-11 cursor-pointer place-items-center rounded-full text-secondary-label hover:text-label"><X aria-hidden="true" className="size-5" /></button>
+        <button type="button" onClick={onClose} aria-label="Cancel" className="glass-thin grid size-11 cursor-pointer place-items-center rounded-full text-secondary-label hover:text-label"><Mark name="cross" className="size-4" /></button>
         <h2 className="flex-1 text-center text-headline font-semibold">{title}</h2>
-        <button type="submit" disabled={!clean} aria-label="Done" className="ink-pill grid size-11 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-40"><Check aria-hidden="true" className="size-5" /></button>
+        <button type="submit" disabled={!clean} aria-label="Done" className="ink-pill grid size-11 cursor-pointer place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-40"><Mark name="tick" className="size-5" /></button>
       </header>
       <div className="glass flex flex-col items-center gap-4 rounded-card p-5">
         <CollectionIcon icon={icon} color={color} size={76} />
@@ -76,7 +57,7 @@ export function CollectionEditor({ open, title, initial, onClose, onDone }: {
             aria-label={key ? key[0].toUpperCase() + key.slice(1) : 'No color'} onClick={() => setColor(key)}
             className={`mx-auto grid size-10 cursor-pointer place-items-center rounded-full border-[2.5px] p-0.5 ${key === color ? 'border-label' : 'border-transparent'}`}>
             <span className="grid size-full place-items-center rounded-full text-secondary-label" style={{ background: key ? COLLECTION_COLORS[key] : 'var(--color-fill)' }}>
-              {!key && <Ban aria-hidden="true" className="size-4" />}
+              {!key && <Mark name="slash" className="size-4" />}
             </span>
           </button>)}
         </div>
@@ -84,12 +65,12 @@ export function CollectionEditor({ open, title, initial, onClose, onDone }: {
       <section>
         <h3 className="mb-2 px-1 text-subhead font-medium text-secondary-label">Icon</h3>
         <div role="radiogroup" aria-label="Icon" className="glass grid grid-cols-6 gap-2.5 rounded-card p-4">
-          {Object.entries(COLLECTION_ICONS).filter(([key]) => key !== 'tray').map(([key, Icon]) => {
+          {(Object.keys(COLLECTION_MARKS) as MarkName[]).map((key) => {
             const on = key === icon
             return <button key={key} type="button" role="radio" aria-checked={on} aria-label={key} onClick={() => setIcon(key)}
               className="mx-auto grid size-11 cursor-pointer place-items-center rounded-full transition-colors"
               style={on ? { background: COLLECTION_COLORS[color ?? ''] ?? 'var(--color-label)', color: color ? '#fff' : 'var(--color-paper)' } : { background: 'var(--color-fill)' }}>
-              <Icon aria-hidden="true" className="size-5" strokeWidth={2.2} />
+              <Mark name={key} className="size-6" />
             </button>
           })}
         </div>
@@ -129,20 +110,20 @@ export function SaveMenu({ wordId, hanzi, size = 'md', glass = false, className 
     <button ref={button} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={saved ? `${hanzi} is saved: choose collections` : `Save ${hanzi}`}
       title={saved ? 'Saved' : 'Save'} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o) }}
       className={`${dims} grid shrink-0 cursor-pointer place-items-center rounded-full transition-[colors,transform] active:scale-[0.92] ${glass ? 'relative liquid-glass liquid-glass-clear' : saved ? 'bg-tint-soft text-tint-text' : 'bg-fill text-label hover:bg-separator'} ${className}`}>
-      {glass ? <AppIcon name={saved ? 'bookmark' : 'save'} className="size-[1.625rem]" /> : <Bookmark aria-hidden="true" className="size-[1.125rem]" fill={saved ? 'currentColor' : 'none'} />}
+      {glass ? <AppIcon name={saved ? 'bookmark' : 'save'} className="size-[1.625rem]" /> : <Mark name="bookmark" className="size-[1.125rem]" />}
     </button>
     {createPortal(<PopMenu open={open && !!at} from={at?.from} ref={menu} aria-label="Save to" onClick={(e) => e.stopPropagation()}
-      className="glass fixed z-[60] w-60 rounded-2xl shadow-xl" style={{ top: at?.top, left: at?.left }}>
+      className="glass-thick fixed z-[60] w-60 rounded-2xl shadow-xl" style={{ top: at?.top, left: at?.left }}>
       {[{ id: DEFAULT_LIST, name: 'Default' }, ...lists].map((l) => {
-        const on = mine.includes(l.id), Mark = on ? CircleCheck : Circle
+        const on = mine.includes(l.id)
         return <button key={l.id} type="button" role="menuitemcheckbox" aria-checked={on} onClick={() => toggle(l.id)} className={item}>
-          <Mark aria-hidden="true" className="size-5 shrink-0" fill={on ? 'currentColor' : 'none'} stroke={on ? 'var(--color-paper)' : 'currentColor'} />
+          <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full ${on ? 'bg-tint text-white' : 'border-2 border-tertiary-label'}`}>{on && <Mark name="tick" className="size-3" />}</span>
           <span className="min-w-0 flex-1 truncate">{l.name}</span>
         </button>
       })}
       <div className="my-1 h-px bg-separator" />
       <button type="button" role="menuitem" onClick={() => { setOpen(false); setNaming(true) }} className={item}>
-        <Plus aria-hidden="true" className="size-5 shrink-0" /><span>New Collection…</span>
+        <Mark name="plus" className="size-5 shrink-0" /><span>New Collection…</span>
       </button>
     </PopMenu>, document.body)}
     {/* The word is saved to the new collection. React passes clicks in a portal up to the card around the button,

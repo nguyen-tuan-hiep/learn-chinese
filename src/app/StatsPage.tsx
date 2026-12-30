@@ -1,3 +1,4 @@
+import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useMemo, useState, type ReactNode } from 'react'
 import { LargeTitle } from '@/components/ui/PageHeader'
 import { Segmented } from '@/components/ui/Segmented'
@@ -24,8 +25,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /** What a line on the chart above is, and its figure (iOS StatRow). */
 function Row({ dot, label, value }: { dot?: string; label: string; value: string }) {
-  return <div className="flex items-center gap-2.5 text-callout font-semibold">
-    {dot && <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: dot }} />}
+  return <div className="flex items-center gap-3 text-[1.0625rem] font-bold">
+    {dot && <span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ background: dot }} />}
     <span className="min-w-0 flex-1">{label}</span>
     <span className="tabular-nums text-secondary-label">{value}</span>
   </div>
@@ -44,7 +45,8 @@ function ticks(max: number) {
 
 /** Line chart over days (Swift Charts look): grid lines with figures on the left, dates below, one line per series. */
 function LineChart({ days, lines, label }: { days: Date[]; lines: { values: number[]; color: string; dot?: boolean }[]; label: string }) {
-  const W = 600, H = 150, L = 34, B = 20
+  const wide = useMediaQuery('(min-width: 640px)')
+  const W = wide ? 600 : 340, H = 180, L = 34, B = 20
   const ys = ticks(Math.max(...lines.flatMap((l) => l.values)))
   const top = ys[ys.length - 1]
   const x = (i: number) => L + 6 + (i / Math.max(1, days.length - 1)) * (W - L - 12)
@@ -111,7 +113,6 @@ export function StatsPage() {
 
   return <div className="mx-auto w-full min-w-0 space-y-7 pt-3 pb-10 sm:pt-4 md:pt-0">
     <LargeTitle eyebrow="Your progress" title="Stats" pose="stats" />
-
     <Section title="Today">
       <Bar value={minutesToday / Math.max(1, goal)} />
       <Row label={minutesToday >= goal ? 'Goal reached' : `${goal - minutesToday} min to your goal`} value={`${minutesToday} / ${goal} min`} />
@@ -121,7 +122,7 @@ export function StatsPage() {
       <div className="grid grid-cols-2 gap-x-3 gap-y-[1.125rem] md:grid-cols-4">
         {[[`${streak}`, 'Day streak'], [fmt(summary.wordsLearned), 'Words learned'], [`${summary.lessonsDone}/${summary.lessonsTotal}`, 'Lessons done'],
           [total >= 60 ? `${fmt(total / 60, 1)} h` : `${total} min`, 'Total study time']].map(([v, l]) => <div key={l} className="min-w-0">
-          <p className="truncate font-display text-[1.625rem] leading-tight font-black tabular-nums">{v}</p>
+          <p className="truncate font-display text-[1.625rem] leading-[1.364] font-black tabular-nums">{v}</p>
           <p className="truncate text-subhead font-semibold text-secondary-label">{l}</p>
         </div>)}
       </div>

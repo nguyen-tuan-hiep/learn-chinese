@@ -10,6 +10,12 @@ export const spring = {
   bouncy: { type: 'spring', stiffness: 420, damping: 18 },
 } as const satisfies Record<string, Transition>
 
+/** One of two parts under a switch: each comes in from its own side of it, and leaves to it. */
+export const fromSide = (side: -1 | 1, still: boolean | null) => {
+  const away = { opacity: 0, x: still ? 0 : side * 90 }
+  return { initial: away, animate: { opacity: 1, x: 0 }, exit: away, transition: spring.smooth }
+}
+
 /** Children of a <Stagger> rise in one after another. */
 export const riseIn: Variants = {
   hidden: { opacity: 0, y: 14 },

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Check, Eye, Plus, Square, Play, Volume2, X } from 'lucide-react'
+import { Square } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import { AppIcon, OnOffIcon, type IconName } from '@/components/ui/AppIcon'
 import { Unfold } from '@/components/ui/Disclosure'
 import { WORDS } from '@/data/course'
@@ -44,7 +45,7 @@ const useSay = () => { const rate = useSettings((s) => s.speechRate); return (te
 export function Listen({ text, size = 'size-9', className = 'text-[#1cb0f6]' }: { text: string; size?: string; className?: string }) {
   const say = useSay()
   return <button type="button" onClick={(e) => { e.stopPropagation(); void say(text) }} aria-label={`Listen to ${text}`} className={`grid shrink-0 cursor-pointer place-items-center rounded-full active:scale-90 ${size} ${className}`}>
-    <Volume2 aria-hidden="true" className="size-[62%]" strokeWidth={2.6} /></button>
+    <Mark name="speaker" className="size-[62%]" /></button>
 }
 
 const byHanzi = new Map<string, Word>()
@@ -90,7 +91,7 @@ function Hanzi({ text, onWord, underline = false }: { text: string; onWord?: Ope
 function Headword({ text }: { text: string }) {
   const m = /^([\p{Script=Han}…，]+)\s*(?:[(（](.+)[)）])?$/u.exec(text.replaceAll('**', '').trim())
   if (!m) return <span className="text-subhead font-bold">{rich(text)}</span>
-  return <span className="inline-block text-left leading-tight"><span lang="zh-CN" className="block font-han text-xl">{m[1]}</span>{m[2] && <span className="block font-pinyin text-footnote font-bold">{m[2]}</span>}</span>
+  return <span className="inline-block text-left leading-[1.364]"><span lang="zh-CN" className="block font-han text-xl">{m[1]}</span>{m[2] && <span className="block font-pinyin text-footnote font-bold">{m[2]}</span>}</span>
 }
 
 /** An example: set in from the text by a bar, as a quotation. */
@@ -110,7 +111,7 @@ export function Sentence({ ex, onWord }: { ex: Example; onWord?: Open }) {
 function Words({ words, onWord }: { words: WordCard[]; onWord?: Open }) {
   const big = words.length === 1
   return <div className="space-y-2.5">{words.map((w, i) => <div key={i} className="flex items-center gap-3">
-    <p className={`shrink-0 font-han leading-tight ${big ? 'text-[2.75rem]' : 'text-[1.75rem]'}`}><Hanzi text={w.hanzi} onWord={onWord} /></p>
+    <p className={`shrink-0 font-han leading-[1.19] ${big ? 'text-[2.75rem]' : 'text-[1.75rem]'}`}><Hanzi text={w.hanzi} onWord={onWord} /></p>
     <div className="min-w-0 flex-1">
       <p className="flex flex-wrap items-baseline gap-x-1.5"><span className={`font-pinyin font-bold text-tint-text ${big ? 'text-headline' : 'text-subhead'}`}>{w.pinyin}</span>
         {w.hanviet && <span className="text-caption font-bold text-secondary-label">Hán Việt: {w.hanviet}</span>}</p>
@@ -137,7 +138,7 @@ function Table({ rows }: { rows: string[][] }) {
 function Formula({ parts }: { parts: string[] }) {
   const blue = raised('blue'), key = 'inline-flex min-h-9 items-center rounded-xl px-2.5 py-1'
   return <div className="flex flex-wrap items-center gap-x-1.5 gap-y-3">{parts.map((p, i) => <span key={i} className="inline-flex max-w-full items-center gap-1.5">
-    {i > 0 && <Plus aria-label="+" className="size-3 shrink-0 text-tertiary-label" strokeWidth={4} />}
+    {i > 0 && <Mark name="plus" label="+" className="size-3 shrink-0 text-tertiary-label" />}
     {hasHan(p) ? <span style={blue.style} className={`${blue.className} ${key}`}><Headword text={p} /></span>
       : <span className={`${key} border-[1.5px] border-dashed border-tertiary-label text-subhead font-bold`}>{rich(p)}</span>}
   </span>)}</div>
@@ -174,7 +175,7 @@ function Quiz({ question, answer }: { question: string; answer: string }) {
     <div className="flex items-start gap-2.5"><AppIcon name="noteQuiz" className="size-[1.875rem]" /><p className="min-w-0 flex-1 self-center text-body font-bold">{rich(question)}</p></div>
     <div aria-live="polite">{shown ? <Panel tint="green" className="mb-1 text-callout font-semibold">{rich(answer)}</Panel>
       : <button type="button" onClick={() => setShown(true)} style={{ '--face': '#1cb0f6', '--edge': '#1899d6' } as CSSProperties}
-        className="chunky mb-1 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-subhead font-extrabold text-white"><Eye aria-hidden="true" className="size-4" strokeWidth={2.8} />Xem đáp án</button>}</div>
+        className="chunky mb-1 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-subhead font-extrabold text-white"><Mark name="eye" className="size-4" />Xem đáp án</button>}</div>
   </Panel>
 }
 
@@ -186,13 +187,13 @@ function CharacterParts({ cells }: { cells: string[] }) {
   // Two only: the model gave a word's characters and left the word out, so there is no sum to show (年 = 过).
   const whole = all.length > 2 ? all[0] : null, pieces = whole ? all.slice(1) : all, note = pairs.at(-1)!.vi ? '' : cells.at(-1)!
   const tile = (p: Pair, tint?: Tint) => { const r = raised(tint); return <span style={r.style} className={`${r.className} inline-block min-w-[52px] rounded-xl px-2.5 py-1.5 text-center`}>
-    <span lang="zh-CN" className="block font-han text-3xl leading-tight">{p.zh}</span>
+    <span lang="zh-CN" className="block font-han text-3xl leading-[1.19]">{p.zh}</span>
     {p.pinyin && <span className="block font-pinyin text-caption font-bold opacity-85">{p.pinyin}</span>}
     {p.vi && <span className="block max-w-24 text-caption font-bold">{p.vi}</span>}
   </span> }
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-      {pieces.map((p, i) => <span key={i} className="inline-flex items-center gap-2">{i > 0 && <Plus aria-label="+" className="size-3.5 text-tertiary-label" strokeWidth={4} />}{tile(p)}</span>)}
+      {pieces.map((p, i) => <span key={i} className="inline-flex items-center gap-2">{i > 0 && <Mark name="plus" label="+" className="size-3.5 text-tertiary-label" />}{tile(p)}</span>)}
       {whole && <span className="inline-flex items-center gap-2"><b className="text-title3 text-tertiary-label">=</b>{tile(whole, 'blue')}</span>}
     </div>
     {note && <p className="text-callout font-semibold">{rich(note)}</p>}
@@ -204,7 +205,7 @@ function Gloss({ words, onWord }: { words: Pair[]; onWord?: Open }) {
   return <div className="flex items-start gap-1.5">
     <div className="flex min-w-0 flex-1 flex-wrap items-start gap-3">{words.map((w, i) => <span key={i} className="text-center">
       {w.pinyin && <span className="block font-pinyin text-caption font-bold text-tint-text">{w.pinyin}</span>}
-      <span className="block font-han text-2xl leading-tight"><Hanzi text={w.zh} onWord={onWord} /></span>
+      <span className="block font-han text-2xl leading-[1.19]"><Hanzi text={w.zh} onWord={onWord} /></span>
       <span className="block max-w-28 text-caption font-bold text-secondary-label">{w.vi}</span>
     </span>)}</div>
     <Listen text={words.map((w) => w.zh).join('')} size="size-8" />
@@ -216,7 +217,7 @@ function Family({ root, members }: { root: Pair; members: Pair[] }) {
   const say = useSay(), blue = raised('blue')
   return <div>
     <div className="flex items-center gap-2.5">
-      <span lang="zh-CN" style={blue.style} className={`${blue.className} rounded-xl px-3 py-1 font-han text-[1.625rem] leading-tight`}>{root.zh}</span>
+      <span lang="zh-CN" style={blue.style} className={`${blue.className} rounded-xl px-3 py-1 font-han text-[1.625rem] leading-[1.19]`}>{root.zh}</span>
       <span className="min-w-0 text-footnote font-bold">{root.pinyin && <span className="block font-pinyin text-tint-text">{root.pinyin}</span>}{root.vi && <span className="block text-secondary-label">{root.vi}</span>}</span>
     </div>
     {members.map((m, i) => <button key={i} type="button" onClick={() => void say(m.zh)} aria-label={`${m.zh}, ${m.pinyin}, ${m.vi}. Listen`} className="ml-[1.125rem] flex min-h-13 cursor-pointer items-center gap-2.5 text-left active:opacity-70">
@@ -258,9 +259,9 @@ function Sounds({ words }: { words: Pair[] }) {
   return <div className="flex flex-wrap gap-x-2 gap-y-3">{words.map((w, i) => {
     const said = w.pinyin.split(/[\s'’]+/).flatMap(splitSyllables)
     return <button key={i} type="button" onClick={() => void say(w.zh)} aria-label={`${w.zh}, ${w.pinyin}, ${w.vi}. Listen`} className="glass flex cursor-pointer items-center gap-2 rounded-[14px] px-3 py-2">
-      <span className="text-center"><span lang="zh-CN" className="block font-han text-[1.75rem] leading-tight">{[...w.zh].map((c, k) => <span key={k} className={TONE[said[k] ? getTone(said[k]) : 5]}>{c}</span>)}</span>
+      <span className="text-center"><span lang="zh-CN" className="block font-han text-[1.75rem] leading-[1.19]">{[...w.zh].map((c, k) => <span key={k} className={TONE[said[k] ? getTone(said[k]) : 5]}>{c}</span>)}</span>
         <span className="block font-pinyin text-footnote font-bold">{w.pinyin}</span><span className="block text-caption font-bold text-secondary-label">{w.vi}</span></span>
-      <Volume2 aria-hidden="true" className="size-[1.125rem] text-tint-text" strokeWidth={2.6} />
+      <Mark name="speaker" className="size-[1.125rem] text-tint-text" />
     </button>
   })}</div>
 }
@@ -272,7 +273,7 @@ function Related({ title, words, tint }: { title: string; words: Pair[]; tint: T
     <div className="space-y-3">{words.map((w, i) => <button key={i} type="button" onClick={() => void say(w.zh)} aria-label={`${w.zh}, ${w.pinyin}, ${w.vi}. Listen`} style={r.style} className={`${r.className} flex w-full cursor-pointer items-center gap-3 rounded-2xl px-3 py-2 text-left`}>
       <span lang="zh-CN" className="shrink-0 font-han text-[1.625rem]">{w.zh}</span>
       <span className="min-w-0 flex-1"><span className="block font-pinyin text-footnote font-bold text-tint-text">{w.pinyin}</span><span className="block text-subhead font-semibold">{w.vi.replaceAll('**', '')}</span></span>
-      <Volume2 aria-hidden="true" className={`size-[1.125rem] shrink-0 ${DEEP[tint]}`} strokeWidth={2.6} />
+      <Mark name="speaker" className={`size-[1.125rem] shrink-0 ${DEEP[tint]}`} />
     </button>)}</div>
   </div>
 }
@@ -305,7 +306,7 @@ function Choice({ cells }: { cells: string[] }) {
       return <button key={i} type="button" disabled={picked !== null} onClick={() => setPicked(i)} style={r.style}
         className={`${r.className} flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-[14px] px-3.5 py-2 text-left disabled:cursor-default`}>
         <span lang={hasHan(text) ? 'zh-CN' : undefined} className={`min-w-0 flex-1 ${hasHan(text) ? 'font-han text-xl' : 'text-callout font-bold'}`}>{text}</span>
-        {marked && (right ? <Check aria-label="Right" className="size-5 text-success" strokeWidth={4} /> : <X aria-label="Wrong" className="size-5 text-danger" strokeWidth={4} />)}
+        {marked && (right ? <Mark name="tick" label="Right" className="size-5 text-success" /> : <Mark name="cross" label="Wrong" className="size-5 text-danger" />)}
       </button>
     })}
     <div aria-live="polite" className="empty:-mt-3">{picked !== null && <p className="text-callout font-semibold">{rich(cells.at(-1)!)}</p>}</div>
@@ -375,7 +376,7 @@ function Reading({ lines, onWord }: { lines: Example[]; onWord?: Open }) {
     <div className="flex flex-wrap items-center gap-2 pb-2">
       {toggle('Pinyin', pinyin, () => setPinyin(!pinyin), ['eye', 'eyeOff'])}{toggle('Dịch', vi, () => setVi(!vi), ['translate', 'translateOff'])}
       <button type="button" onClick={() => (all ? stop() : void play(0, lines.length))} className="ml-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[#1cb0f6] px-3 text-subhead font-extrabold text-white active:scale-95">
-        {all ? <Square aria-hidden="true" className="size-3 fill-current" /> : <Play aria-hidden="true" className="size-3.5 fill-current" />}{all ? 'Stop' : 'Listen'}</button>
+        {all ? <Square aria-hidden="true" className="size-3 fill-current" /> : <Mark name="play" className="size-3.5" />}{all ? 'Stop' : 'Listen'}</button>
     </div>
     {/* Its length, characters only: with pinyin and meaning between the lines, it can't be judged by eye. */}
     {lines.length > 1 && <p className="px-2 pb-1 text-caption font-bold text-secondary-label">{hanCount(lines.map((l) => l.hanzi).join(''))} chữ Hán</p>}

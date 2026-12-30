@@ -24,7 +24,7 @@ const Icon = ({ of: Of, x, y, size = 10, color = INK }: { of: LucideIcon; x: num
 
 const AppImage = ({ x, y, size }: { x: number; y: number; size: number }) =>
   <><clipPath id={`app-${x}-${y}`}><rect x={x} y={y} width={size} height={size} rx={size * 0.24} /></clipPath>
-    <image href="/icon-192.png" x={x} y={y} width={size} height={size} clipPath={`url(#app-${x}-${y})`} /></>
+    <image href={`${import.meta.env.BASE_URL}icon-192.png`} x={x} y={y} width={size} height={size} clipPath={`url(#app-${x}-${y})`} /></>
 
 /** This app's page, much simplified: a greeting, a lesson with its button, rows. */
 const AppPage = ({ x, y, w }: { x: number; y: number; w: number }) => <>

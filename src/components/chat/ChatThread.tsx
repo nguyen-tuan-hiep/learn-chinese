@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowUp, Square } from 'lucide-react'
+import { Square } from 'lucide-react'
+import { Mark } from '@/components/ui/GlyphIcons'
 import { AnswerParts, Listen, Sentence } from '@/components/chat/AnswerParts'
 import { StrokeOrderGuide } from '@/components/hanzi/StrokeOrder'
 import { LiveMascot } from '@/components/mascot/LiveMascot'
@@ -60,7 +61,7 @@ export function AskBox({ onSend, busy, onStop, starters = false, place = 'bottom
         placeholder={tpl ? tpl.hint : `Ask ${name}…`} aria-label={tpl ? shown(tpl) : `Ask ${name}`} className="field-sizing-content max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-body font-semibold" />
       {busy
         ? <button type="button" onClick={onStop} aria-label="Stop" className="chunky grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-white [--edge:var(--danger-edge)] [--face:var(--color-danger)]"><Square className="size-4 fill-current" /></button>
-        : <button type="submit" disabled={!draft.trim()} aria-label="Send" className="chunky cta grid size-10 shrink-0 cursor-pointer place-items-center rounded-full disabled:opacity-40"><ArrowUp className="size-5" strokeWidth={3} /></button>}
+        : <button type="submit" disabled={!draft.trim()} aria-label="Send" className="chunky cta grid size-10 shrink-0 cursor-pointer place-items-center rounded-full disabled:opacity-40"><Mark name="arrow" className="-rotate-90 size-5" /></button>}
     </form>
   </div>
 }

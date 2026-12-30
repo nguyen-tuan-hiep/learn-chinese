@@ -9,7 +9,7 @@ import { StreakCelebration } from '@/components/mascot/StreakCelebration'
 import { NewAchievements } from '@/components/achievements/NewAchievements'
 import { useStudyData } from '@/lib/useStudyData'
 import { AnimatePresence, animate, motion, useMotionValue, useMotionValueEvent, useTransform, type PanInfo } from 'framer-motion'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { StreakCount } from '@/components/home/StreakCount'
@@ -28,7 +28,7 @@ import { NAV } from '@/components/layout/nav'
 import { LINE_ICONS, MenuIcon } from '@/components/layout/DockIcons'
 import { MobileMenu } from '@/components/layout/MobileMenu'
 import { isSubpage } from '@/components/ui/BackBar'
-import { sideItem, TodayCard } from '@/components/layout/SidebarParts'
+import { LearnedCard, MiniStat, sideItem, TodayCard } from '@/components/layout/SidebarParts'
 import { DesktopFrame } from '@/components/layout/DesktopFrame'
 
 // Loaded on first open: it brings in every lesson's vocabulary.
@@ -45,7 +45,10 @@ function Brand() {
 }
 
 export function Layout() {
-  const { pathname, search } = useLocation()
+  const { pathname, search, state } = useLocation()
+  // A page opens at its top; going back, the browser puts it where it was.
+  const how = useNavigationType()
+  useLayoutEffect(() => { if (how !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' }) }, [pathname])
   const PageIcon = LINE_ICONS['/' + (pathname.split('/')[1] ?? '')]
   // The phone tab bar's oval: where the open tab sits inside the bar (kept at the last spot, faded, when no tab is open).
   const dock = useRef<HTMLDivElement>(null)
@@ -169,12 +172,12 @@ export function Layout() {
   const side = ({ isActive }: { isActive: boolean }) => sideItem(isActive, collapsed)
 
   return (
-    <div className={`min-h-dvh max-md:overflow-x-clip transition-[padding] duration-200 motion-reduce:transition-none md:bg-(--frame) md:py-3 md:pr-3 ${collapsed ? 'md:pl-[6.5rem]' : 'md:pl-[17.5rem]'}`}>
+    <div className={`min-h-dvh overflow-x-clip transition-[padding] duration-200 motion-reduce:transition-none md:bg-(--frame) md:py-3 md:pr-3 ${collapsed ? 'md:pl-[6.5rem]' : 'md:pl-[17.5rem]'}`}>
       {/* Phone: the backdrop stays put behind the page (iOS ignores background-attachment: fixed). */}
       <div aria-hidden="true" className="page-art pointer-events-none fixed inset-0 -z-10 md:hidden" />
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-primary-bg focus:px-4 focus:py-2.5 focus:text-on-primary">Skip to content</a>
 
-      <aside className={`fixed inset-y-2.5 left-2.5 z-20 hidden flex-col gap-5 overflow-y-auto rounded-[1.75rem] bg-(--sidebar) py-4 shadow-(--sidebar-shadow) text-label transition-[width] duration-200 motion-reduce:transition-none md:flex ${collapsed ? 'w-[5rem] px-3' : 'w-[16rem] px-4'}`}>
+      <aside className={`fixed inset-y-2.5 left-2.5 z-20 hidden flex-col gap-5 [@media(max-height:70rem)]:gap-4 overflow-y-auto rounded-[1.75rem] bg-(--sidebar) py-4 shadow-(--sidebar-shadow) text-label transition-[width] duration-200 motion-reduce:transition-none md:flex ${collapsed ? 'w-[5rem] px-3' : 'w-[16rem] px-4'}`}>
         {/* Logo and course name; Home stays in the nav below. */}
         <div className={`flex items-center ${collapsed ? 'flex-col gap-3' : 'gap-1'}`}>
           <div className="flex min-w-0 flex-1 items-center gap-2 py-1 pl-1">
@@ -186,23 +189,23 @@ export function Layout() {
             {collapsed ? <PanelLeftOpen aria-hidden="true" className="size-5" /> : <PanelLeftClose aria-hidden="true" className="size-5" />}
           </button>
         </div>
-        {/* Today's streak under the name, as the iPad sidebar has it. */}
+        {/* Today's streak and the words learned under the name, as the iPad sidebar has them. */}
         <div>
           {collapsed
-            ? <Link to="/stats" title={`Today ${minutesToday}/${goal} min · ${streak}-day streak`} className="grid place-items-center gap-0.5 rounded-3xl bg-(--card-on-ink) shadow-(--card-on-ink-shadow) py-3 text-label">
-              <StreakFlame className="size-6" lit={minutesToday > 0} /><b className="text-footnote font-extrabold tabular-nums">{streak}</b>
-              <span className="sr-only">{streak}-day streak, {minutesToday} of {goal} minutes today</span>
-            </Link>
-            : <TodayCard streak={streak} minutes={minutesToday} goal={goal} />}
+            ? <div className="grid gap-3">
+              <MiniStat title={`Today ${minutesToday}/${goal} min · ${streak}-day streak`} icon={<StreakFlame className="size-6" lit={minutesToday > 0} />} value={streak} />
+              <LearnedCard mini />
+            </div>
+            : <div className="grid gap-3"><TodayCard streak={streak} minutes={minutesToday} goal={goal} /><LearnedCard /></div>}
         </div>
-        <nav aria-label="Main" className="flex flex-col gap-1.5 [@media(max-height:54rem)]:gap-0.5">
+        <nav aria-label="Main" className="flex flex-col gap-1.5 [@media(max-height:70rem)]:gap-0.5">
           {NAV.filter((n) => n.tab).map((n) => {
             const Icon = LINE_ICONS[n.to]
             return <NavLink key={n.to} to={n.to} end={n.end} className={side} title={collapsed ? n.label : undefined}>
               {({ isActive }) => <>
                 <span aria-hidden="true" className="relative grid size-10 shrink-0 place-items-center">
                   <Icon active={isActive} className="size-6" />
-                  {collapsed && n.to === '/review' && available > 0 && <span className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-danger ring-2 ring-(--frame)" />}
+                  {collapsed && n.to === '/review' && available > 0 && <span className="absolute top-0.5 right-0.5 size-3 rounded-full bg-danger ring-2 ring-(--sidebar)" />}
                 </span>
                 <span className={collapsed ? 'sr-only' : ''}>{n.label}</span>
                 {!collapsed && n.to === '/review' && available > 0 && <span className="ml-auto text-subhead font-semibold tabular-nums text-tertiary-label">{available}</span>}
@@ -214,14 +217,14 @@ export function Layout() {
             <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center"><SearchIcon className="size-6" /></span>
             <span className={collapsed ? 'sr-only' : ''}>Search</span>
           </NavLink>
-          {!collapsed && <p className="mt-4 mb-1 px-3 text-footnote font-bold text-tertiary-label">Library</p>}
+          {!collapsed && <p className="mt-4 mb-1 px-3 text-footnote font-bold text-tertiary-label [@media(max-height:70rem)]:mt-1">Library</p>}
           {NAV.filter((n) => !n.tab).map((n) => {
             const Icon = LINE_ICONS[n.to]
             return <NavLink key={n.to} to={n.to} end={n.end} className={side} title={collapsed ? n.label : undefined}>
               {({ isActive }) => <>
                 <span aria-hidden="true" className="relative grid size-10 shrink-0 place-items-center">
                   <Icon active={isActive} className="size-6" />
-                  {collapsed && n.to === '/review' && available > 0 && <span className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-danger ring-2 ring-(--frame)" />}
+                  {collapsed && n.to === '/review' && available > 0 && <span className="absolute top-0.5 right-0.5 size-3 rounded-full bg-danger ring-2 ring-(--sidebar)" />}
                 </span>
                 <span className={collapsed ? 'sr-only' : ''}>{n.label}</span>
                 {!collapsed && n.to === '/review' && available > 0 && <span className="ml-auto text-subhead font-semibold tabular-nums text-tertiary-label">{available}</span>}
@@ -238,7 +241,8 @@ export function Layout() {
       </aside>
 
       {/* A solid bar in the page colour: no blur, so nothing scrolling under it smears into grey. */}
-      {/* Behind the page, on the page's own backdrop; drifts in a little slower than the page and fades up. */}
+      {/* Behind the page, on a grey of its own as iOS's; drifts in a little slower than the page and fades up. */}
+      {shifted && <div aria-hidden="true" className="fixed inset-0 bg-(--menu-backdrop) md:hidden" />}
       {shifted && <motion.div style={{ x: menuX, opacity: progress }} {...swipe} className="fixed inset-y-0 left-0 touch-pan-y md:hidden">
         <MobileMenu width={menuWidth} onClose={closeMenu} today={{ streak, minutes: minutesToday, goal }} />
       </motion.div>}
@@ -267,8 +271,8 @@ export function Layout() {
       <main id="main-content" className="mx-auto w-full max-w-[calc(51.25rem+var(--beside,0)*(min(100%,78rem)-51.25rem))] min-w-0 px-4 max-md:-mt-3 pb-[calc(6.75rem+var(--dock-gap))] md:px-7 md:pt-[4.5rem] md:pb-14">
         <AudioStatus />
         <PillDressings />
-        {/* Each page springs in; while its code downloads, a placeholder of the same shape holds its place. */}
-        <motion.div key={pathname} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={spring.smooth}>
+        {/* Each page springs in, the next lesson from the right; while its code downloads, a placeholder of the same shape holds its place. */}
+        <motion.div key={pathname} initial={state?.next ? { opacity: 0, x: 90 } : { opacity: 0, y: 12 }} animate={{ opacity: 1, x: 0, y: 0 }} transition={spring.smooth}>
           <Suspense fallback={<RouteSkeleton pathname={pathname} />}><Outlet /></Suspense>
         </motion.div>
       </main>

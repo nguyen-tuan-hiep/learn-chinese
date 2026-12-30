@@ -1,13 +1,12 @@
-import { useId, useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { exportBackup, parseBackup, restoreBackup, type StudyBackup as Backup } from '@/lib/backup'
 import { Button } from './ui/Button'
 import { ListRow } from './ui/ListGroup'
 import { IconBadge } from './settings/IconBadge'
 import { SettingsSection } from './settings/SettingsSection'
 
-/** Settings section "Backup": export and import the study progress as a JSON file (logic unchanged). */
-export function StudyBackup() {
-  const inputId = useId()
+/** Export and import the study progress as a JSON file; `children` are the rows after these. */
+export function StudyBackup({ children }: { children?: ReactNode }) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [fileName, setFileName] = useState('')
   const [pending, setPending] = useState<Backup | null>(null)
@@ -28,22 +27,20 @@ export function StudyBackup() {
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000)
     setMessage('Backup file created. Keep it somewhere easy to find.')
   })
-  return <SettingsSection title="Backup" aria-busy={busy}
-    footer="Your progress is stored in this browser. A backup includes lesson progress, study time, review history and spaced-repetition settings, but not voice or appearance settings.">
-    <ListRow leading={<IconBadge icon="download" />} title="Download a backup" subtitle="A JSON file, keep it somewhere easy to find"
-      trailing={<Button variant="fill" size="sm" disabled={busy} onClick={download}>Download</Button>} />
-    <ListRow leading={<IconBadge icon="upload" />} title="Restore from file" subtitle={<span title={fileName || undefined}>{fileName || '.json file'}</span>}
-      trailing={<>
-        <label htmlFor={inputId} className="sr-only">Choose a file to restore</label>
-        <input id={inputId} ref={fileInput} type="file" accept=".json,application/json" disabled={busy} className="sr-only" tabIndex={-1} onChange={(e) => {
-          const file = e.target.files?.[0]; e.target.value = ''; setPending(null)
-          if (file) {
-            setFileName(file.name)
-            void run(async () => { if (file.size > 200 * 1024 * 1024) throw new Error('The file is larger than 200 MB.'); setPending(parseBackup(await file.text())) })
-          }
-        }} />
-        <Button variant="fill" size="sm" disabled={busy} onClick={() => fileInput.current?.click()}>Choose file</Button>
-      </>} />
+  return <SettingsSection aria-busy={busy}
+    footer="A JSON file in the same format as the iPhone app, so you can move progress between them. Voice and appearance settings are not in it.">
+    <ListRow leading={<IconBadge icon="upload" />} title={<span className="font-semibold">Export Backup</span>} onClick={() => void download()} />
+    {/* The file picker sits in the row, not beside it: a hidden sibling would draw a separator of its own. */}
+    <div>
+      <ListRow leading={<IconBadge icon="download" />} title={<span className="font-semibold">Restore from Backup</span>} subtitle={fileName || undefined} onClick={() => { if (!busy) fileInput.current?.click() }} />
+      <input ref={fileInput} type="file" accept=".json,application/json" aria-label="Choose a file to restore" className="hidden" onChange={(e) => {
+        const file = e.target.files?.[0]; e.target.value = ''; setPending(null)
+        if (file) {
+          setFileName(file.name)
+          void run(async () => { if (file.size > 200 * 1024 * 1024) throw new Error('The file is larger than 200 MB.'); setPending(parseBackup(await file.text())) })
+        }
+      }} />
+    </div>
     {pending && <section aria-labelledby="backup-preview-title" className="min-w-0 px-4 py-4">
       <div className="flex items-baseline justify-between gap-3">
         <h3 id="backup-preview-title" className="text-subhead font-semibold">Backup preview</h3>
@@ -58,7 +55,7 @@ export function StudyBackup() {
       <p className="mt-2 px-1 text-footnote text-secondary-label">{pending.srsSettings.fsrsModel} · {pending.srsSettings.fsrsWeights.length} parameters · {Math.round(pending.srsSettings.desiredRetention * 100)}% retention</p>
       <div role="note" className="mt-3 flex items-start gap-3 px-1">
         <IconBadge icon="warning" />
-        <p className="min-w-0 flex-1 text-footnote leading-relaxed text-secondary-label">Restoring replaces all progress in this browser. Download a backup of it first if you want to keep it.</p>
+        <p className="min-w-0 flex-1 text-footnote leading-relaxed text-secondary-label">Restoring replaces all progress in this browser. Export a backup of it first if you want to keep it.</p>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Button variant="fill" disabled={busy} onClick={() => setPending(null)}>Cancel</Button>
@@ -70,5 +67,6 @@ export function StudyBackup() {
       {message && <p role="status" className="break-words text-subhead text-success-text">{message}</p>}
       {error && <p role="alert" className="break-words text-subhead text-danger-text">{error}</p>}
     </div>}
+    {children}
   </SettingsSection>
 }

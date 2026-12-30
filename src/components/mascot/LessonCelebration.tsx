@@ -126,7 +126,7 @@ export function LessonCelebration({ title, words, done }: { title: string; words
       </div>
     </div>
     <div className="absolute inset-x-0 flex flex-col items-center gap-1.5 px-6 text-center" style={{ top: mid.y + bun * 0.5 + 60, opacity: rise, transform: `translateY(${16 * (1 - rise)}px)` }}>
-      <h2 className="font-display text-[2rem] leading-tight font-black">Lesson complete!</h2>
+      <h2 className="font-display text-[2rem] leading-[1.364] font-black">Lesson complete!</h2>
       <p lang="zh-CN" className="max-w-full truncate font-han text-[1.375rem]">{title}</p>
       <p className="text-subhead font-semibold text-white/75">{words} words learned</p>
     </div>

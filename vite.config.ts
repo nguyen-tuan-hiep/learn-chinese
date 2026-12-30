@@ -97,6 +97,10 @@ export default defineConfig(({ command, isPreview }) => {
         },
       }),
     ],
+    // The libraries and the word lists change seldom: in files of their own, a new version doesn't download them again.
+    build: { rollupOptions: { output: { manualChunks: (id) =>
+      /node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run|framer-motion|motion-dom|motion-utils|dexie|dexie-react-hooks|zustand|ts-fsrs)\//.test(id) ? 'vendor'
+        : id.includes('/src/data/vocabulary/') ? 'words' : undefined } } },
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   }
 })

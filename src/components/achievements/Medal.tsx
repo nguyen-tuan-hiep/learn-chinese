@@ -63,9 +63,9 @@ export function Medal({ badge: { kind, goal, book }, tier, earned, className = '
   const color = KIND_COLOR[kind], rim = !book && tier === 5 ? GOLD : color, held = kind !== 'streak'
   const label = book ? book.name.replace('HSK ', '') : goal >= 1000 && goal % 1000 === 0 ? `${goal / 1000}k` : `${goal}`
   const number = (fill: string, y: number, stroke?: string) => <text x="50" y={y} textAnchor="middle" fontSize="28" fontWeight="900" fill={fill} stroke={stroke} strokeWidth="9.2" strokeLinejoin="round" style={{ fontFamily: 'var(--font-display)' }}>{label}</text>
-  // The number keeps its own greys: the fade would sink it into the plate.
-  const ring = earned ? rim : '#8e8e93', grey = earned ? '' : 'grayscale contrast-50 brightness-[1.4] opacity-60 dark:brightness-[0.65] dark:opacity-100'
-  return <span aria-hidden="true" className={`relative block aspect-square ${className}`}>
+  // The number keeps its own greys (iOS's): the fade would sink it into the plate.
+  const ring = earned ? rim : 'var(--ring)', foot = earned ? edge(rim) : 'var(--foot)', grey = earned ? '' : 'grayscale contrast-50 brightness-[1.4] opacity-60 dark:brightness-[0.65] dark:opacity-100'
+  return <span aria-hidden="true" className={`relative block aspect-square [--foot:#b4b4b4] [--num:#fafafa] [--ring:#c7c7c7] dark:[--foot:#4b4b4b] dark:[--num:#8f8f8f] dark:[--ring:#606060] ${className}`}>
     <span className={`absolute inset-0 ${grey}`}>
     <svg viewBox="0 0 100 100" className="absolute inset-0 size-full overflow-visible">
       <mask id={id}><g transform="translate(50 52) scale(0.85) translate(-50 -52)"><Plate kind={kind} color="#fff" /></g></mask>
@@ -83,7 +83,7 @@ export function Medal({ badge: { kind, goal, book }, tier, earned, className = '
     </svg>}
     </span>
     <svg viewBox="0 0 100 100" className="absolute inset-0 size-full overflow-visible">
-      {number(edge(ring), 95, edge(ring))}{number(ring, 91, ring)}{number('#fff', 91)}
+      {number(foot, 95, foot)}{number(ring, 91, ring)}{number(earned ? '#fff' : 'var(--num)', 91)}
     </svg>
   </span>
 }

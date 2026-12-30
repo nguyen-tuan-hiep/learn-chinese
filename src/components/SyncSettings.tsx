@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { Copy } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Button } from './ui/Button'
 import { askFirst } from './ui/Confirm'
 import { ListRow } from './ui/ListGroup'
@@ -17,20 +16,17 @@ export function SyncSettings() {
 
   const footer = key
     ? 'Enter this key on your other devices to sync with them. Anyone with the key can see and change your progress, so keep it private.'
-    : 'Keep progress the same on the web and your iPhone or iPad. No account: your devices share a private Sync Key.'
+    : 'Keep progress the same on the web and your iPhone or iPad. No account: your devices share a private Sync Key. Create a new key only on your first device.'
 
-  return <SettingsSection title="Sync" footer={footer}>
+  const value = (v: ReactNode) => <span className="text-body tabular-nums text-secondary-label">{v}</span>
+  return <SettingsSection footer={error ? <span className="text-danger-text">{error}</span> : footer}>
     {key ? <>
-      <ListRow leading={<IconBadge icon="key" />} title="Sync Key"
-        subtitle={<span className="font-mono">{key}</span>}
-        trailing={<Button variant="fill" size="sm" onClick={async () => {
-          try { await navigator.clipboard.writeText(key); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* clipboard blocked; the key is on screen */ }
-        }}><Copy className="size-4" />{copied ? 'Copied' : 'Copy'}</Button>} />
-      <ListRow leading={<IconBadge icon="sync" />} title="Sync now"
-        subtitle={status === 'syncing' ? 'Syncing…' : error ? <span className="text-danger-text">{error}</span>
-          : lastSync ? `Last synced ${new Date(lastSync).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}` : 'Not synced yet'}
-        trailing={<Button variant="fill" size="sm" disabled={status === 'syncing'} onClick={() => void sync()}>Sync</Button>} />
-      <ListRow leading={<IconBadge icon="cloud" />} title={<span className="text-danger-text">Turn off sync</span>}
+      <ListRow leading={<IconBadge icon="sync" />} title={<span className="font-semibold">Sync Now</span>} onClick={() => { if (status !== 'syncing') void sync() }}
+        trailing={value(status === 'syncing' ? 'Syncing…' : lastSync ? new Date(lastSync).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Not yet')} />
+      <ListRow leading={<IconBadge icon="copy" />} title={<span className="font-semibold">Copy Sync Key</span>} subtitle={<span className="font-mono select-all">{key}</span>} trailing={copied ? value('Copied') : undefined} onClick={async () => {
+        try { await navigator.clipboard.writeText(key); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* clipboard blocked; the key is on screen */ }
+      }} />
+      <ListRow leading={<IconBadge icon="cloud" />} title={<span className="font-semibold text-danger-text">Turn Off Sync</span>}
         subtitle="Progress stays in this browser. If no device syncs for 15 days, the copy on the server is deleted." onClick={async () => { if (await askFirst({ title: 'Turn off sync?', text: 'This browser stops syncing with your other devices. Progress stays here and on them.', yes: 'Turn off', danger: true })) void setSyncKey(null) }} />
     </> : entering ? <div className="min-w-0 px-4 py-3">
       <label htmlFor="sync-key" className="text-subhead font-semibold">Sync Key from your other device</label>
@@ -43,14 +39,9 @@ export function SyncSettings() {
         <Button disabled={!pasted} onClick={() => { void setSyncKey(pasted); setEntering(false); setTyped('') }}>Connect</Button>
       </div>
     </div> : <>
-      {previous && <ListRow leading={<IconBadge icon="sync" />} title="Reconnect"
-        subtitle={<>With your previous key <span className="font-mono">{previous.slice(0, 9)}…</span></>}
-        trailing={<Button variant="fill" size="sm" onClick={() => void setSyncKey(previous)}>Reconnect</Button>} />}
-      <ListRow leading={<IconBadge icon="key" />} title="Use a key from another device"
-        subtitle="Already syncing somewhere? Enter its key" onClick={() => setEntering(true)} />
-      <ListRow leading={<IconBadge icon="plus" />} title="Create a new key"
-        subtitle="Only for your first device"
-        trailing={<Button variant="fill" size="sm" onClick={() => void setSyncKey(newSyncKey())}>Create</Button>} />
+      {previous && <ListRow leading={<IconBadge icon="sync" />} title={<span className="font-semibold">Reconnect</span>} trailing={value(<span className="font-mono">{previous.slice(0, 9)}…</span>)} onClick={() => void setSyncKey(previous)} />}
+      <ListRow leading={<IconBadge icon="key" />} title={<span className="font-semibold">Use a Key from Another Device</span>} onClick={() => setEntering(true)} />
+      <ListRow leading={<IconBadge icon="plus" />} title={<span className="font-semibold">Create a New Key</span>} onClick={() => void setSyncKey(newSyncKey())} />
     </>}
   </SettingsSection>
 }

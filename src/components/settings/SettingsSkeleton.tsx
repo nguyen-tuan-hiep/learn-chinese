@@ -1,29 +1,10 @@
-import { Block, Line, SkeletonPage } from '@/components/ui/Skeleton'
+import { LargeTitle } from '@/components/ui/PageHeader'
+import { Block, SkeletonPage } from '@/components/ui/Skeleton'
 
-function Group({ rows, tall = [] }: { rows: number; tall?: number[] }) {
-  return <div className="mt-7">
-    <Line className="px-4 pb-2 text-footnote" w="5rem" />
-    <div className="glass rounded-card divide-y divide-separator overflow-hidden">
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className={`flex items-center gap-3 px-4 ${tall.includes(i) ? 'min-h-[100px]' : 'min-h-[52px]'}`}>
-          <Block className="size-8 shrink-0 rounded-lg" />
-          <Line className="flex-1 text-body" w="8rem" />
-        </div>
-      ))}
-    </div>
-  </div>
-}
-
-/** Placeholder with the same outline as SettingsPage. */
+/** Placeholder with the same outline as SettingsPage: a header and three groups of rows. */
 export function SettingsSkeleton() {
-  return <SkeletonPage label="Loading settings" className="mx-auto w-full max-w-3xl min-w-0 pt-6 pb-10 sm:pt-8">
-    <Line className="text-large-title" w="9rem" />
-    <Line className="mt-2 text-callout" w="16rem" />
-    <Group rows={2} tall={[0, 1]} />
-    <Group rows={5} tall={[0]} />
-    <Group rows={3} tall={[0]} />
-    <Group rows={1} tall={[0]} />
-    <Group rows={2} />
-    <Group rows={1} />
+  return <SkeletonPage label="Loading settings" className="w-full min-w-0 pt-3 pb-10 sm:pt-4 md:pt-0">
+    <LargeTitle eyebrow="Make it yours" title="Settings" pose="settings" />
+    {['h-26', 'h-52', 'h-26'].map((h, i) => <Block key={i} className={`mt-12 rounded-[1.625rem] ${h}`} />)}
   </SkeletonPage>
 }

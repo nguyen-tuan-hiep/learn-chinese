@@ -5,9 +5,9 @@ type Variant = 'primary' | 'secondary' | 'tinted' | 'fill' | 'ghost' | 'danger' 
 type Size = 'sm' | 'md' | 'lg'
 
 const styles: Record<Variant, string> = {
-  primary: 'chunky cta',
-  good: 'chunky [--face:var(--color-success)] [--edge:var(--primary-edge)] text-white font-display font-black uppercase tracking-wide',
-  danger: 'chunky [--face:var(--color-danger)] [--edge:var(--danger-edge)] text-white font-display font-black uppercase tracking-wide',
+  primary: 'chunky cta px-[1.375rem]! text-[1.0625rem]! font-black!',
+  good: 'chunky [--face:var(--color-success)] [--edge:var(--primary-edge)] text-white font-display font-black! uppercase tracking-wide',
+  danger: 'chunky [--face:var(--color-danger)] [--edge:var(--danger-edge)] text-white font-display font-black! uppercase tracking-wide',
   secondary: 'glass text-label font-bold hover:brightness-[1.03]',
   tinted: 'bg-tint-soft text-tint-text font-bold active:scale-[0.96] hover:brightness-[0.97]',
   /* Quiet grey well, like the select and segmented controls inside settings rows. */
