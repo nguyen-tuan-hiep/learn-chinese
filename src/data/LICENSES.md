@@ -9,3 +9,11 @@ The grammar of each lesson is in `src/data/grammar/`, one JSON file per textbook
 - Character → radical and decomposition: Make Me a Hanzi `dictionary.txt` (https://github.com/skishore/makemeahanzi), derived from Unihan and CJKlib, LGPL-3.0-or-later. Converted by `scripts/build-radicals.mjs` → `src/data/radicalChars.json` (only the characters in the course vocabularies).
 - Radical meanings and notes: `src/data/radicals.ts`, written for this app.
 - Radical strokes drawn in colour come from Hanzi Writer's character data (`radStrokes`), loaded at runtime.
+
+## Explore
+
+- `src/data/explore/` comes from the iOS app through `scripts/build-explore.sh`: change the map, a place or a picture there, then run it again.
+- Map (`map.json`): Natural Earth (public domain), simplified.
+- Places (`places.json`): written for this app, with AI, from the Wikipedia articles and pages each place lists under Sources; not checked by an expert. Food, crafts and animals stand at one illustrative spot of their area.
+- Pictures (`art.json`): drawn for this app.
+- `src/assets/explore-han.woff2`: LXGW WenKai GB cut down to Explore's characters, SIL OFL (`public/licenses/OFL-LXGW-WenKai-GB.txt`).

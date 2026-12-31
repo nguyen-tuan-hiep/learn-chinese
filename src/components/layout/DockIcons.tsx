@@ -15,6 +15,6 @@ export function MenuIcon({ className }: { className?: string }) {
 /** By route. */
 export const LINE_ICONS: Record<string, DockIcon> = {
   '/': dock('home'), '/review': dock('cards'), '/lesson': dock('lessons'), '/chat': dock('ai'), '/pronunciation': dock('speaker'),
-  '/radicals': dock('radicals'), '/saved': dock('bookmark'), '/stats': dock('chart'), '/practice': dock('practice'),
+  '/radicals': dock('radicals'), '/saved': dock('bookmark'), '/stats': dock('chart'), '/practice': dock('practice'), '/explore': dock('explore'),
   '/achievements': dock('trophy'), '/settings': dock('gear'), '/search': dock('search'),
 }

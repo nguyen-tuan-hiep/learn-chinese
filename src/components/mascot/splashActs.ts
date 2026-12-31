@@ -1,10 +1,10 @@
 /*
- * The other mascots' openings, ported from the iOS SplashView.swift (Baobao's steamer stays in Splash.tsx). Each act draws
+ * The mascots' openings, ported from the iOS SplashView.swift. Each act draws
  * its props on one canvas, back to front, at keyed frame `f` (60 fps), and calls `s.hero` where the mascot goes in the
  * stack; the splash places the mascot, flies it to the top bar from `leave` and fades it all out.
  */
-import { ellipse, rect, type G, type Pt } from '@/lib/gfx'
-import { io, out, track, type Ease, type Key } from '@/lib/keyframes'
+import { ellipse, rect, rrect, type G, type Pt } from '@/lib/gfx'
+import { eased, io, out, track, type Ease, type Key } from '@/lib/keyframes'
 import type { MascotName } from '@/store/settings'
 import type { Mood, Pose } from './Baobao'
 import type { PixelEyes } from './mascots'
@@ -55,6 +55,68 @@ function sparkles(s: Stage, start: number) {
 function shadow(s: Stage, width: number, y: number, x: number, wide: number, alpha: number) {
   if (alpha <= 0) return
   at(s.g, s.c.x + x, y).scale(Math.max(0.001, wide), 1).fill(ellipse(-width / 2, -7, width, 14), s.dark ? 'rgb(0 0 0 / 0.3)' : 'rgb(0 0 0 / 0.08)', Math.min(1, alpha))
+}
+
+// MARK: Baobao: a closed steamer drops onto the table and bounces; its lid flies off as Baobao leaps out with a spin, lands
+// back in it with a squash and cheers; the steamer drops away.
+
+/** The frame each puff of steam starts, its x from the steamer's centre, its size and how far it drifts sideways: a burst as
+ *  the lid pops, wisps while Baobao is out, a second burst as it lands back in. */
+const PUFFS = [
+  [26, -70, 44, -22], [26, 0, 58, 0], [26, 70, 44, 22], [28, -36, 38, -10], [28, 36, 38, 10], [32, -92, 30, -30], [32, 92, 30, 30],
+  [36, -28, 30, -8], [42, 24, 28, 10], [48, -8, 32, -4], [54, 40, 26, 12], [60, -44, 28, -10],
+  [64, -86, 36, -26], [64, 86, 36, 26], [66, -50, 28, -12], [66, 50, 28, 12], [72, -18, 26, -6], [78, 28, 24, 8]]
+
+function steamer(s: Stage) {
+  const { f, c } = s
+  const drop = k(f, [[0, -90, [0.4, 0, 0.9, 0.6]], [12, 0, L]]), shown = Math.min(1, f / 5), away = k(f, [[86, 0, fall], [100, 1, L]])
+  // It bounces as it lands, kicked up as the lid pops, and squashed as Baobao lands back in it.
+  const squash = k(f, [[11, 1, out], [15, 0.9, io], [21, 1, io], [27, 0.9, out], [34, 1.06, io], [40, 0.97, io], [45, 1, L], [63, 1, io], [66, 0.86, out], [72, 1.06, io], [77, 0.98, io], [82, 1, L]])
+  const hop = k(f, [[26, 0, out], [31, -14, fall], [36, 0, out], [39, -4, io], [42, 0, L], [66, 0, out], [71, -6, fall], [75, 0, L]])
+  // Wider as the basket squashes, smaller and fainter while it is in the air, gone with it.
+  shadow(s, 196, c.y + 86, 0, (1 + (1 - squash) * 0.6) * (1 + hop / 40), Math.min(1, f / 12) * (1 - away) * (1 + hop / 25))
+
+  // Pale grey-blue on the white page, so the steam shows; white on the dark one.
+  const steam = (a: number) => (s.dark ? `rgb(255 255 255 / ${0.85 * a})` : `rgb(214 227 235 / ${a})`)
+  for (const [from, x, size, drift] of PUFFS) {
+    const p = (f - from) / 30, r = size * 0.65
+    if (p <= 0 || p >= 1) continue
+    const rise = eased(p, [0, 0, 0.58, 1])
+    const g = at(s.g, c.x + x + drift * rise, c.y - 6 - (70 + size * 0.8) * rise).scale(0.5 + 0.9 * p).opacity(0.95 * (p < 0.2 ? p / 0.2 : (1 - p) / 0.8))
+    g.fill(ellipse(-r, -r, r * 2, r * 2), gradient(g, r, [[0, steam(1)], [0.45, steam(0.7)], [1, steam(0)]]))
+  }
+
+  const arm = k(f, [[26, 0, io], [34, 1.4, io], [54, 1, io], [64, -0.2, out], [72, 0.9, io], [80, 0.5, io], [86, 0.9, io], [92, 0.5, L]])
+  s.hero({
+    from: { x: 0, y: k(f, [[26, 87, [0.15, 0.7, 0.35, 1]], [44, -140, io], [50, -146, [0.55, 0, 0.95, 0.5]], [64, 0, L]]) },
+    turn: k(f, [[30, 0, [0.45, 0, 0.25, 1]], [56, 2 * Math.PI, L]]),
+    sx: k(f, [[26, 1, out], [30, 0.88, io], [44, 1, L], [50, 1, [0.5, 0, 0.9, 0.6]], [62, 0.94, out], [66, 1.18, io], [73, 0.97, io], [80, 1, L]]),
+    sy: k(f, [[26, 1, out], [30, 1.18, io], [44, 1, L], [50, 1, [0.5, 0, 0.9, 0.6]], [62, 1.08, out], [66, 0.8, io], [73, 1.06, io], [80, 1, L]]),
+    // Shut in the steamer until the lid goes.
+    alpha: f < 24 ? 0 : 1, mood: 'happy',
+    pose: { armL: arm, armR: arm, top: k(f, [[28, 1, io], [34, 1.25, io], [42, 0.8, io], [50, 1, L], [64, 1, io], [69, 0.72, io], [76, 1.12, io], [84, 1, L]]) },
+  })
+
+  // The basket: bamboo slats, in the shade along the right, between a dark rim and two bands. It squashes onto the table.
+  if (away < 1) {
+    const g = at(s.g, c.x, c.y + 86 + 60 * away + hop + drop).scale(1, squash).translate(-104, -92).opacity(shown * (1 - away))
+    const body = rrect(0, 6, 208, 86, 22), b = g.copy().clip(body)
+    b.fill(body, 0xbd8a49); b.copy().translate(-16, 0).fill(body, 0xd6a765)
+    for (let x = 26; x < 208; x += 26) b.line(`M${x} 14V92`, 0xc4924f, 2)
+    for (const y of [36, 66]) { b.box(0, y, 208, 9, 0, 0xb07c40); b.box(0, y, 208, 3, 0, 0xc08d4e) }
+    g.box(0, 0, 208, 14, 7, 0x9a6a35)
+  }
+  // The domed lid with its knob, on the basket's rim until it flies.
+  if (f < 48) {
+    const g = at(s.g, c.x + k(f, [[26, 0, [0.3, 0, 0.6, 1]], [48, 140, L]]), c.y - 27 + drop + (f < 26 ? (1 - squash) * 92 : 0) + k(f, [[26, 0, [0.1, 0.7, 0.3, 1]], [48, -260, L]]))
+      .rotate(k(f, [[26, 0, [0.2, 0.6, 0.4, 1]], [48, 1.3, L]])).translate(-107, -25).opacity(shown * k(f, [[38, 1, L], [48, 0, L]]))
+    g.box(90, 9, 34, 15, 7, 0x9a6a35); g.box(90, 9, 34, 9, 4.5, 0xb4834a)
+    const dome = 'M6 47Q107 -5 208 47Z', b = g.copy().clip(dome)
+    b.fill(dome, 0xcf9f5c); b.copy().translate(-12, 0).fill(dome, 0xe6c086)
+    b.line('M94 20Q62 27 44 50M102 20Q84 32 78 50M112 20Q130 32 136 50M120 20Q152 27 170 50', 0xcf9f5c, 2.5)
+    g.box(0, 42, 214, 8, 4, 0xc08d4e)
+  }
+  sparkles(s, 64)
 }
 
 // MARK: Huhu: tall grass grows up; a tiger peeps over it, wiggles and pounces out over the top; the grass parts and lies down.
@@ -316,6 +378,6 @@ function foxfire(s: Stage) {
   sparkles(s, landed + 6)
 }
 
-export const ACTS: Record<Exclude<MascotName, 'baobao'>, (s: Stage) => void> = {
-  huhu: prowl, fengfeng: rebirth, miaomiao: fortune, pixel: fountain, gungun: bamboo, longlong: pearl, jiujiu: foxfire,
+export const ACTS: Record<MascotName, (s: Stage) => void> = {
+  baobao: steamer, huhu: prowl, fengfeng: rebirth, miaomiao: fortune, pixel: fountain, gungun: bamboo, longlong: pearl, jiujiu: foxfire,
 }

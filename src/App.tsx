@@ -22,6 +22,7 @@ const StatsPage = lazy(() => import('./app/StatsPage').then((m) => ({ default: m
 const PracticePage = lazy(() => import('./app/PracticePage').then((m) => ({ default: m.PracticePage })))
 const AchievementsPage = lazy(() => import('./app/AchievementsPage').then((m) => ({ default: m.AchievementsPage })))
 const SettingsPage = lazy(() => import('./app/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const ExplorePage = lazy(() => import('./app/ExplorePage').then((m) => ({ default: m.ExplorePage })))
 const StartPage = lazy(() => import('./app/StartPage').then((m) => ({ default: m.StartPage })))
 
 function useTheme() {
@@ -65,6 +66,7 @@ export default function App() {
           <Route path="saved" element={<SavedPage />} />
           <Route path="saved/:list" element={<SavedWordsPage />} />
           <Route path="stats" element={<StatsPage />} />
+          <Route path="explore" element={<ExplorePage />} />
           <Route path="practice" element={<PracticePage />} />
           <Route path="achievements" element={<AchievementsPage />} />
           <Route path="settings" element={<SettingsPage />} />

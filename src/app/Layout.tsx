@@ -49,6 +49,8 @@ export function Layout() {
   // A page opens at its top; going back, the browser puts it where it was.
   const how = useNavigationType()
   useLayoutEffect(() => { if (how !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' }) }, [pathname])
+  /** The map fills the page, under the bars. */
+  const full = pathname === '/explore'
   const PageIcon = LINE_ICONS['/' + (pathname.split('/')[1] ?? '')]
   // The phone tab bar's oval: where the open tab sits inside the bar (kept at the last spot, faded, when no tab is open).
   const dock = useRef<HTMLDivElement>(null)
@@ -268,8 +270,8 @@ export function Layout() {
         <DesktopFrame left={collapsed ? 'left-[6.5rem]' : 'left-[17.5rem]'} />
       {/* One column for every page, as iOS readable(): 820 wide with 28 at the sides on iPad and desktop, 16 on a phone. Wider as a
           panel opens beside the page: --beside goes from 0 to 1 (components/lesson/LessonGrammar). */}
-      <main id="main-content" className="mx-auto w-full max-w-[calc(51.25rem+var(--beside,0)*(min(100%,78rem)-51.25rem))] min-w-0 px-4 max-md:-mt-3 pb-[calc(6.75rem+var(--dock-gap))] md:px-7 md:pt-[4.5rem] md:pb-14">
-        <AudioStatus />
+      <main id="main-content" className={full ? 'max-md:-mt-[calc(4.5rem+env(safe-area-inset-top))]' : 'mx-auto w-full max-w-[calc(51.25rem+var(--beside,0)*(min(100%,78rem)-51.25rem))] min-w-0 px-4 max-md:-mt-3 pb-[calc(6.75rem+var(--dock-gap))] md:px-7 md:pt-[4.5rem] md:pb-14'}>
+        {!full && <AudioStatus />}
         <PillDressings />
         {/* Each page springs in, the next lesson from the right; while its code downloads, a placeholder of the same shape holds its place. */}
         <motion.div key={pathname} initial={state?.next ? { opacity: 0, x: 90 } : { opacity: 0, y: 12 }} animate={{ opacity: 1, x: 0, y: 0 }} transition={spring.smooth}>
@@ -298,7 +300,7 @@ export function Layout() {
 
       <motion.nav aria-label="Main" style={{ x: shift }} className="fixed inset-x-0 bottom-0 z-20 flex md:hidden justify-center px-4 pb-(--dock-gap) pointer-events-none">
         {/* What scrolls behind and below the bar blurs away into the page (iOS's scroll edge). */}
-        <span aria-hidden="true" className="absolute inset-x-0 -top-2 -bottom-6 bg-linear-to-t from-paper/80 to-transparent backdrop-blur-md [mask-image:linear-gradient(transparent,#000_55%)]" />
+        {!full && <span aria-hidden="true" className="absolute inset-x-0 -top-2 -bottom-6 bg-linear-to-t from-paper/80 to-transparent backdrop-blur-md [mask-image:linear-gradient(transparent,#000_55%)]" />}
         {/* Phone tab bar: a raised pill of plain icon tabs, the open one filled on an oval; the other pages live in the menu. */}
         <div className="pointer-events-auto relative flex w-full">
           {/* As wide as the page content (same side padding as <main>), the tabs sharing it evenly. */}

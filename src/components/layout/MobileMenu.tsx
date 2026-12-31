@@ -6,6 +6,7 @@ import { LINE_ICONS } from './DockIcons'
 import { LearnedCard, TodayCard } from './SidebarParts'
 
 const LINKS = [
+  { to: '/explore', label: 'Explore', sub: 'A map of China' },
   { to: '/practice', label: 'Practice', sub: 'Games with your words' },
   { to: '/radicals', label: 'Radicals', sub: 'Parts of characters' },
   { to: '/pronunciation', label: 'Pronunciation', sub: 'Tones and pinyin' },

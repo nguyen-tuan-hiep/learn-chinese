@@ -9,6 +9,7 @@ export const NAV: NavItem[] = [
   { to: '/review', label: 'Review', icon: ReviewIcon, tab: true, feature: 'review' },
   { to: '/lesson', label: 'Lessons', icon: LessonsIcon, tab: true, feature: 'lesson' },
   { to: '/chat', label: 'Chat', icon: StatsIcon, tab: true, feature: 'review' },
+  { to: '/explore', label: 'Explore', icon: LessonsIcon, feature: 'lesson' },
   { to: '/practice', label: 'Practice', icon: ReviewIcon, feature: 'review' },
   { to: '/radicals', label: 'Radicals', icon: LessonsIcon, feature: 'lesson' },
   { to: '/pronunciation', label: 'Pronunciation', icon: PronunciationIcon, feature: 'pronunciation' },

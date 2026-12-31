@@ -492,6 +492,8 @@ fieldset { min-width: 0; }
 /* Glass materials (HIG ultraThin / thin / regular / thick). Transform-free, so they nest safely. */
 /* WenKai's own line, as iOS sets it; a size's or a leading- class still wins. */
 @layer base { .font-han { line-height: 1.19; } }
+/* Explore has a small cut of WenKai with all its characters (app/ExplorePage). */
+.explore { --font-han: "Explore Han", "KaiTi", "楷体", serif; }
 
 @layer components {
   /* The title over a part of a page (iOS SectionTitle); like a header, what follows starts 16 under it. */

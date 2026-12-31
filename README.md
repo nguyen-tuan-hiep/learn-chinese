@@ -16,6 +16,7 @@ Web app tự học từ vựng tiếng Trung: phát âm, từ vựng theo giáo 
 | `/review` | Ôn tập ngắt quãng theo thuật toán FSRS. |
 | `/practice` | Trò chơi ngắn với từ đã học: ghép cặp, nghe, thanh điệu, từ hay quên. Không lưu điểm. |
 | `/radicals` | Bộ thủ và các chữ chứa chúng. |
+| `/explore` | Bản đồ Trung Quốc với 459 địa danh, món ăn, nét văn hóa và loài vật vẽ minh họa, như app iOS: kéo, zoom, tìm, lọc theo nhóm, nghe phát âm. Tách khỏi phần học: không tính vào phút học, không đồng bộ. |
 | `/saved` | Từ đã lưu, xếp theo bộ sưu tập. |
 | `/stats` | Thống kê thời gian học, chuỗi ngày, lịch sử ôn. |
 | `/achievements` | Huy hiệu đã đạt, dùng chung với app iOS qua đồng bộ. |
@@ -77,7 +78,7 @@ src/data/        dữ liệu giáo trình và tiêu đề bài
 src/lib/         logic: SRS, sao lưu, di chuyển dữ liệu, mô hình giáo trình
 src/store/       trạng thái cài đặt (zustand)
 worker/          server đồng bộ (Cloudflare Worker, D1)
-scripts/         tạo dữ liệu từ vựng, nét chữ, icon, splash
+scripts/         tạo dữ liệu từ vựng, nét chữ, icon, splash; build-explore.sh lấy bản đồ, địa danh và hình của Explore từ app iOS
 ```
 
 Nguồn dữ liệu và giấy phép: xem [SOURCES.md](SOURCES.md).

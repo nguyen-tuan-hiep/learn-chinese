@@ -49,5 +49,6 @@ export function RouteSkeleton({ pathname }: { pathname: string }) {
   if (pathname === '/stats') return <StatsSkeleton />
   if (pathname === '/pronunciation') return <PronunciationSkeleton />
   if (pathname === '/settings') return <SettingsSkeleton />
+  if (pathname === '/explore') return <div role="status" aria-label="Loading" className="h-dvh bg-[#ddf4ff] md:h-[calc(100dvh-1.5rem)] md:rounded-[2.5rem] dark:bg-[#17303f]" />
   return <PageSkeleton />
 }
