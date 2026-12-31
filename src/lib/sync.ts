@@ -54,8 +54,10 @@ export function normalizeKey(input: string): string | null {
   return /^[A-Z2-7]{32}$/.test(k) ? k.match(/.{4}/g)!.join('-') : null
 }
 
+const newDevice = () => base32(crypto.getRandomValues(new Uint8Array(5)))
+
 export const useSync = create<SyncState>()(persist(
-  (): SyncState => ({ key: null, previous: null, device: base32(crypto.getRandomValues(new Uint8Array(5))), lastSync: null, status: 'idle', error: null }),
+  (): SyncState => ({ key: null, previous: null, device: newDevice(), lastSync: null, status: 'idle', error: null }),
   { name: 'hanyu-sync', partialize: ({ key, previous, device, lastSync }) => ({ key, previous, device, lastSync }) },
 ))
 
@@ -68,6 +70,9 @@ export async function setSyncKey(key: string | null) {
   useSync.setState({ key, lastSync: null, status: 'idle', error: null, ...(key ? {} : { previous: old }) })
   if (key) void sync()
 }
+
+/** After an erase: the server never sends a device its own records back, so under the old id they would stay missing here. */
+export const renewDevice = () => useSync.setState({ device: newDevice() })
 
 // ---- Change tracking: every local write is stamped; writes that sync itself applies are marked remote. ----
 

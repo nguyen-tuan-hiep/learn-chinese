@@ -6,6 +6,7 @@ import { StatsSkeleton } from '@/components/stats/StatsSkeleton'
 import { useCourse } from '@/lib/courseModel'
 import { dateKey, studyDay } from '@/lib/progress'
 import { getScheduler } from '@/lib/srs'
+import { useReviewQueue } from '@/lib/useReviewQueue'
 import { useStudyData } from '@/lib/useStudyData'
 import { useSettings } from '@/store/settings'
 
@@ -71,7 +72,8 @@ const BUCKETS = [{ name: 'under a day', short: '<1d', upTo: 1 }, { name: '1–7 
 /** The iOS Stats page: today, overview figures, study time and words over time, levels, the week ahead, memory. */
 export function StatsPage() {
   const course = useCourse()
-  const { days, cards } = useStudyData()
+  const { days, cards, lessonState } = useStudyData()
+  const { fresh } = useReviewQueue().counts
   const goal = useSettings((s) => s.dailyMinutes)
   const retention = useSettings((s) => s.desiredRetention)
   const [range, setRange] = useState<'7' | '30' | '90'>('30')
@@ -85,23 +87,21 @@ export function StatsPage() {
     const dates = Array.from({ length: n }, (_, k) => at(n - 1 - k))
     const now = dates.map((d) => Math.round((secs.get(dateKey(d)) ?? 0) / 60))
     const before = dates.map((d) => Math.round((secs.get(dateKey(new Date(d.getTime() - n * DAY))) ?? 0) / 60))
-    // A word counts from its first card.
-    const first = new Map<string, number>()
-    for (const c of cards) first.set(c.ref, Math.min(first.get(c.ref) ?? Infinity, new Date(c.createdAt).getTime()))
-    const born = [...first.values()]
+    // A word counts from when it was learned, answered since or not (as on iOS).
+    const born = course.reviewDeck.map((w) => lessonState.get(w.id)?.done.vocab ?? Infinity)
     const learned = dates.map((d) => born.filter((t) => t < d.getTime() + DAY / 2).length)
-    // Due in each of the next seven days, overdue cards counted today.
+    // Due in each of the next seven days, overdue cards and today's new words counted today (as on iOS).
     const end = (i: number) => new Date(noon.getTime() + (i + 1) * DAY - 8 * 3_600_000) // 4 am the next study day
     const week = Array.from({ length: 7 }, (_, i) => ({
       day: new Date(noon.getTime() + i * DAY),
-      count: new Set(cards.filter((c) => c.due.getTime() < end(i).getTime() && (i === 0 || c.due.getTime() >= end(i - 1).getTime())).map((c) => c.ref)).size,
+      count: new Set(cards.filter((c) => c.due.getTime() < end(i).getTime() && (i === 0 || c.due.getTime() >= end(i - 1).getTime())).map((c) => c.ref)).size + (i === 0 ? fresh : 0),
     }))
     const studied = cards.filter((c) => c.last_review && c.stability > 0)
     const f = getScheduler()
     const recall = (d: number) => studied.reduce((a, c) => a + f.forgetting_curve(Math.max(0, (Date.now() - new Date(c.last_review).getTime()) / DAY) + d, c.stability), 0) / Math.max(1, studied.length)
     const counts = BUCKETS.map((b, i) => studied.filter((c) => c.stability >= (i ? BUCKETS[i - 1].upTo : 0) && c.stability < b.upTo).length)
     return { dates, now, before, learned, added: learned[n - 1] - (learned[0] ?? 0), week, studied, ahead: studied.length ? Array.from({ length: 31 }, (_, d) => recall(d)) : [], counts }
-  }, [days, cards, n])
+  }, [days, cards, n, course.reviewDeck, lessonState, fresh])
 
   if (!course.loaded) return <StatsSkeleton />
   const { summary, levels, streak, minutesToday } = course

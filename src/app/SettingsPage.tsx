@@ -23,7 +23,7 @@ import { SettingsSection } from '@/components/settings/SettingsSection'
 import { ValueRow } from '@/components/settings/ValueRow'
 import { startAchievementsOver } from '@/lib/achievements'
 import { db } from '@/lib/db'
-import { setSyncKey } from '@/lib/sync'
+import { renewDevice, setSyncKey } from '@/lib/sync'
 import { chineseVoices, currentVoiceName, hasChineseVoice, setPreferredVoice, speak } from '@/lib/speech'
 import { useSettings } from '@/store/settings'
 
@@ -196,6 +196,7 @@ async function eraseProgress() {
   await db.transaction('rw', all, () => Promise.all(all.map((t) => t.clear())))
   // Clearing writes no records, so sync would leave this browser empty and out of step: turn it off instead.
   await setSyncKey(null)
+  renewDevice()
 }
 
 function DataSettings() {
