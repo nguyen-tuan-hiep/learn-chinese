@@ -50,14 +50,15 @@ class Kept<T> {
 const read = (key: string) => { try { return JSON.parse(localStorage.getItem(key) ?? 'null') } catch { return null } }
 const write = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)) } catch { /* private window or full: the map opens whole next time */ } }
 
+const readHidden = (): Kind[] => { const v = read('explore.hidden'); return Array.isArray(v) ? v : [] }
+
 /** Explore's map on a canvas: its camera and what moves it, what it shows, and what was chosen on it (iOS MapModel, MapScroll and MapCanvas). */
 export class ExploreMap {
   /** Told when a landmark or an area is to be opened and when what is chosen changes. */
   onOpen: (p: Place) => void = () => {}
   onChoose: (p: Place | null) => void = () => {}
-  kind: Kind | null = null
-  /** Whether the areas inside the regions show. */
-  areas = read('explore.areas') !== false
+  /** The groups that don't show. */
+  hidden: ReadonlySet<Kind> = new Set(readHidden())
 
   private c: CanvasRenderingContext2D
   private lib?: Lib
@@ -108,8 +109,6 @@ export class ExploreMap {
   /** Once the places and the fonts are there. */
   show(lib: Lib) {
     this.lib = lib
-    const kind = read('explore.kind')
-    this.kind = lib.KINDS.includes(kind) ? kind : null
     this.arrange()
   }
   /** The names, measured and drawn anew: the font came late. */
@@ -122,21 +121,11 @@ export class ExploreMap {
     if (this.cam.k) write('explore.camera', this.cam.k <= this.least * 1.001 ? null : [this.cam.x, this.cam.y, this.cam.k])
   }
 
-  /** Only landmarks of this kind; cities, regions and nature stay, to find one's way by. */
-  setKind(kind: Kind | null) {
-    if (kind === this.kind) return
-    this.kind = kind
-    write('explore.kind', kind)
-    if (this.chosen?.kind && kind && this.chosen.kind !== kind) this.choose(null)
-    this.arrange()
-  }
-
-  setAreas(on: boolean) {
-    if (on === this.areas) return
-    this.areas = on
-    write('explore.areas', on ? null : false)
+  setHidden(hidden: ReadonlySet<Kind>) {
+    this.hidden = hidden
+    write('explore.hidden', [...hidden])
     this.unhover()
-    if (!on && this.chosen?.sort === 'area') this.choose(null)
+    if (this.chosen && this.lib && hidden.has(this.lib.groupOf(this.chosen))) this.choose(null)
     this.arrange()
   }
 
@@ -144,7 +133,7 @@ export class ExploreMap {
     const { lib } = this
     if (!lib || !this.least) return
     this.floor = this.least
-    this.spots = lib.arrange(lib.PLACES.filter((p) => (!p.kind || !this.kind || p.kind === this.kind) && (this.areas || p.sort !== 'area') && lib.named(p)), this.floor, (p) => this.measure(p))
+    this.spots = lib.arrange(lib.shown(this.hidden), this.floor, (p) => this.measure(p))
     this.kinds = new Map(this.spots.map((s) => [s.place.id, s]))
     for (const id of [...this.born.keys()]) if (!this.kinds.has(id)) this.born.delete(id)
     // What is in sight comes first, the important before the rest.
@@ -254,8 +243,8 @@ export class ExploreMap {
   /** What is under a point: a place, or its land. */
   private under(p: Point): Place | null {
     // Once the areas' borders are there, an area; before, and where there are none, the region.
-    const at = this.world(p), land = (this.areas && this.cam.k > 0.25 ? areaAt(at) : undefined) ?? regionAt(at)
-    return this.hit(p) ?? this.lib?.PLACES.find((q) => q.id === land?.id) ?? null
+    const at = this.world(p), land = (!this.hidden.has('areas') && this.cam.k > 0.25 ? areaAt(at) : undefined) ?? (this.hidden.has('regions') ? undefined : regionAt(at))
+    return this.hit(p) ?? (land && this.lib?.PLACES.find((q) => q.id === land.id)) ?? null
   }
   private hover(p: Point) {
     const card = this.onCard(p), place = card ? this.chosen : this.under(p)
@@ -461,7 +450,7 @@ export class ExploreMap {
     for (const m of lands) lit.set(m.place.region!, (lit.get(m.place.region!) ?? 0) + grownMark(m, now))
     for (const [id, much] of lit) tint(LAND.regions.find((r) => r.id === id)!.land, ink('chosen'), much)
     for (const m of lands) if (m.place.sort === 'area') tint(LAND.areas.find((a) => a.id === m.place.id)!.land, ink('area'), grownMark(m, now))
-    if (this.areas) stroke(LAND.inner, ink('border'), 1.2, shown(0.18, 0.32))
+    if (!this.hidden.has('areas')) stroke(LAND.inner, ink('border'), 1.2, shown(0.18, 0.32))
     // The regions' borders are faint from afar, and under the rivers many of them follow.
     stroke(detail.borders, ink('border'), 1.2, 0.35 + 0.65 * shown(0.09, 0.18))
     // Stronger once there are borders inside them too.

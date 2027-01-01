@@ -2,7 +2,8 @@ import placesFile from '@/data/explore/places.json?raw'
 import artFile from '@/data/explore/art.json?raw'
 import { areaAt, CLOSEST, holds, LAND, project, regionAt, type Box, type Point } from './explore'
 
-export const KINDS = ['regions', 'history', 'nature', 'cities', 'food', 'culture', 'wildlife'] as const
+/** What the map can show or hide. Everything is in one of them. */
+export const KINDS = ['regions', 'areas', 'history', 'nature', 'cities', 'food', 'culture', 'wildlife'] as const
 export type Kind = typeof KINDS[number]
 type Sort = 'landmark' | 'city' | 'region' | 'nature' | 'area'
 
@@ -62,9 +63,11 @@ export function inside(area: Place) {
 }
 /** An area called as its city is named by the city. */
 const cities = new Set(PLACES.flatMap((p) => p.sort === 'city' ? [`${p.region} ${p.zh}`] : []))
-export const named = (p: Place) => p.sort !== 'area' || !cities.has(`${p.region} ${p.zh}`)
-/** Cities and scenery that aren't landmarks are listed with the landmarks of their kind. */
-export const belongs = (p: Place, k: Kind) => p.kind === k || (k === 'cities' && p.sort === 'city') || (k === 'nature' && p.sort === 'nature') || (k === 'regions' && (p.sort === 'region' || p.sort === 'area'))
+const named = (p: Place) => p.sort !== 'area' || !cities.has(`${p.region} ${p.zh}`)
+/** Cities and scenery that aren't landmarks are with the landmarks of their kind. */
+export const groupOf = (p: Place): Kind => p.kind ?? (p.sort === 'city' ? 'cities' : p.sort === 'area' ? 'areas' : p.sort === 'region' ? 'regions' : 'nature')
+/** What the map shows with some groups hidden. Without the cities, the areas called as they are keep their names. */
+export const shown = (hidden: ReadonlySet<Kind>) => PLACES.filter((p) => !hidden.has(groupOf(p)) && (hidden.has('cities') || named(p)))
 
 // MARK: Search
 
@@ -72,12 +75,10 @@ export const belongs = (p: Place, k: Kind) => p.kind === k || (k === 'cities' &&
 const plain = (s: string) => s.normalize('NFKD').replace(/đ/gi, 'd').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 const names = new Map(PLACES.map((p) => [p, [p.zh, p.pinyin, p.en, p.vi].map(plain)]))
 
-const LISTED = PLACES.filter((p) => p.sort !== 'area')
 /** Best first: a name that starts with `query`, one that holds it, and then what lies in a region of that name. */
 export function searchPlaces(query: string): Place[] {
   const q = plain(query)
-  // Areas are there to be looked up, not listed.
-  if (!q) return query.trim() ? [] : LISTED
+  if (!q) return query.trim() ? [] : PLACES
   const rank = (p: Place) => {
     const own = names.get(p)!, r = regionOf(p)
     return own.includes(q) ? 0 : own.some((n) => n.startsWith(q)) ? 1 : own.some((n) => n.includes(q)) ? 2 : r && names.get(r)!.some((n) => n.startsWith(q)) ? 3 : 4
@@ -152,6 +153,7 @@ export function arrange(places: Place[], floor: number, size: (p: Place) => { w:
    * first: none grows into one, and those under one are gone.
    */
   const growPictures = (all: Place[]) => {
+    if (!all.length) return
     const n = all.length, full = pictureSize(all[0], floor), small = smallest(all[0], floor)
     const now = all.map((): number => small), levels = [full]
     while (levels[0] > small * 1.2) levels.unshift(levels[0] / 1.2)
@@ -310,13 +312,18 @@ if (import.meta.env.DEV) {
   for (const q of ['故宫', 'gugong', 'Gù Gōng', 'tu cam thanh', 'Forbidden']) console.assert(first(q) === 'forbiddenCity', `search: ${q}`)
   console.assert(searchPlaces('tứ xuyên').some((p) => p.id === 'jiuzhaigou') && !searchPlaces('zzz').length && !searchPlaces('?!').length, 'search by region; no match')
   console.assert(PLACES.every((p) => p.sort !== 'city' || (areaAt(p.at)?.zh ?? p.zh) === p.zh), 'a city is in its own area')
-  console.assert(searchPlaces('').length === PLACES.length - LAND.areas.length && searchPlaces('dai ly').some((p) => p.id === 'CN-YN Dali'), 'areas are found, not listed')
+  console.assert(searchPlaces('').length === PLACES.length && searchPlaces('dai ly').some((p) => p.id === 'CN-YN Dali'), 'everything is listed, areas too')
   console.assert(inside(byId.get('CN-SC Ngawa')!).some((p) => p.id === 'jiuzhaigou'), 'what is in an area')
   console.assert(new Set(PLACES.map((p) => p.id)).size === PLACES.length && PLACES.every((p) => p.sort === 'nature' || p.region), 'ids are unique; places are in regions')
-  console.assert(PLACES.every((p) => KINDS.filter((k) => belongs(p, k)).length === 1), 'everything is in one group: they add up to All')
+  const size = (p: Place) => ({ w: Math.max(p.zh.length * 14, p.vi.length * 6), h: 28 })
+  for (const only of [...KINDS, null]) {
+    const places = shown(new Set(KINDS.filter((k) => k !== only)))
+    console.assert(places.every((p) => groupOf(p) === only) && !!places.length === !!only && arrange(places, 0.07, size).length === places.length, `the map with ${only ?? 'nothing'} only`)
+  }
+  console.assert(shown(new Set()).every((p) => p.zh !== '杭州' || p.sort === 'city') && shown(new Set<Kind>(['cities'])).filter((p) => p.sort === 'area').length === LAND.areas.length, 'an area has its name when its city is hidden')
   console.assert(PLACES.every((p) => !p.art || ART[p.art]), 'every picture is drawn')
   for (const floor of [0.07, 0.17]) {
-    const spots = arrange(PLACES, floor, (p) => ({ w: Math.max(p.zh.length * 14, p.vi.length * 6), h: 28 }))
+    const spots = arrange(PLACES, floor, size)
     console.assert(spots.every((s) => s.place.sort !== 'landmark' || (s.pictureFrom < CLOSEST && s.labelFrom < CLOSEST)), 'each landmark and its name can be reached by zooming in')
     console.assert(spots.every((s) => s.sizes.every((w, i) => !i || !w || w >= s.sizes[i - 1])), 'no picture shrinks as the map grows, but under a name')
     for (const k of [floor, 0.1234, 0.5, 2].filter((k) => k >= floor)) {
