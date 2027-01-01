@@ -23,7 +23,7 @@ import { useCourse, type ReviewWord } from '@/lib/courseModel'
 import { useStudyData } from '@/lib/useStudyData'
 import { buildQueue } from '@/lib/reviewQueue'
 import { grade, ungrade, type Grade } from '@/lib/srs'
-import { undone } from '@/lib/sync'
+import { listen, undone, useSync } from '@/lib/sync'
 import type { StoredCard } from '@/lib/db'
 import { speak } from '@/lib/speech'
 import { useStudyTimer } from '@/lib/useStudyTimer'
@@ -92,11 +92,14 @@ function ScheduledReview({ deck, onBrowse, onRated }: { deck: ReviewWord[]; onBr
   const newCardsPerDay = useSettings((state) => state.newCardsPerDay)
   const typing = useSettings((state) => state.typePinyin)
   const learnAheadMinutes = useSettings((state) => state.learnAheadMinutes)
+  const syncKey = useSync((s) => s.key)
+  useEffect(() => syncKey ? listen(syncKey) : undefined, [syncKey])
   const [now, setNow] = useState(() => new Date())
   useEffect(() => { setNow(new Date()) }, [dataNow])
   const [graded, setGraded] = useState<Map<string, StoredCard>>(() => new Map())
   const [extraNew, setExtraNew] = useState(0)
-  const [revealed, setRevealed] = useState(false)
+  // The word whose answer is showing, not just that one is: when another device answers it, the next word must not come in with its answer up.
+  const [shown, setShown] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [answersThisSession, setAnswersThisSession] = useState(0)
@@ -113,7 +116,9 @@ function ScheduledReview({ deck, onBrowse, onRated }: { deck: ReviewWord[]; onBr
     held.current = item?.word.id ?? null
   }
 
-  const flip = useCallback(() => setRevealed((v) => !v), [])
+  const wordId = item?.word.id ?? null
+  const revealed = wordId !== null && shown === wordId
+  const flip = useCallback(() => setShown((v) => v === wordId ? null : wordId), [wordId])
   useCardKeys({ hanzi: item?.word.hanzi ?? '', onFlip: flip })
 
   const rate = useCallback(async (g: Grade) => {
@@ -133,7 +138,7 @@ function ScheduledReview({ deck, onBrowse, onRated }: { deck: ReviewWord[]; onBr
       void playSfx(empty ? 'caughtup' : GRADE_SOUND[g])
       last.current = item.word.id
       held.current = null
-      setRevealed(false)
+      setShown(null)
       setAnswersThisSession((n) => n + 1)
       setNow(now)
     } catch {
@@ -156,7 +161,7 @@ function ScheduledReview({ deck, onBrowse, onRated }: { deck: ReviewWord[]; onBr
       setGraded((m) => new Map(m).set(prev.before.id, prev.before))
       held.current = prev.wordId
       last.current = null
-      setRevealed(true)
+      setShown(prev.wordId)
       setAnswersThisSession((n) => Math.max(0, n - 1))
       setNow(new Date())
     } catch {

@@ -1,6 +1,6 @@
 # Server đồng bộ (Cloudflare Worker + D1)
 
-Server nhỏ giúp web và app iOS có cùng một Sync Key dùng chung tiến độ. Nó chỉ có một địa chỉ `POST /sync` và một cơ sở dữ liệu D1. Dữ liệu đã được mã hóa trên thiết bị trước khi gửi, nên server không đọc được nội dung, và không cần đặt mật khẩu hay secret nào khi deploy.
+Server nhỏ giúp web và app iOS có cùng một Sync Key dùng chung tiến độ. Nó có `POST /sync` để gửi và nhận dữ liệu, `GET /live` (WebSocket) để báo cho các máy đang mở Review biết có dữ liệu mới, và một cơ sở dữ liệu D1. Kết nối `/live` do một Durable Object giữ, được tạo tự động khi deploy; tin báo không chứa dữ liệu học. Dữ liệu đã được mã hóa trên thiết bị trước khi gửi, nên server không đọc được nội dung, và không cần đặt mật khẩu hay secret nào khi deploy.
 
 Bạn chỉ cần làm theo hướng dẫn này nếu muốn **tự chạy server riêng**. Web và app mặc định dùng server có sẵn.
 
@@ -47,7 +47,7 @@ Lần đầu Cloudflare có thể hỏi bạn chọn tên miền con `workers.de
 https://hanyu-sync.<tên-của-bạn>.workers.dev
 ```
 
-**5. Kiểm tra** (cần `jq` và `curl`):
+**5. Kiểm tra** (cần `jq`, `curl` và `node`):
 
 ```sh
 ./test.sh https://hanyu-sync.<tên-của-bạn>.workers.dev
@@ -117,5 +117,5 @@ Server chạy ở `http://localhost:8787`, dữ liệu nằm trong `worker/.wran
 |---|---|
 | `no such table: records` | Chưa chạy `npm run db:remote`. |
 | Deploy báo không tìm thấy database | `database_id` trong `wrangler.toml` chưa phải của bạn. |
-| Mở địa chỉ server trên trình duyệt thấy `not found` | Bình thường: server chỉ trả lời `POST /sync`. |
+| Mở địa chỉ server trên trình duyệt thấy `not found` | Bình thường: server chỉ trả lời `POST /sync` và `GET /live`. |
 | Web và iOS không thấy dữ liệu của nhau | Kiểm tra hai bên dùng cùng server và cùng key, rồi tắt và bật lại Sync trên từng thiết bị. |

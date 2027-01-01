@@ -71,6 +71,9 @@ export async function setSyncKey(key: string | null) {
   if (key) void sync()
 }
 
+/** Drops the key kept for Reconnect from this browser. Progress, and the copy on the server, stay. */
+export const forgetSyncKey = () => useSync.setState({ previous: null })
+
 /** After an erase: the server never sends a device its own records back, so under the old id they would stay missing here. */
 export const renewDevice = () => useSync.setState({ device: newDevice() })
 
@@ -467,6 +470,36 @@ async function run() {
   } catch (e) {
     useSync.setState({ status: 'error', error: e instanceof Error && e.message ? e.message : 'Could not reach the sync server.' })
   }
+}
+
+/**
+ * Syncs the moment another device of this key pushes (the server's /live), so a card answered there leaves the queue here.
+ * For while the review is open; returns what stops it. A server without /live only means the usual syncs.
+ */
+export function listen(key: string): () => void {
+  let stopped = false, socket: WebSocket | undefined, retry: ReturnType<typeof setTimeout> | undefined, wait = 2000
+  const connect = async () => {
+    const { auth } = await deriveKeys(key)
+    if (stopped) return
+    const ws = socket = new WebSocket(`${SYNC_URL.replace(/^http/, 'ws')}/live?device=${useSync.getState().device}`, ['baobao', auth])
+    let beat: ReturnType<typeof setInterval> | undefined, answered = true
+    ws.onopen = () => {
+      wait = 2000
+      // What was pushed while nobody listened.
+      void sync()
+      // A connection lost without a word (Wi-Fi gone, laptop slept) is only noticed by asking.
+      beat = setInterval(() => { if (answered) { answered = false; ws.send('ping') } else ws.close() }, 30_000)
+    }
+    ws.onmessage = (e) => { answered = true; if (e.data === 'new') void sync() }
+    ws.onclose = () => {
+      clearInterval(beat)
+      if (stopped) return
+      retry = setTimeout(() => void connect(), wait * (0.5 + Math.random() / 2))
+      wait = Math.min(wait * 2, 60_000)
+    }
+  }
+  void connect()
+  return () => { stopped = true; clearTimeout(retry); socket?.close() }
 }
 
 /** Reads a key from a pairing link (`#sync=KEY`), then syncs on open, focus, reconnect and when the tab hides. */

@@ -4,7 +4,7 @@ import { askFirst } from './ui/Confirm'
 import { ListRow } from './ui/ListGroup'
 import { IconBadge } from './settings/IconBadge'
 import { SettingsSection } from './settings/SettingsSection'
-import { newSyncKey, normalizeKey, setSyncKey, sync, useSync } from '@/lib/sync'
+import { forgetSyncKey, newSyncKey, normalizeKey, setSyncKey, sync, useSync } from '@/lib/sync'
 
 /** Settings section "Sync": one Sync Key shared by your devices, no account. */
 export function SyncSettings() {
@@ -40,6 +40,8 @@ export function SyncSettings() {
       </div>
     </div> : <>
       {previous && <ListRow leading={<IconBadge icon="sync" />} title={<span className="font-semibold">Reconnect</span>} trailing={value(<span className="font-mono">{previous.slice(0, 9)}…</span>)} onClick={() => void setSyncKey(previous)} />}
+      {previous && <ListRow leading={<IconBadge icon="trash" />} title={<span className="font-semibold text-danger-text">Forget This Key</span>}
+        onClick={async () => { if (await askFirst({ title: 'Forget this key?', text: 'Progress stays in this browser. To sync again you need the key from another device or a copy of it. Without one, nobody can open the copy on the server.', yes: 'Forget', danger: true })) forgetSyncKey() }} />}
       <ListRow leading={<IconBadge icon="key" />} title={<span className="font-semibold">Use a Key from Another Device</span>} onClick={() => setEntering(true)} />
       <ListRow leading={<IconBadge icon="plus" />} title={<span className="font-semibold">Create a New Key</span>} onClick={() => void setSyncKey(newSyncKey())} />
     </>}

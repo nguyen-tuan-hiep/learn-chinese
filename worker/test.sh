@@ -49,4 +49,5 @@ while :; do
   [ "$(echo "$r" | jq .more)" = true ] || break
 done
 [ $n = 1200 ] && [ $pages = 2 ] || fail paging "n=$n pages=$pages"; ok "1200 records in $pages pages"
+node "$(dirname "$0")/test-live.mjs" "${1:-http://localhost:8787}"
 echo "all passed"

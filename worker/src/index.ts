@@ -1,6 +1,8 @@
+import { DurableObject } from 'cloudflare:workers'
+
 /**
- * Sync for Baobao on the web and iOS. One endpoint, POST /sync:
- * the client pushes its changed records and pulls everything newer than its cursor.
+ * Sync for Baobao on the web and iOS. POST /sync: the client pushes its changed records and pulls everything newer than its cursor.
+ * GET /live: a WebSocket that says `new` when another device of the key has pushed, so this one syncs at once. It carries no data.
  * Authorization is a token derived from the Sync Key (Bearer); only its SHA-256 is stored.
  * Records arrive end-to-end encrypted: ids are HMACs and `data` is ciphertext, so the server never reads progress.
  * A space no device has synced for IDLE_DAYS is dropped daily; the next device to sync is told (`empty`) and pushes all it has.
@@ -8,7 +10,7 @@
  * TOMBSTONE_DAYS. A device that hasn't synced in that time keeps what it had.
  */
 
-interface Env { DB: D1Database }
+interface Env { DB: D1Database; ROOM: DurableObjectNamespace<Room> }
 
 interface Change { kind: string; id: string; data: unknown; updatedAt: number; deleted?: boolean }
 
@@ -47,16 +49,53 @@ function valid(c: any): c is Change {
     && (c.deleted === undefined || typeof c.deleted === 'boolean')
 }
 
+/** The devices of one Sync Key that are listening. It keeps nothing, and sleeps between messages with the sockets open. */
+export class Room extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env)
+    // Answered without waking the room: how a browser, which can't send ping frames, learns that its socket died.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))
+  }
+
+  async fetch(req: Request): Promise<Response> {
+    const { 0: client, 1: server } = new WebSocketPair()
+    this.ctx.acceptWebSocket(server, [new URL(req.url).searchParams.get('device')!])
+    return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': PROTOCOL } })
+  }
+
+  /** `device` pushed: tells the others. */
+  async pushed(device: string) {
+    for (const ws of this.ctx.getWebSockets()) if (!this.ctx.getTags(ws).includes(device)) try { ws.send('new') } catch { /* gone */ }
+  }
+
+  async webSocketMessage() { /* Nothing to say but ping. */ }
+  async webSocketClose(ws: WebSocket) { ws.close() }
+}
+
+/** A browser can't set headers on a WebSocket, so the token travels as a second protocol: in the URL it would be logged. */
+const PROTOCOL = 'baobao'
+const KEY = /^[A-Z2-7]{32}$/
+
+async function live(req: Request, env: Env, url: URL) {
+  if (req.headers.get('Upgrade') !== 'websocket') return json({ error: 'upgrade' }, 426)
+  const [protocol, key] = (req.headers.get('Sec-WebSocket-Protocol') ?? '').split(',').map((s) => s.trim())
+  if (protocol !== PROTOCOL || !KEY.test(key ?? '')) return json({ error: 'key' }, 401)
+  const device = url.searchParams.get('device') ?? ''
+  if (!device || device.length > 64) return json({ error: 'device' }, 400)
+  return env.ROOM.getByName(await sha256(key)).fetch(req)
+}
+
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
     const url = new URL(req.url)
+    if (url.pathname === '/live') return live(req, env, url)
     if (url.pathname !== '/sync') return json({ error: 'not found' }, 404)
     if (req.method !== 'POST') return json({ error: 'method' }, 405)
 
     // 20 random bytes in base32 = 32 characters; dashes and case are the client's display only.
     const key = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').replace(/-/g, '').toUpperCase()
-    if (!/^[A-Z2-7]{32}$/.test(key)) return json({ error: 'key' }, 401)
+    if (!KEY.test(key)) return json({ error: 'key' }, 401)
 
     if (Number(req.headers.get('Content-Length') ?? 0) > MAX_BODY) return json({ error: 'too large' }, 413)
     const text = await req.text()
@@ -99,6 +138,8 @@ export default {
          WHERE excluded.updated_at > records.updated_at`)
       await env.DB.batch(rows.map(({ c, data }) =>
         upsert.bind(space, c.kind, c.id, data, Math.round(c.updatedAt), c.deleted ? 1 : 0, device)))
+      // After the answer, and never in its way: a device that isn't told still pulls at its next sync.
+      ctx.waitUntil(env.ROOM.getByName(space).pushed(device).catch((e) => console.error('live', e)))
     }
 
     const { results } = await env.DB.prepare(
