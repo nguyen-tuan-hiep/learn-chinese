@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Mark } from '@/components/ui/GlyphIcons'
 import { io, out, track, type Ease, type Key } from '@/lib/keyframes'
 import { useClock } from '@/lib/useClock'
+import { FLAME_EDGE, FLAME_SECONDS, flameBody } from '@/lib/flame'
 import { dateKey, studyDay } from '@/lib/progress'
 import { Baobao, type Pose } from './Baobao'
 
@@ -17,9 +18,6 @@ const EMBERS: [number, number, number, string][] = [
   [-112, -30, 7, '#ffe14a'], [-78, -92, 5, '#fff3a6'], [-12, -120, 6, '#ffe14a'],
   [58, -104, 4.5, '#ffffff'], [108, -50, 6.5, '#ffd23a'], [118, 20, 5, '#fff3a6']]
 const SPARK_X = [-40, 10, 50], SPARK_R = [4, 5, 3.5]
-/** A round-bottomed flame with three tongues licking up and to the right, in a 1×1 box. */
-const FLAME = 'M0.5 1C0.2 1 0.02 0.84 0.04 0.6C0.05 0.45 0.1 0.34 0.2 0.26C0.24 0.32 0.3 0.33 0.34 0.3C0.34 0.18 0.4 0.1 0.48 0.04C0.52 0.12 0.57 0.2 0.62 0.22C0.68 0.12 0.76 0.04 0.84 0C0.84 0.12 0.8 0.24 0.86 0.36C0.92 0.42 0.97 0.5 0.96 0.6C0.96 0.86 0.78 1 0.5 1Z'
-
 /** Where everything is at one frame (60 fps) of the flame moment: the iOS app's keys (design/rive/streak). */
 function pose(f: number) {
   const c = Math.min(f, CELEBRATE - 1)
@@ -75,17 +73,17 @@ function pose(f: number) {
 function FlameBaobao({ still, start }: { still: boolean; start: number }) {
   const t = useClock(!still)
   const p = pose(still ? 121 : Math.max(0, t - start) * 60)
-  const flame = (w: number, h: number, sx: number, sy: number, turn: number, fill: string, bottom: number) =>
-    <svg viewBox="0 0 1 1" preserveAspectRatio="none" width={w} height={h} className="absolute left-1/2 overflow-visible"
-      style={{ bottom, marginLeft: -w / 2, transformOrigin: '50% 100%', transform: `rotate(${turn}rad) scale(${sx}, ${sy})` }}><path d={FLAME} fill={fill} /></svg>
+  const flame = (w: number, h: number, sx: number, sy: number, turn: number, fill: string, bottom: number, late: number) =>
+    <svg viewBox="6 3 36 43" preserveAspectRatio="none" width={w} height={h} className="absolute left-1/2 overflow-visible"
+      style={{ bottom, marginLeft: -w / 2, transformOrigin: '50% 100%', transform: `rotate(${turn}rad) scale(${sx}, ${sy})` }}><path d={flameBody(t / FLAME_SECONDS - late)} fill={fill} stroke={fill} strokeWidth={FLAME_EDGE} strokeLinejoin="round" /></svg>
   return <div aria-hidden="true" className="relative mx-auto h-[230px] w-[270px]">
     <span className="absolute h-[11px] w-[84px] rounded-[50%] bg-black/12" style={{ left: 135 - 42, top: 443 - 250 - 5.5, opacity: p.shadowOpacity, transform: `scaleX(${p.shadow})` }} />
     <div className="absolute h-[230px] w-[210px]" style={{ left: 30, top: p.leap - 250 - 230, transformOrigin: '50% 100%', transform: `scale(${p.sx}, ${p.sy})` }}>
       <div className="absolute inset-0" style={{ transform: `rotate(${p.spin}rad)` }}>
         <span className="absolute size-[200px] rounded-full bg-white" style={{ left: 5, top: 15, opacity: p.flashOpacity, transform: `scale(${p.flash})` }} />
         <div className="absolute inset-0" style={{ opacity: p.lit ? 1 : 0, transformOrigin: '50% 100%', transform: `scale(${p.flameX}, ${p.flameY})` }}>
-          {flame(210, 230, p.outerX, p.outerY, p.outerTurn, '#ffe14a', 0)}
-          {flame(151.2, 165.6, p.innerX, p.innerY, p.innerTurn, '#fff3a6', 6)}
+          {flame(210, 230, p.outerX, p.outerY, p.outerTurn, '#ffe14a', 0, 0)}
+          {flame(151.2, 165.6, p.innerX, p.innerY, p.innerTurn, '#fff3a6', 6, 0.06)}
         </div>
         <div className="absolute size-[150px]" style={{ left: 30, top: 68 }}><Baobao mood={p.lit ? 'cool' : 'happy'} pose={p.baobao} className="size-full" /></div>
         <div className="absolute" style={{ left: 105, top: 125, opacity: p.embers }}>

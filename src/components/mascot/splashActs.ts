@@ -3,6 +3,7 @@
  * its props on one canvas, back to front, at keyed frame `f` (60 fps), and calls `s.hero` where the mascot goes in the
  * stack; the splash places the mascot, flies it to the top bar from `leave` and fades it all out.
  */
+import { FLAME_EDGE, flameBody } from '@/lib/flame'
 import { ellipse, rect, rrect, type G, type Pt } from '@/lib/gfx'
 import { eased, io, out, track, type Ease, type Key } from '@/lib/keyframes'
 import type { MascotName } from '@/store/settings'
@@ -158,7 +159,7 @@ function prowl(s: Stage) {
 }
 
 // MARK: Fengfeng: an ember bursts into flame; the phoenix rises out of the fire, beats its wings and comes down, as sparks go up and feathers fall.
-const FLAME = 'M0 0C-44 0 -56 -40 -36 -70C-32 -58 -26 -54 -20 -56C-28 -92 -8 -118 8 -140C6 -112 20 -104 26 -82C32 -86 34 -92 34 -98C54 -66 52 0 0 0Z'
+const FLAME = flameBody(null)
 function rebirth(s: Stage) {
   const { f, rest } = s, ground = rest.y + 51, lit = 16, risen = 46, landed = 64
   shadow(s, 104, ground + 3, 0, 0.6 + 0.4 * k(f, [[risen, 0, fall], [landed, 1, L]]), k(f, [[0, 0, L], [8, 1, L], [86, 1, L], [94, 0, L]]))
@@ -166,7 +167,7 @@ function rebirth(s: Stage) {
     const grown = k(f, [[start, 0, out], [start + 12, 1.12, io], [start + 18, 1, L], [end, 1, io], [end + 14, 0, L]])
     if (grown <= 0.01) return
     const g = affine(at(s.g, rest.x + x, ground + 4), grown * (1 + 0.06 * Math.sin(f * 0.9 + seed)), 0, 0.1 * Math.sin(f * 0.55 + seed), grown * (1 + 0.1 * Math.sin(f * 1.1 + seed * 2))).scale(w / 100, h / 140)
-    for (const [kk, col] of [[1, 0xf0432f], [0.72, 0xff8a2a], [0.44, 0xffd34d]]) g.copy().scale(kk).fill(FLAME, col)
+    for (const [kk, col] of [[1, 0xf0432f], [0.72, 0xff8a2a], [0.44, 0xffd34d]]) { const c = g.copy().scale(kk * 2.9, kk * 3.1).translate(-24, -46); c.fill(FLAME, col); c.line(FLAME, col, FLAME_EDGE) }
   }
   burn(96, 150, -34, lit + 3, 44, 1); burn(96, 160, 34, lit + 5, 46, 3); burn(120, 200, 0, lit, 42, 5)
 

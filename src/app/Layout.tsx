@@ -2,6 +2,7 @@ import { useMascotName } from '@/components/mascot/mascots'
 import { playSfx } from '@/lib/sfx'
 import { cheer } from '@/store/mascot'
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Splash } from '@/components/mascot/Splash'
 import { EventFall } from '@/components/events/EventScene'
 import { PillDressings } from '@/components/events/PillDressing'
@@ -24,6 +25,8 @@ import { AudioStatus } from '@/components/AudioStatus'
 import { UpdatePrompt } from '@/components/UpdatePrompt'
 import { spring } from '@/components/ui/motion'
 import { StreakFlame } from '@/components/ui/StreakFlame'
+import { FloatingCard } from '@/components/ui/FloatingCard'
+import { GoalFlame } from '@/components/ui/GoalFlame'
 import { NAV } from '@/components/layout/nav'
 import { LINE_ICONS, MenuIcon } from '@/components/layout/DockIcons'
 import { MobileMenu } from '@/components/layout/MobileMenu'
@@ -143,20 +146,22 @@ export function Layout() {
     return () => window.removeEventListener('keydown', onKey)
   }, [navigate])
 
-  // The mascot cheers when the daily goal is reached; the streak screen below when the streak grows.
+  // The mascot cheers and a card shows when the daily goal is reached; the streak screen below when the streak grows.
   // Only on a change seen while the app is open, not on load.
   const seen = useRef<number | null>(null)
   const [flame, setFlame] = useState(false)
+  const [reached, setReached] = useState(false)
   const [splash, setSplash] = useState(true)
   const endSplash = useCallback(() => setSplash(false), [])
   const endFlame = useCallback(() => setFlame(false), [])
+  const endReached = useCallback(() => setReached(false), [])
   const { days } = useStudyData()
   useEffect(() => {
     if (!loaded) return
     const before = seen.current
     seen.current = minutesToday
     if (before === null || minutesToday <= before) return
-    if (before < goal && minutesToday >= goal) { cheer('happy', 2400); void playSfx('goal') }
+    if (before < goal && minutesToday >= goal) { cheer('happy', 2400); void playSfx('goal'); setReached(true) }
   }, [loaded, minutesToday, goal])
   // Today's first full minute lights the streak: it grows while the app is open (minutesToday rounds, so it can't tell).
   const seenStreak = useRef<number | null>(null)
@@ -293,7 +298,8 @@ export function Layout() {
 
       <UpdatePrompt />
       <AnimatePresence>{flame && <StreakCelebration streak={streak} days={days} close={endFlame} />}</AnimatePresence>
-      <NewAchievements wait={splash || flame} />
+      {createPortal(<AnimatePresence>{reached && !splash && !flame && <FloatingCard title="Daily goal reached" text={`${goal} minutes of Chinese today. Your streak is safe.`} close={endReached}><GoalFlame /></FloatingCard>}</AnimatePresence>, document.body)}
+      <NewAchievements wait={splash || flame || reached} />
       {splash && <Splash done={endSplash} />}
       {/* Phones: over the page, under the bars and Chat's box. While the menu is open the page is a layer of its own, and it falls over both. */}
       <EventFall className={`md:hidden ${shifted ? 'z-[15]' : 'z-[5]'}`} />

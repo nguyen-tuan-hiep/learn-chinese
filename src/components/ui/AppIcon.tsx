@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { FLAME_LAYERS } from '@/lib/flame'
 
 /*
  * The iOS app's icons (baobao Shared/Icons.swift): chunky, flat and many-coloured, on a 48 grid, most standing on a
@@ -54,15 +55,8 @@ const sparkle = (x: number, y: number, r: number) => {
 }
 
 const BOOKMARK = 'M10 9Q10 4 15 4H33Q38 4 38 9V44L24 34L10 44Z', BOOKMARK_FACE = 'M10 9Q10 4 15 4H33Q38 4 38 9V40L24 30L10 40Z'
-const FLAME = 'M13 1C14.6 6.4 20.6 9.6 22.7 15.6C25.2 22.3 20.2 29 13 29C5.8 29 .8 23 2.8 16.3C3.9 12.9 6.3 10.9 7.6 9.7C7.9 12.3 9 14 10.4 14.6C10 9.6 11.2 4.8 13 1Z'
-
-function flame(c: Pen, outer: number, side: number, core: number) {
-  // iOS: drawn at 1.5x from (4.5, 1); the lit face is the body shifted up-left and clipped to the body.
-  const g = new Pen(c.out, 'translate(4.5 1) scale(1.5)')
-  g.shape(FLAME, side)
-  c.out.push(<defs key={c.out.length}><clipPath id="app-icon-flame"><path d={FLAME} /></clipPath></defs>)
-  c.out.push(<g key={c.out.length} transform="translate(4.5 1) scale(1.5)" clipPath="url(#app-icon-flame)"><path d={FLAME} fill={hex(outer)} transform="translate(-2.4 -0.8)" /></g>)
-  g.shape('M13 14C14.3 17.2 17.9 18.6 17.9 22.6C17.9 25.4 15.7 27.4 13 27.4C10.3 27.4 8.1 25.4 8.1 22.6C8.1 19.7 10.8 17.8 13 14Z', core)
+const flame = (c: Pen, paint: 'lit' | 'out') => {
+  for (const l of FLAME_LAYERS) new Pen(c.out, l.move).fill(l.draw(null), l[paint], l.width)
 }
 
 function arcArrow(c: Pen, from: number, to: number, color: number, dy: number) {
@@ -143,8 +137,8 @@ const ICONS = {
     for (let i = 0; i < 8; i++) c.about(24, 24, i * 45).box(20, 3, 8, 12, 3, 0x7d8c96)
     c.dot(24, 25, 15, 0x7d8c96); c.dot(24, 24, 15, 0xa9b6be); c.dot(24, 24.8, 9, 0x1899d6); c.dot(24, 24, 9, 0x1cb0f6); c.dot(24, 24, 4.5, 0xffffff)
   },
-  flame(c: Pen) { flame(c, 0xff9600, 0xff9600, 0xffd900) },
-  flameOff(c: Pen) { flame(c, 0xaebbc4, 0x9aa8b2, 0xd5dee4) },
+  flame(c: Pen) { flame(c, 'lit') },
+  flameOff(c: Pen) { flame(c, 'out') },
   book(c: Pen) {
     c.shape('M4 11Q14 8 24 13Q34 8 44 11V41Q34 38 24 43Q14 38 4 41Z', 0x58a700)
     c.shape('M4 9Q14 6 24 11Q34 6 44 9V38Q34 35 24 40Q14 35 4 38Z', 0x58cc02)
