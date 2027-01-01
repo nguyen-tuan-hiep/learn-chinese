@@ -13,7 +13,7 @@ The grammar of each lesson is in `src/data/grammar/`, one JSON file per textbook
 ## Explore
 
 - `src/data/explore/` comes from the iOS app through `scripts/build-explore.sh`: change the map, a place or a picture there, then run it again.
-- Map (`map.json`): Natural Earth (public domain), simplified.
+- Map (`map.json`): Natural Earth (public domain), simplified. The areas inside provinces: OCHA, "China - Subnational Administrative Boundaries" (https://data.humdata.org/dataset/cod-ab-chn), CC BY-IGO 3.0, fitted to it and simplified. The Huangpu: © OpenStreetMap contributors (https://www.openstreetmap.org/copyright), ODbL 1.0, simplified. The changes are listed in the iOS app's `LICENSES.md`.
 - Places (`places.json`): written for this app, with AI, from the Wikipedia articles and pages each place lists under Sources; not checked by an expert. Food, crafts and animals stand at one illustrative spot of their area.
 - Pictures (`art.json`): drawn for this app.
 - `src/assets/explore-han.woff2`: LXGW WenKai GB cut down to Explore's characters, SIL OFL (`public/licenses/OFL-LXGW-WenKai-GB.txt`).

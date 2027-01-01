@@ -1,4 +1,4 @@
-import { LAND, regionAt, type Box, type Point } from './explore'
+import { areaAt, CLOSEST, LAND, regionAt, type Box, type Point } from './explore'
 import type { Kind, Place, Spot } from './explorePlaces'
 
 type Lib = typeof import('./explorePlaces')
@@ -6,8 +6,8 @@ type Lib = typeof import('./explorePlaces')
 /** The map in the app's own colours, as iOS MapInk: [day, night]. */
 const INK = {
   sea: ['#ddf4ff', '#17303f'], water: ['#84d8ff', '#2f86b3'], around: ['#f7f7f7', '#202f36'], aroundEdge: ['#e5e5e5', '#37464f'],
-  land: ['#dcf7bd', '#2b4a34'], landEdge: ['#8fd64f', '#4f8f3a'], border: ['#b4e384', '#47704c'], chosen: ['#ffe88a', '#75662a'],
-  name: ['#4b4b4b', '#f1f7fb'], regionName: ['#43800a', '#a5dd86'], waterName: ['#1278ad', '#84d8ff'], landName: ['#94600f', '#ffc56b'],
+  land: ['#dcf7bd', '#2b4a34'], landEdge: ['#8fd64f', '#4f8f3a'], border: ['#b4e384', '#557f5a'], chosen: ['#ffe88a', '#75662a'], area: ['#ff8f85', '#a84a44'],
+  name: ['#4b4b4b', '#f1f7fb'], regionName: ['#ad4309', '#ffab91'], areaName: ['#43800a', '#a5dd86'], waterName: ['#1278ad', '#84d8ff'], landName: ['#94600f', '#ffc56b'],
 } as const
 
 /** What part of the map is on screen: the map's point in its middle, and pixels to a kilometre. */
@@ -24,6 +24,19 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const pop = (ms: number) => ms <= 0 ? 0 : ms >= POP ? 1 : 1 - Math.exp(-ms / 100) * Math.cos(ms * 0.011)
 const grownMark = (m: Mark, now: number) => m.on ? m.from + (1 - m.from) * pop(now - m.since) : m.from * (1 - ease(clamp((now - m.since) / 250, 0, 1)))
 
+/** Where the card of what is chosen starts, below its point; on land it lies over it. */
+const cardTop = (p: Place, h: number) => p.sort === 'region' || p.sort === 'area' ? -h / 2 : p.art ? 12 : 9
+/** An i on a white button, in a square of 24: there is more to read. */
+function drawInfo(c: CanvasRenderingContext2D, x: number, y: number) {
+  const disc = (cx: number, cy: number, r: number, color: string) => { c.fillStyle = color; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill() }
+  c.save()
+  c.translate(x, y)
+  disc(12, 13, 11, '#b5e5fd'); disc(12, 11, 11, '#fff'); disc(12, 5.9, 2, '#1cb0f6')
+  c.strokeStyle = '#1cb0f6'; c.lineWidth = 2.9; c.lineCap = c.lineJoin = 'round'
+  c.stroke(new Path2D('M9.7 10.8H12.1V16.8M9.5 16.8H14.7'))
+  c.restore()
+}
+
 /** The last used are kept: a big picture takes some 150 KB. */
 class Kept<T> {
   private map = new Map<string, T>()
@@ -39,10 +52,12 @@ const write = (key: string, v: unknown) => { try { localStorage.setItem(key, JSO
 
 /** Explore's map on a canvas: its camera and what moves it, what it shows, and what was chosen on it (iOS MapModel, MapScroll and MapCanvas). */
 export class ExploreMap {
-  /** Told when a landmark is to be opened and when what is chosen changes. */
+  /** Told when a landmark or an area is to be opened and when what is chosen changes. */
   onOpen: (p: Place) => void = () => {}
   onChoose: (p: Place | null) => void = () => {}
   kind: Kind | null = null
+  /** Whether the areas inside the regions show. */
+  areas = read('explore.areas') !== false
 
   private c: CanvasRenderingContext2D
   private lib?: Lib
@@ -62,7 +77,7 @@ export class ExploreMap {
   private coming: Spot[] = []
   private small = new Kept<HTMLCanvasElement>(600)
   private big = new Kept<HTMLCanvasElement>(240)
-  private names = new Kept<Name>(700)
+  private names = new Kept<Name>(1000)
   private dark = false
   private frame = 0
   /** Things on the map move on their own until then. */
@@ -72,7 +87,10 @@ export class ExploreMap {
   private settling = 0
   private before: Place | null = null
   private arranging = 0
-  private going = 0
+  /** What the mouse has come to, shown once it stays there a moment: on its way to a card it crosses other places. */
+  private hovering?: { place: Place | null; timer: number }
+  /** Picked in the list: the mouse, left anywhere, doesn't take it away before it has been there. */
+  private held: Place | null = null
   private stop = new AbortController()
 
   constructor(private canvas: HTMLCanvasElement, /** Lies where nothing covers the map. */ private room: HTMLElement) {
@@ -98,7 +116,7 @@ export class ExploreMap {
   rename() { this.names.clear(); this.arrange() }
   destroy() {
     this.stop.abort()
-    for (const t of [this.settling, this.arranging, this.going]) clearTimeout(t)
+    for (const t of [this.settling, this.arranging, this.hovering?.timer]) clearTimeout(t)
     cancelAnimationFrame(this.frame)
     // Left whole, it opens whole, in a window of any size.
     if (this.cam.k) write('explore.camera', this.cam.k <= this.least * 1.001 ? null : [this.cam.x, this.cam.y, this.cam.k])
@@ -113,11 +131,20 @@ export class ExploreMap {
     this.arrange()
   }
 
+  setAreas(on: boolean) {
+    if (on === this.areas) return
+    this.areas = on
+    write('explore.areas', on ? null : false)
+    this.unhover()
+    if (!on && this.chosen?.sort === 'area') this.choose(null)
+    this.arrange()
+  }
+
   private arrange() {
     const { lib } = this
     if (!lib || !this.least) return
     this.floor = this.least
-    this.spots = lib.arrange(lib.PLACES.filter((p) => !p.kind || !this.kind || p.kind === this.kind), this.floor, (p) => this.measure(p))
+    this.spots = lib.arrange(lib.PLACES.filter((p) => (!p.kind || !this.kind || p.kind === this.kind) && (this.areas || p.sort !== 'area') && lib.named(p)), this.floor, (p) => this.measure(p))
     this.kinds = new Map(this.spots.map((s) => [s.place.id, s]))
     for (const id of [...this.born.keys()]) if (!this.kinds.has(id)) this.born.delete(id)
     // What is in sight comes first, the important before the rest.
@@ -137,7 +164,7 @@ export class ExploreMap {
   }
   private fit(box: Box, margin = 0): Camera {
     const r = this.roomBox()
-    return this.on({ x: box.x + box.w / 2, y: box.y + box.h / 2 }, clamp(Math.min((r.w - 2 * margin) / box.w, (r.h - 2 * margin) / box.h), 0.01, 40))
+    return this.on({ x: box.x + box.w / 2, y: box.y + box.h / 2 }, clamp(Math.min((r.w - 2 * margin) / box.w, (r.h - 2 * margin) / box.h), 0.01, CLOSEST))
   }
   /** With a point in the middle of what the bars leave in sight. */
   private on(p: Point, k: number): Camera {
@@ -166,20 +193,20 @@ export class ExploreMap {
   /** The country never leaves the screen: its edge stops in the middle. */
   private place(c: Camera) {
     const b = LAND.bounds
-    this.cam = { x: clamp(c.x, b.x, b.x + b.w), y: clamp(c.y, b.y, b.y + b.h), k: clamp(c.k, this.least, 40) }
+    this.cam = { x: clamp(c.x, b.x, b.x + b.w), y: clamp(c.y, b.y, b.y + b.h), k: clamp(c.k, this.least, CLOSEST) }
     this.wake()
   }
   private screen(p: Point): Point { return { x: (p.x - this.cam.x) * this.cam.k + this.w / 2, y: (p.y - this.cam.y) * this.cam.k + this.h / 2 } }
   private world(p: Point): Point { return { x: this.cam.x + (p.x - this.w / 2) / this.cam.k, y: this.cam.y + (p.y - this.h / 2) / this.cam.k } }
   /** Zoomed so that what is under `p` stays there. */
   private zoomed(c: Camera, k: number, p: Point): Camera {
-    const to = clamp(k, this.least, 40)
+    const to = clamp(k, this.least, CLOSEST)
     return { x: c.x + (p.x - this.w / 2) * (1 / c.k - 1 / to), y: c.y + (p.y - this.h / 2) * (1 / c.k - 1 / to), k: to }
   }
   private fly(to: Camera, time = 450) {
     this.glide = undefined
     if (still()) { this.flight = undefined; return this.place(to) }
-    this.flight = { from: this.cam, to: { ...to, k: clamp(to.k, this.least, 40) }, start: performance.now(), time }
+    this.flight = { from: this.cam, to: { ...to, k: clamp(to.k, this.least, CLOSEST) }, start: performance.now(), time }
     this.wake()
   }
   /** One point of the screen stands still on the way, so a double tap zooms on what was tapped. */
@@ -217,30 +244,64 @@ export class ExploreMap {
   }
   private move() { this.end = performance.now() + POP + 50; this.wake() }
 
-  /** Marks what is under the finger at once; opens or approaches it once no second tap can make it a zoom. */
-  private tapped(p: Point) {
+  /** Where the card of what is chosen stands on the screen, if there is more to read about it. */
+  private onCard(p: Point) {
+    const c = this.chosen
+    if (!c || !this.lib?.opens(c)) return false
+    const { w, h } = this.name(c, true)!, at = this.screen(c.at)
+    return Math.abs(p.x - at.x) <= w / 2 + 4 && Math.abs(p.y - at.y - cardTop(c, h) - h / 2) <= Math.max(h, 44) / 2
+  }
+  /** What is under a point: a place, or its land. */
+  private under(p: Point): Place | null {
+    // Once the areas' borders are there, an area; before, and where there are none, the region.
+    const at = this.world(p), land = (this.areas && this.cam.k > 0.25 ? areaAt(at) : undefined) ?? regionAt(at)
+    return this.hit(p) ?? this.lib?.PLACES.find((q) => q.id === land?.id) ?? null
+  }
+  private hover(p: Point) {
+    const card = this.onCard(p), place = card ? this.chosen : this.under(p)
+    this.canvas.style.cursor = card || this.hit(p) ? 'pointer' : 'grab'
+    if (place === this.held) this.held = null
+    if (this.held || place === this.hovering?.place) return
+    this.unhover()
+    if (place !== this.chosen) this.hovering = { place, timer: window.setTimeout(() => { this.hovering = undefined; this.choose(place) }, 100) }
+  }
+  private unhover() { clearTimeout(this.hovering?.timer); this.hovering = undefined }
+  /** Tells about what is chosen. A phone's sheet would hide it in the lower half: it moves up to where it shows. */
+  open() {
+    const c = this.chosen
+    if (!c || !this.lib?.opens(c)) return
+    clearTimeout(this.settling); this.settling = 0
+    this.onOpen(c)
+    if (this.w >= 768 || this.screen(c.at).y <= this.h * 0.42) return
+    const to = this.on(c.at, this.cam.k)
+    this.fly({ ...to, y: to.y + this.h * 0.2 / to.k })
+  }
+
+  /** Marks what is under the finger at once; approaches it once no second tap can make it a zoom. */
+  private tapped(p: Point, mouse: boolean) {
+    if (this.onCard(p)) return this.open()
     if (this.settling) return
     this.before = this.chosen
     this.settling = window.setTimeout(() => {
       this.settling = 0
       const c = this.chosen
-      if (c?.sort === 'landmark') this.onOpen(c); else if (c) this.approach(c)
+      if (c && !this.lib?.opens(c)) this.approach(c)
     }, 300)
-    const region = regionAt(this.world(p))
-    const hit = this.hit(p) ?? this.lib?.PLACES.find((q) => q.id === region?.id)
-    this.choose(!hit || (hit === this.chosen && hit.sort !== 'landmark') ? null : hit)
+    const hit = this.under(p)
+    // A finger's second tap lets go; the mouse has chosen it by coming there.
+    this.choose(hit === this.chosen && !mouse ? null : hit)
   }
   private twice(p: Point) {
     clearTimeout(this.settling); this.settling = 0
     this.choose(this.before)
     this.zoom(2.2, p)
   }
-  /** The nearest of what is drawn under a finger. Regions are found by their land; nature is scenery. */
+  /** The nearest of what is drawn under a finger. Regions are found by their name and their land; nature is scenery. */
   private hit(p: Point): Place | undefined {
     const { lib, floor, cam: { k } } = this
     let best: Place | undefined, least = Infinity
     if (lib) for (const s of this.spots) {
-      if (s.place.sort !== 'landmark' && s.place.sort !== 'city') continue
+      if (s.place.sort === 'nature' || s.place.sort === 'area') continue
       const at = this.screen(s.place.at)
       if (Math.abs(at.x - p.x) > 200 || Math.abs(at.y - p.y) > 200) continue
       const picture = lib.pictureAt(s, k, floor), shows = (from: number) => lib.opacity(from, s.place.until, k, floor) > 0.4
@@ -263,17 +324,23 @@ export class ExploreMap {
       if (to.k > this.cam.k * 1.15 || !this.visible(p)) this.fly(to, time)
     } else if (this.cam.k < closer || !this.visible(p)) this.fly(this.on(p.at, Math.max(closer, this.cam.k)), time)
   }
-  /** To what was picked in the list: there, marked, and a landmark's sheet opens on arrival. */
+  /** To what was picked in the list: there, and marked. */
   goTo(p: Place) {
-    clearTimeout(this.going)
+    this.unhover()
+    this.held = p
     this.choose(p)
     const time = 900
+    const area = LAND.areas.find((a) => a.id === p.id)
+    if (area) {
+      const { x, y, w, h } = area.box
+      // Whole, with some of the region round it.
+      return this.fly(this.on({ x: x + w / 2, y: y + h / 2 }, 0.6 * this.fit(area.box, 28).k), time)
+    }
     if (p.sort !== 'landmark') return this.approach(p, time, p.sort === 'city' ? 1.2 : 0.3)
-    // Zoomed to where its picture and name show on their own, and above a phone's sheet.
+    // Zoomed to where its picture and name show on their own.
     const s = this.kinds.get(p.id), from = s ? Math.max(s.pictureFrom, s.labelFrom) : 0
-    const k = Math.min(40, Math.max(0.5, from < Infinity ? from * 1.15 : 0)), to = this.on(p.at, k)
-    this.fly({ ...to, y: to.y + (this.w < 768 ? this.h * 0.2 / k : 0) }, time)
-    this.going = window.setTimeout(() => { if (this.chosen === p) this.onOpen(p) }, still() ? 100 : time + 100)
+    const k = Math.min(CLOSEST, Math.max(0.5, from < Infinity ? from * 1.15 : 0))
+    this.fly(this.on(p.at, k), time)
   }
 
   // MARK: Touch, mouse and keys
@@ -289,7 +356,7 @@ export class ExploreMap {
       if (e.button || down.size > 1) return
       const p = at(e)
       el.setPointerCapture(e.pointerId)
-      clearTimeout(this.going)
+      this.unhover(); this.held = null
       this.glide = undefined
       // The second of two taps goes on from where the first's zoom was heading.
       if (!near(tap, e, p)) this.flight = undefined
@@ -298,7 +365,7 @@ export class ExploreMap {
     }, { signal })
     el.addEventListener('pointermove', (e) => {
       const p = at(e), was = down.get(e.pointerId)
-      if (!was) { if (e.pointerType === 'mouse') el.style.cursor = this.hit(p) ? 'pointer' : 'grab'; return }
+      if (!was) { if (e.pointerType === 'mouse') this.hover(p); return }
       if (down.size === 2) {
         const a = middle(); down.set(e.pointerId, p); const b = middle()
         const c = this.zoomed(this.cam, this.cam.k * b.far / a.far, a)
@@ -314,12 +381,12 @@ export class ExploreMap {
     const up = (e: PointerEvent) => {
       if (!down.delete(e.pointerId)) return
       const p = at(e)
-      if (e.pointerType === 'mouse') el.style.cursor = this.hit(p) ? 'pointer' : 'grab'
+      if (e.pointerType === 'mouse') el.style.cursor = this.onCard(p) || this.hit(p) ? 'pointer' : 'grab'
       // The finger left after a pinch goes on dragging from where it is, without a throw.
       if (down.size) { last = []; dragging = true; return }
       if (e.type === 'pointercancel') return
       if (!dragging && !many) {
-        if (near(tap, e, p)) { tap = null; this.twice(p) } else { tap = { t: e.timeStamp, p }; this.tapped(p) }
+        if (near(tap, e, p)) { tap = null; this.twice(p) } else { tap = { t: e.timeStamp, p }; this.tapped(p, e.pointerType === 'mouse') }
         return
       }
       const first = last[0], final = last[last.length - 1]
@@ -327,6 +394,7 @@ export class ExploreMap {
       this.glide = { vx: (final.p.x - first.p.x) / (final.t - first.t), vy: (final.p.y - first.p.y) / (final.t - first.t), at: performance.now() }
       this.wake()
     }
+    el.addEventListener('pointerleave', () => this.unhover(), { signal })
     el.addEventListener('pointerup', up, { signal })
     el.addEventListener('pointercancel', up, { signal })
     // The wheel zooms, as on maps everywhere; a trackpad's pinch arrives as a wheel with Ctrl, in smaller steps.
@@ -344,6 +412,7 @@ export class ExploreMap {
       else if (e.key === '-') this.zoom(0.5)
       else if (e.key === '0') this.overview()
       else if (e.key === 'Escape') this.choose(null)
+      else if (e.key === 'Enter') this.open()
       else return
       e.preventDefault()
     }, { signal })
@@ -386,14 +455,21 @@ export class ExploreMap {
     const raised = (path: Path2D, color: string, edge: string, by: number) => { over(by); c.fillStyle = edge; c.fill(path); over(); c.fillStyle = color; c.fill(path) }
     raised(LAND.around, ink('around'), ink('aroundEdge'), 3)
     raised(detail.land, ink('land'), ink('landEdge'), 5)
-    for (const m of this.marks) if (m.place.sort === 'region') {
-      c.globalAlpha = clamp(grownMark(m, now), 0, 1); c.fillStyle = ink('chosen')
-      c.fill(LAND.regions.find((r) => r.id === m.place.id)!.land, 'evenodd'); c.globalAlpha = 1
-    }
+    const tint = (land: Path2D, color: string, much: number) => { c.globalAlpha = clamp(much, 0, 1); c.fillStyle = color; c.fill(land, 'evenodd'); c.globalAlpha = 1 }
+    // A chosen region, or the one round a chosen area: together, so it stays lit from one of its areas to the next.
+    const lands = this.marks.filter((m) => m.place.sort === 'region' || m.place.sort === 'area'), lit = new Map<string, number>()
+    for (const m of lands) lit.set(m.place.region!, (lit.get(m.place.region!) ?? 0) + grownMark(m, now))
+    for (const [id, much] of lit) tint(LAND.regions.find((r) => r.id === id)!.land, ink('chosen'), much)
+    for (const m of lands) if (m.place.sort === 'area') tint(LAND.areas.find((a) => a.id === m.place.id)!.land, ink('area'), grownMark(m, now))
+    if (this.areas) stroke(LAND.inner, ink('border'), 1.2, shown(0.18, 0.32))
     // The regions' borders are faint from afar, and under the rivers many of them follow.
     stroke(detail.borders, ink('border'), 1.2, 0.35 + 0.65 * shown(0.09, 0.18))
-    stroke(detail.streams, ink('water'), 1.2, shown(0.12, 0.2))
-    stroke(detail.rivers, ink('water'), near ? 2 : 1.4)
+    // Stronger once there are borders inside them too.
+    stroke(detail.borders, ink('landEdge'), 1.6, shown(0.18, 0.32))
+    // From close by, about as wide as such rivers are, in kilometres.
+    stroke(detail.brooks, ink('water'), Math.max(1, 0.35 * k), shown(0.22, 0.4))
+    stroke(detail.streams, ink('water'), Math.max(1.2, 0.4 * k), shown(0.12, 0.2))
+    stroke(detail.rivers, ink('water'), Math.max(near ? 2 : 1.4, 0.6 * k))
     c.fillStyle = ink('water'); c.fill(LAND.lakes)
     stroke(detail.coast, ink('landEdge'), 2)
     c.setTransform(ratio, 0, 0, ratio, 0, 0)
@@ -429,18 +505,18 @@ export class ExploreMap {
       c.globalAlpha = 1
     }
     const come = (p: Place) => { const t = this.born.get(p.id); return t === undefined ? 0 : pop(now - t) }
-    const { pictureAt, opacity, scaled, grown, pictureSize, GROWTH } = lib
+    const { pictureAt, opacity, scaled, pictureSize } = lib
     const paint = (s: Spot, box: Box) => {
       const p = this.screen(s.place.at), v = come(s.place), there = opacity(0, s.place.until, k, floor)
       if (s.place.sort === 'city') return dot(box.w * v, p, there)
-      put(() => art(s.place.art!, box.w <= 26 ? 26 : s.picture!.w * GROWTH), scaled(box, v), p, s.place.sort === 'nature' ? opacity(s.pictureFrom, s.place.until, k, floor) : there)
+      put(() => art(s.place.art!, box.w <= 26 ? 26 : s.picture!.w), scaled(box, v), p, s.place.sort === 'nature' ? opacity(s.pictureFrom, s.place.until, k, floor) : there)
     }
     const marked = new Map(this.marks.map((m) => [m.place, grownMark(m, now)]))
     // The most important last, on top; the small ones over them all, or the big would hide them; then the names.
     const small: [Spot, Box][] = []
     for (let i = this.spots.length - 1; i >= 0; i--) {
       const s = this.spots[i], picture = (marked.get(s.place) ?? 0) > 0 ? undefined : pictureAt(s, k, floor)
-      if (picture?.whole) paint(s, picture.box); else if (picture) small.push([s, picture.box])
+      if (picture && (picture.whole || s.place.sort === 'city')) paint(s, picture.box); else if (picture) small.push([s, picture.box])
     }
     for (const [s, box] of small) paint(s, box)
     for (let i = this.spots.length - 1; i >= 0; i--) {
@@ -453,22 +529,22 @@ export class ExploreMap {
       const p = this.screen(chosen.at), s = this.kinds.get(chosen.id), was = (s && pictureAt(s, k, floor)?.box.w) ?? 0
       if (chosen.sort === 'city') dot(was + (12 - was) * v, p, 1)
       if (chosen.art) {
-        const full = pictureSize(chosen, floor), size = was + (1.25 * grown(k, floor) * full - was) * v
-        put(() => art(chosen.art!, 1.25 * GROWTH * full), { x: -size / 2, y: -size * 88 / 96, w: size, h: size }, p, 1)
+        const full = pictureSize(chosen, floor), size = was + (1.25 * full - was) * v
+        put(() => art(chosen.art!, 1.25 * full), { x: -size / 2, y: -size * 88 / 96, w: size, h: size }, p, 1)
       }
-      const name = this.name(chosen, true)!, top = chosen.sort === 'region' ? -name.h / 2 : chosen.art ? 12 : 9
-      put(() => name.picture, scaled({ x: -name.w / 2, y: top, w: name.w, h: name.h }, v), p, v * 1.5)
+      const name = this.name(chosen, true)!
+      put(() => name.picture, scaled({ x: -name.w / 2, y: cardTop(chosen, name.h), w: name.w, h: name.h }, v), p, v * 1.5)
     }
     return more
   }
 
   /** Chinese over Vietnamese. */
   private lines(p: Place) {
-    const nature = p.sort === 'nature'
+    const nature = p.sort === 'nature' || p.sort === 'area'
     return [[p.zh, `${p.sort === 'region' ? 16 : nature ? 12.5 : 14.5}px "Explore Han", "KaiTi", serif`], [p.vi, `800 ${nature ? 9.5 : 10.5}px Nunito, sans-serif`]].map(([text, font]) => {
       this.c.font = font
       const m = this.c.measureText(text)
-      return { text, font, w: m.width, up: m.fontBoundingBoxAscent, h: m.fontBoundingBoxAscent + m.fontBoundingBoxDescent, size: parseFloat(font.replace('800 ', '')) }
+      return { text, font, w: m.width, up: m.fontBoundingBoxAscent, h: m.fontBoundingBoxAscent + m.fontBoundingBoxDescent }
     })
   }
   private measure(p: Place, lines = this.lines(p), padX = 2, padY = 1) {
@@ -478,7 +554,8 @@ export class ExploreMap {
   private name(p: Place, chosen: boolean, late = false): Name | undefined {
     const key = `${p.id} ${this.dark} ${chosen}`, had = this.names.get(key)
     if (had || late) return had
-    const lines = this.lines(p), padY = chosen ? 5.5 : 1, { w, h } = this.measure(p, lines, chosen ? 10 : 2, padY)
+    const lines = this.lines(p), padY = chosen ? 5.5 : 1, { w: text, h } = this.measure(p, lines, chosen ? 10 : 2, padY)
+    const more = chosen && this.lib?.opens(p), w = text + (more ? 30 : 0)
     const picture = document.createElement('canvas'), c = picture.getContext('2d')!, ink = (name: keyof typeof INK) => INK[name][this.dark ? 1 : 0]
     picture.width = Math.ceil(w * this.ratio); picture.height = Math.ceil(h * this.ratio)
     c.scale(this.ratio, this.ratio)
@@ -486,17 +563,11 @@ export class ExploreMap {
       // On its darker edge, as a button.
       for (const [color, y] of [['#1899d6', 3], ['#1cb0f6', 0]] as const) { c.fillStyle = color; c.beginPath(); c.roundRect(0, y, w, h - 3, 12); c.fill() }
     }
-    c.lineJoin = 'round'; c.textAlign = 'center'; c.strokeStyle = ink('land')
-    c.fillStyle = chosen ? '#fff' : ink(p.sort === 'region' ? 'regionName' : p.sort !== 'nature' ? 'name' : p.art ? 'landName' : 'waterName')
-    // A rim of the land's colour keeps a name readable over borders and rivers.
-    for (const rim of chosen ? [false] : [true, false]) {
-      let y = padY - (chosen ? 1.5 : 0)
-      for (const l of lines) {
-        c.font = l.font; c.lineWidth = l.size * 0.24
-        if (rim) c.strokeText(l.text, w / 2, y + l.up); else c.fillText(l.text, w / 2, y + l.up)
-        y += l.h - 2
-      }
-    }
+    if (more) drawInfo(c, text - 2, (h - 3 - 24) / 2)
+    c.textAlign = 'center'
+    c.fillStyle = chosen ? '#fff' : ink(p.sort === 'region' ? 'regionName' : p.sort === 'area' ? 'areaName' : p.sort !== 'nature' ? 'name' : p.art ? 'landName' : 'waterName')
+    let y = padY - (chosen ? 1.5 : 0)
+    for (const l of lines) { c.font = l.font; c.fillText(l.text, text / 2, y + l.up); y += l.h - 2 }
     const made = { picture, w, h }
     this.names.set(key, made)
     return made
