@@ -139,7 +139,8 @@ export default {
       await env.DB.batch(rows.map(({ c, data }) =>
         upsert.bind(space, c.kind, c.id, data, Math.round(c.updatedAt), c.deleted ? 1 : 0, device)))
       // After the answer, and never in its way: a device that isn't told still pulls at its next sync.
-      ctx.waitUntil(env.ROOM.getByName(space).pushed(device).catch((e) => console.error('live', e)))
+      // Study time alone is no news: every sync sends it, so two devices telling each other of it would never stop.
+      if (rows.some(({ c }) => c.kind !== 'day')) ctx.waitUntil(env.ROOM.getByName(space).pushed(device).catch((e) => console.error('live', e)))
     }
 
     const { results } = await env.DB.prepare(

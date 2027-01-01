@@ -61,13 +61,17 @@ export const useSync = create<SyncState>()(persist(
   { name: 'hanyu-sync', partialize: ({ key, previous, device, lastSync }) => ({ key, previous, device, lastSync }) },
 ))
 
-/** Turns sync on with this key (new or pasted) and starts over: push everything, pull everything. */
+/** Moves on with every change of key: a sync begun before it must not write its marks over the fresh start. */
+let epoch = 0
+
+/** Turns sync on with this key (new or pasted) and starts over: push everything, pull everything. Null turns it off. */
 export async function setSyncKey(key: string | null) {
-  await db.syncMeta.put({ id: 'main', cursor: 0, lastPushAt: 0 })
+  const old = useSync.getState().key
+  epoch++
+  useSync.setState({ key, lastSync: null, status: 'idle', error: null, ...(key ? {} : { previous: old }) })
   localStorage.removeItem(PURGED)
   localStorage.removeItem(DELETES_PUSHED)
-  const old = useSync.getState().key
-  useSync.setState({ key, lastSync: null, status: 'idle', error: null, ...(key ? {} : { previous: old }) })
+  await db.syncMeta.put({ id: 'main', cursor: 0, lastPushAt: 0 })
   if (key) void sync()
 }
 
@@ -81,9 +85,10 @@ export const renewDevice = () => useSync.setState({ device: newDevice() })
 
 const isRemote = (tx: Transaction) => (tx as any).__remote === true
 let timer: ReturnType<typeof setTimeout> | undefined
+/** Syncs at once: the moment's wait lets the rows one answer writes go up together. */
 function soon() {
   clearTimeout(timer)
-  timer = setTimeout(() => void sync(), 5000)
+  timer = setTimeout(() => void sync(), 50)
 }
 for (const table of [db.cards, db.reviews, db.days, db.lessonState, db.saved, db.lists, db.earned]) {
   table.hook('creating', (_key, obj: any, tx) => {
@@ -162,14 +167,15 @@ const ms = (d: unknown) => (d instanceof Date ? d.getTime() : typeof d === 'stri
 const cardStamp = (c: any) => c.updatedAt ?? (Math.max(ms(c.last_review), ms(c.createdAt)) || 1)
 const lessonStamp = (l: any) => l.updatedAt ?? (Math.max(l.done?.vocab ?? 0, l.done?.pronunciation ?? 0) || 1)
 
-/** Reviews taken back after they were pushed, as [cardId, review ms, undone ms], until the next push carries them (as iOS). */
+/** Reviews taken back, as [cardId, review ms, undone ms], until the next push carries them (as iOS). */
 const UNDONE = 'syncUndone'
 const undoneQueue = (): [string, number, number][] => { try { return JSON.parse(localStorage.getItem(UNDONE) ?? '[]') } catch { return [] } }
-/** An answer was taken back. If its review already reached the server, the next push marks it undone there, so other devices drop it too. */
-export async function undone(cardId: string, review: Date, at = new Date()) {
+/**
+ * An answer was taken back: the next push marks it undone on the server, so other devices drop it too. Always, as its review may
+ * be there already without this browser knowing: a push under way, or one that failed halfway (as iOS).
+ */
+export function undone(cardId: string, review: Date, at = new Date()) {
   if (!useSync.getState().key) return
-  const meta = await db.syncMeta.get('main')
-  if (!meta || review.getTime() >= meta.lastPushAt) return
   localStorage.setItem(UNDONE, JSON.stringify([...undoneQueue(), [cardId, review.getTime(), at.getTime()]]))
   soon()
 }
@@ -427,7 +433,7 @@ export function sync(): Promise<void> {
 }
 
 async function run() {
-  const { key, device } = useSync.getState()
+  const { key, device } = useSync.getState(), began = epoch
   if (!key) return take((await oldAnswers()).rows)
   if (!navigator.onLine) return
   useSync.setState({ status: 'syncing', error: null })
@@ -442,6 +448,7 @@ async function run() {
     const pulled: Change[] = []
     for (let i = 0, more = true; i < pending.length || more; i += 500) {
       const body = await post(keys, { since: cursor, device, changes: await Promise.all(pending.slice(i, i + 500).map((c) => lock(keys, c))) })
+      if (epoch !== began) return
       // The server holds nothing for this key (dropped after 15 idle days): start over, sending everything this device has.
       if (body.empty && meta.lastPushAt > 0) {
         await db.syncMeta.put({ id: 'main', cursor: 0, lastPushAt: 0 })
@@ -458,6 +465,7 @@ async function run() {
     await apply(pulled, device)
     // Only now that the server has the folded rows: until then the answers stay, and a failed sync loses nothing.
     await take(old.rows)
+    if (epoch !== began) return
     await db.syncMeta.put({ id: 'main', cursor, lastPushAt: started })
     // Pushed: drop the undone reviews this run carried, keeping any taken back while it ran.
     localStorage.setItem(UNDONE, JSON.stringify(undoneQueue().filter((u) => u[2] >= started)))
@@ -468,6 +476,7 @@ async function run() {
     if (!localStorage.getItem(PURGED)) await purgeOldCourse(keys, device)
     useSync.setState({ status: 'idle', lastSync: Date.now() })
   } catch (e) {
+    if (epoch !== began) return
     useSync.setState({ status: 'error', error: e instanceof Error && e.message ? e.message : 'Could not reach the sync server.' })
   }
 }

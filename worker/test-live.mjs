@@ -20,9 +20,10 @@ await push(key, 'A', [{ kind: 'card', id: 'x', data: {}, updatedAt: Date.now() }
 await wait(1000)
 assert.deepEqual([a.heard, b.heard, other.heard], [[], ['new'], []])
 await push(key, 'A', []) // a pull alone is no news
+await push(key, 'A', [{ kind: 'day', id: 'd', data: {}, updatedAt: Date.now() }]) // nor is study time, which every sync sends
 b.ws.send('ping')
 await wait(1000)
 assert.deepEqual(b.heard, ['new', 'pong'])
 await assert.rejects(open('bad', 'A'))
 for (const s of [a, b, other]) s.ws.close()
-console.log('ok  live: the other device is told, its own pushes, pulls and other keys are not, bad key refused')
+console.log('ok  live: the other device is told, its own pushes, pulls, study time and other keys are not, bad key refused')

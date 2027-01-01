@@ -1,6 +1,6 @@
 import { createEmptyCard, Rating, State, type Grade } from 'ts-fsrs'
 import { db, type StoredCard, type StoredReview } from './db'
-import { createFsrs6Scheduler } from './fsrsScheduler'
+import { createFsrs6Scheduler, replayCard } from './fsrsScheduler'
 import { dateKey } from './progress'
 import { useSettings } from '@/store/settings'
 
@@ -40,11 +40,21 @@ export async function grade(card: StoredCard, rating: Grade, now = new Date()): 
   return { ...next, reviewAt: new Date(review.review) }
 }
 
-/** Takes back an answer: the card goes back to how it was before, and its review row goes. (The caller tells sync, see `undone`.) */
-export async function ungrade(before: StoredCard, review: Date) {
-  await db.transaction('rw', db.cards, db.reviews, async () => {
-    await db.cards.put(before)
-    await db.reviews.where('cardId').equals(before.id).filter((r) => new Date(r.review).getTime() === review.getTime()).delete()
+/**
+ * Takes back an answer: its review row goes, and the card goes back to how it was before. (The caller tells sync, see `undone`.)
+ * Returns that card, or null, changing nothing, when it is no longer the card's last answer: answered on another device since (as iOS).
+ */
+export async function ungrade(before: StoredCard, review: Date): Promise<StoredCard | null> {
+  return db.transaction('rw', db.cards, db.reviews, db.archive, async () => {
+    const at = (d?: Date | string) => d ? new Date(d).getTime() : 0
+    if (at((await db.cards.get(before.id))?.last_review) !== review.getTime()) return null
+    const answers = () => db.reviews.where('cardId').equals(before.id)
+    await answers().filter((r) => at(r.review) === review.getTime()).delete()
+    // Another device's answer from in between came in by sync: `before` doesn't know it.
+    const rest = await answers().toArray()
+    const card = rest.some((r) => at(r.review) > at(before.last_review)) ? replayCard(getScheduler(), before, rest, await db.archive.get(before.id)) : before
+    await db.cards.put(card)
+    return card
   })
 }
 

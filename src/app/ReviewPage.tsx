@@ -110,6 +110,12 @@ function ScheduledReview({ deck, onBrowse, onRated }: { deck: ReviewWord[]; onBr
   // Keep the card on screen until it is graded, even if the queue reorders underneath (new data, clock tick).
   const held = useRef<string | null>(null)
   const last = useRef<string | null>(null)
+  // A word just taken back: the database rows still have it answered for a moment, so it is waited for.
+  const returning = useRef<string | null>(null)
+  if (returning.current && queue.items.some((i) => i.word.id === returning.current)) {
+    held.current = returning.current
+    returning.current = null
+  }
   let item = queue.items.find((i) => i.word.id === held.current)
   if (!item) {
     item = queue.items.find((i) => i.word.id !== last.current) ?? queue.items[0]
@@ -138,6 +144,7 @@ function ScheduledReview({ deck, onBrowse, onRated }: { deck: ReviewWord[]; onBr
       void playSfx(empty ? 'caughtup' : GRADE_SOUND[g])
       last.current = item.word.id
       held.current = null
+      returning.current = null
       setShown(null)
       setAnswersThisSession((n) => n + 1)
       setNow(now)
@@ -151,15 +158,19 @@ function ScheduledReview({ deck, onBrowse, onRated }: { deck: ReviewWord[]; onBr
 
   /** Takes back the last answer: the card returns, answer up, to be rated again. */
   const undoLast = useCallback(async () => {
-    const prev = undo.at(-1)
-    if (!prev || busy) return
+    if (!undo.length || busy) return
     setBusy(true)
     try {
-      await ungrade(prev.before, prev.at)
-      void undone(prev.before.id, prev.at)
-      setUndo((u) => u.slice(0, -1))
-      setGraded((m) => new Map(m).set(prev.before.id, prev.before))
-      held.current = prev.wordId
+      // One answered again on another device since can't be taken back: the one before it is.
+      const left = [...undo]
+      let prev = left.pop(), card = prev && await ungrade(prev.before, prev.at)
+      while (prev && !card) { prev = left.pop(); card = prev && await ungrade(prev.before, prev.at) }
+      setUndo(left)
+      if (!prev || !card) return
+      undone(card.id, prev.at)
+      const back = card
+      setGraded((m) => new Map(m).set(back.id, back))
+      returning.current = prev.wordId
       last.current = null
       setShown(prev.wordId)
       setAnswersThisSession((n) => Math.max(0, n - 1))
