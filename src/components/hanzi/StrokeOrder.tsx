@@ -195,8 +195,8 @@ function WordMemory({ wordId }: { wordId: string }) {
 
 /** One small frame of the stroke sequence: strokes written so far in the label colour, the current one orange, the rest faint. */
 function StrokeFrame({ strokes, step }: { strokes: string[]; step: number }) {
-  return <li className="relative">
-    <svg viewBox="0 0 1024 1024" className="glass block size-[54px] rounded-2xl! p-1" role="img" aria-label={`Stroke ${step + 1}`}>
+  return <li>
+    <svg viewBox="0 0 1024 1024" className="glass block aspect-square w-full rounded-2xl! p-1 sm:w-[54px]" role="img" aria-label={`Stroke ${step + 1}`}>
       <g stroke="var(--color-separator)" strokeWidth="6" strokeDasharray="28 24" aria-hidden="true">
         <line x1="512" y1="0" x2="512" y2="1024" /><line x1="0" y1="512" x2="1024" y2="512" />
       </g>
@@ -204,11 +204,10 @@ function StrokeFrame({ strokes, step }: { strokes: string[]; step: number }) {
         {strokes.map((d, i) => <path key={i} d={d} fill={i < step ? 'var(--color-label)' : i === step ? '#ff9600' : 'var(--color-separator)'} />)}
       </g>
     </svg>
-    <span className="absolute top-1 left-1.5 text-[10px] font-bold text-secondary-label tabular-nums">{step + 1}</span>
   </li>
 }
 
-/** Numbered stroke-by-stroke frames for one character. */
+/** Stroke-by-stroke frames for one character. */
 function StrokeSequence({ char, hidden, onHide }: { char: string; /** Given while writing: whether the frames are hidden. */ hidden?: boolean; onHide: (hidden: boolean) => void }) {
   const [strokes, setStrokes] = useState<string[] | null | undefined>(undefined)
   useEffect(() => {
@@ -221,10 +220,10 @@ function StrokeSequence({ char, hidden, onHide }: { char: string; /** Given whil
   return <section aria-label={`Stroke order of ${char}`}>
     <h3 className="flex items-center gap-1.5 text-headline font-black"><AppIcon name="brush" className="size-6" />Stroke order{strokes ? <span className="text-subhead font-semibold text-secondary-label"> · {strokes.length} stroke{strokes.length === 1 ? '' : 's'}</span> : null}
       {hidden !== undefined && <button type="button" aria-pressed={!hidden} aria-label="Show stroke order" title={hidden ? 'Show' : 'Hide'} onClick={() => onHide(!hidden)} className="-my-1.5 ml-auto grid size-9 cursor-pointer place-items-center active:scale-90"><AppIcon name={hidden ? 'eyeOff' : 'eye'} className="size-6" /></button>}</h3>
-    {/* Same height before and after the data arrives, so nothing below moves. */}
-    <ol className={`mt-3 min-h-[58px] flex-wrap gap-x-2.5 gap-y-3.5 pb-1 ${hidden ? 'hidden' : 'flex'}`}>
+    {/* Six to a row on a phone, as iOS. Same height before and after the data arrives, so nothing below moves. */}
+    <ol className={`mt-3 grid-cols-6 gap-x-2 gap-y-3 pb-1 sm:flex-wrap sm:gap-x-2.5 sm:gap-y-3.5 ${hidden ? 'hidden' : 'grid sm:flex'}`}>
       {strokes ? strokes.map((_, i) => <StrokeFrame key={i} strokes={strokes} step={i} />)
-        : Array.from({ length: 6 }, (_, i) => <li key={i} className="skeleton size-[54px] rounded-2xl" />)}
+        : Array.from({ length: 6 }, (_, i) => <li key={i} className="skeleton aspect-square w-full rounded-2xl sm:w-[54px]" />)}
     </ol>
   </section>
 }
@@ -238,7 +237,7 @@ function WordLearned({ wordId }: { wordId: string }) {
 
 /**
  * How to write a word, as iOS WordSheet: the word with its reading (and, for a course word, save and the learned circle),
- * its strokes drawn in order, listen and copy, the numbered stroke sequence, and the word's characters to pick along the bottom.
+ * its strokes drawn in order, listen and copy, the stroke sequence, and the word's characters to pick along the bottom.
  */
 export function StrokeOrderGuide({ hanzi, pinyin, meaning, wordId, ai = true, onBack, onClose }: { hanzi: string; pinyin?: string; meaning?: string; wordId?: string; ai?: boolean; /** Opened from a page of the same sheet. */ onBack?: () => void; onClose?: () => void }) {
   const head = hanzi.split(/[（(]/)[0]
