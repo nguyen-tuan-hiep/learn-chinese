@@ -215,7 +215,7 @@ const Row = memo(function Row({ lib, place: p, onPick }: { lib: Lib; place: Plac
   const type = typeOf(p), region = p.sort === 'region' ? undefined : lib.regionOf(p)
   return <li className="border-separator not-first:border-t [contain-intrinsic-size:auto_66px] [content-visibility:auto]">
     <button type="button" onClick={() => onPick(p)} className="flex w-full cursor-pointer items-center gap-3.5 py-2.5 text-left transition-transform active:scale-[0.98]">
-      <span className="grid size-[46px] shrink-0 place-items-center">{p.sort === 'landmark' ? <Picture lib={lib} id={p.art!} size={46} /> : <AppIcon name={type.icon} className="size-8" />}</span>
+      <span className="grid size-[46px] shrink-0 place-items-center">{p.art ? <Picture lib={lib} id={p.art} size={46} /> : <AppIcon name={type.icon} className="size-8" />}</span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-baseline gap-x-2"><span lang="zh-CN" className="font-han text-xl text-label">{p.zh}</span><span className="font-pinyin text-subhead font-bold text-tint-text">{p.pinyin}</span></span>
         <span className="block text-subhead text-secondary-label">{p.vi}</span>

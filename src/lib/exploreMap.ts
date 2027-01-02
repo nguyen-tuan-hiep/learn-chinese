@@ -7,7 +7,7 @@ type Lib = typeof import('./explorePlaces')
 const INK = {
   sea: ['#ddf4ff', '#17303f'], water: ['#84d8ff', '#2f86b3'], around: ['#f7f7f7', '#202f36'], aroundEdge: ['#e5e5e5', '#37464f'],
   land: ['#dcf7bd', '#2b4a34'], landEdge: ['#8fd64f', '#4f8f3a'], border: ['#b4e384', '#557f5a'], chosen: ['#ffe88a', '#75662a'], area: ['#ff8f85', '#a84a44'],
-  name: ['#4b4b4b', '#f1f7fb'], regionName: ['#ad4309', '#ffab91'], areaName: ['#43800a', '#a5dd86'], waterName: ['#1278ad', '#84d8ff'], landName: ['#94600f', '#ffc56b'],
+  name: ['#4b4b4b', '#f1f7fb'], regionName: ['#ad4309', '#ffab91'], areaName: ['#43800a', '#a5dd86'], waterName: ['#1278ad', '#84d8ff'],
 } as const
 
 /** What part of the map is on screen: the map's point in its middle, and pixels to a kilometre. */
@@ -285,12 +285,12 @@ export class ExploreMap {
     this.choose(this.before)
     this.zoom(2.2, p)
   }
-  /** The nearest of what is drawn under a finger. Regions are found by their name and their land; nature is scenery. */
+  /** The nearest of what is drawn under a finger. Regions are found by their name and their land, areas by their land. */
   private hit(p: Point): Place | undefined {
     const { lib, floor, cam: { k } } = this
     let best: Place | undefined, least = Infinity
     if (lib) for (const s of this.spots) {
-      if (s.place.sort === 'nature' || s.place.sort === 'area') continue
+      if (s.place.sort === 'area') continue
       const at = this.screen(s.place.at)
       if (Math.abs(at.x - p.x) > 200 || Math.abs(at.y - p.y) > 200) continue
       const picture = lib.pictureAt(s, k, floor), shows = (from: number) => lib.opacity(from, s.place.until, k, floor) > 0.4
@@ -498,7 +498,7 @@ export class ExploreMap {
     const paint = (s: Spot, box: Box) => {
       const p = this.screen(s.place.at), v = come(s.place), there = opacity(0, s.place.until, k, floor)
       if (s.place.sort === 'city') return dot(box.w * v, p, there)
-      put(() => art(s.place.art!, box.w <= 26 ? 26 : s.picture!.w), scaled(box, v), p, s.place.sort === 'nature' ? opacity(s.pictureFrom, s.place.until, k, floor) : there)
+      put(() => art(s.place.art!, box.w <= 26 ? 26 : s.picture!.w), scaled(box, v), p, there)
     }
     const marked = new Map(this.marks.map((m) => [m.place, grownMark(m, now)]))
     // The most important last, on top; the small ones over them all, or the big would hide them; then the names.
@@ -518,7 +518,7 @@ export class ExploreMap {
       const p = this.screen(chosen.at), s = this.kinds.get(chosen.id), was = (s && pictureAt(s, k, floor)?.box.w) ?? 0
       if (chosen.sort === 'city') dot(was + (12 - was) * v, p, 1)
       if (chosen.art) {
-        const full = pictureSize(chosen, floor), size = was + (1.25 * full - was) * v
+        const full = pictureSize(floor), size = was + (1.25 * full - was) * v
         put(() => art(chosen.art!, 1.25 * full), { x: -size / 2, y: -size * 88 / 96, w: size, h: size }, p, 1)
       }
       const name = this.name(chosen, true)!
@@ -554,9 +554,16 @@ export class ExploreMap {
     }
     if (more) drawInfo(c, text - 2, (h - 3 - 24) / 2)
     c.textAlign = 'center'
-    c.fillStyle = chosen ? '#fff' : ink(p.sort === 'region' ? 'regionName' : p.sort === 'area' ? 'areaName' : p.sort !== 'nature' ? 'name' : p.art ? 'landName' : 'waterName')
+    c.fillStyle = chosen ? '#fff' : ink(p.sort === 'region' ? 'regionName' : p.sort === 'area' ? 'areaName' : p.sort !== 'nature' ? 'name' : 'waterName')
     let y = padY - (chosen ? 1.5 : 0)
-    for (const l of lines) { c.font = l.font; c.fillText(l.text, text / 2, y + l.up); y += l.h - 2 }
+    // Small pictures lie under a region's: an edge of the land's colour keeps it clear of them.
+    const edge = p.sort === 'region' && !chosen
+    c.strokeStyle = ink('land'); c.lineWidth = 3.5; c.lineJoin = 'round'
+    for (const l of lines) {
+      c.font = l.font
+      if (edge) c.strokeText(l.text, text / 2, y + l.up)
+      c.fillText(l.text, text / 2, y + l.up); y += l.h - 2
+    }
     const made = { picture, w, h }
     this.names.set(key, made)
     return made

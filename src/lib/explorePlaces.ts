@@ -12,12 +12,12 @@ export interface Place {
   at: Point
   /** The camera's scale it shows from; 0 for always. Neighbours can hold it back longer (see `arrange`). */
   from: number
-  /** The scale it is gone by: inside a city its dot means nothing, and one picture can't stand for a range of mountains. */
+  /** The scale it is gone by: inside a city its dot means nothing. */
   until: number
   region?: string
   kind?: Kind
   art?: string
-  /** Found all over an area: the map shows it at one spot of it only. */
+  /** Found all over an area, or a whole range or desert: the map shows it at one spot of it only. */
   wide?: boolean
   /** An area's: city, autonomous, prefecture, league, county or forest. */
   type?: string
@@ -30,7 +30,7 @@ interface Names { zh: string; pinyin: string; en: string; vi: string }
 interface PlacesFile {
   landmarks: (Names & { id: string; kind: Kind; at?: number[]; region?: string; from: number; wide?: boolean; text: string; sources: string[] })[]
   cities: (Names & { at: number[]; from: number })[]
-  nature: (Names & { at: number[]; from: number; art?: string })[]
+  nature: (Names & { at: number[]; from: number; art: string; text: string; sources: string[] })[]
   pinyin: Record<string, string>
 }
 
@@ -49,13 +49,13 @@ export const PLACES: Place[] = [
     return { ...c, id: `city ${c.en}`, sort: 'city', at, until: 5, region: regionAt(at)?.id, text: '', sources: [] }
   }),
   ...LAND.regions.map(({ id, zh, en, vi, at }): Place => ({ id, sort: 'region', zh, pinyin: file.pinyin[id] ?? '', en, vi, at, from: 0, until: REGION_UNTIL, region: id, text: '', sources: [] })),
-  ...file.nature.map((n): Place => ({ ...n, id: `nature ${n.en}`, sort: 'nature', at: project(n.at[0], n.at[1]), until: n.art ? 1.6 : Infinity, text: '', sources: [] })),
+  ...file.nature.map((n): Place => ({ ...n, id: `nature ${n.en}`, sort: 'nature', at: project(n.at[0], n.at[1]), until: Infinity })),
   ...LAND.areas.map(({ id, region, zh, pinyin, en, vi, type, at }): Place => ({ id, sort: 'area', zh, pinyin, en, vi, at, from: 0.3, until: Infinity, region, type, text: '', sources: ['https://data.humdata.org/dataset/cod-ab-chn'] })),
 ]
 const byId = new Map(PLACES.map((p) => [p.id, p]))
 export const regionOf = (p: Place) => p.region ? byId.get(p.region) : undefined
 /** Whether a sheet tells about it. */
-export const opens = (p: Place) => p.sort === 'landmark' || p.sort === 'area'
+export const opens = (p: Place) => p.sort === 'landmark' || p.sort === 'area' || p.sort === 'nature'
 /** The sights in an area. What is found all over stands at one spot of it only, so it isn't any area's. */
 export function inside(area: Place) {
   const shape = LAND.areas.find((a) => a.id === area.id)
@@ -64,7 +64,7 @@ export function inside(area: Place) {
 /** An area called as its city is named by the city. */
 const cities = new Set(PLACES.flatMap((p) => p.sort === 'city' ? [`${p.region} ${p.zh}`] : []))
 const named = (p: Place) => p.sort !== 'area' || !cities.has(`${p.region} ${p.zh}`)
-/** Cities and scenery that aren't landmarks are with the landmarks of their kind. */
+/** Cities and rivers that aren't landmarks are with the landmarks of their kind. */
 export const groupOf = (p: Place): Kind => p.kind ?? (p.sort === 'city' ? 'cities' : p.sort === 'area' ? 'areas' : p.sort === 'region' ? 'regions' : 'nature')
 /** What the map shows with some groups hidden. Without the cities, the areas called as they are keep their names. */
 export const shown = (hidden: ReadonlySet<Kind>) => PLACES.filter((p) => !hidden.has(groupOf(p)) && (hidden.has('cities') || named(p)))
@@ -91,13 +91,13 @@ export function searchPlaces(query: string): Place[] {
 /**
  * So none cover each other. Names keep their size on screen: each gets one scale to show from. A picture is as big as
  * it fits at every zoom, whichever it is, and never shrinks as the map grows. All is found once. `picture` is its full
- * size, `sizes` how wide it is at each step; it is big enough for its name from `pictureFrom`, and scenery shows from there.
+ * size, `sizes` how wide it is at each step; it is big enough for its name from `pictureFrom`.
  */
 export interface Spot { place: Place; picture?: Box; label: Box; pictureFrom: number; labelFrom: number; sizes: number[] }
 /** Sizes are found for scales this much apart. */
 const STEP = 1.06
 /** Wherever there is room for it. `floor` is the farthest zoom. Smaller on a phone, where the whole country is some 380 pixels wide. */
-export const pictureSize = (p: Place, floor: number) => (p.sort === 'landmark' ? 1 : 0.6) * (floor < 0.1 ? 73 : 94)
+export const pictureSize = (floor: number): number => floor < 0.1 ? 73 : 94
 /** Where there is no room. */
 const smallest = (p: Place, floor: number) => p.sort === 'city' ? 5 : floor < 0.1 ? 15 : 20
 /** About the origin: a picture's foot. */
@@ -105,13 +105,13 @@ export const scaled = (b: Box, k: number): Box => ({ x: b.x * k, y: b.y * k, w: 
 
 /**
  * What a picture is drawn in at a zoom. A landmark or a city isn't gone for want of room among the others: it stands there
- * small, and may be covered until it isn't (`whole`). Only under a region's name it is gone, 0 wide.
+ * small, and may be covered, by a region's name too, until it isn't (`whole`).
  */
 export function pictureAt(s: Spot, k: number, floor: number): { box: Box; whole: boolean } | undefined {
   if (!s.picture) return
   const i = Math.floor(Math.min(s.sizes.length - 2, Math.max(0, Math.log(k / floor) / Math.log(STEP))))
   const t = Math.min(1, Math.max(0, (k / (floor * STEP ** i) - 1) / (STEP - 1))), size = s.sizes[i] + (s.sizes[i + 1] - s.sizes[i]) * t
-  return { box: scaled(s.picture, size / s.picture.w), whole: s.place.sort === 'nature' || size > smallest(s.place, floor) + 0.01 }
+  return { box: scaled(s.picture, size / s.picture.w), whole: size > smallest(s.place, floor) + 0.01 }
 }
 
 const ORDER: Record<Sort, number> = { landmark: 0, city: 1, region: 2, nature: 3, area: 4 }
@@ -150,11 +150,11 @@ export function arrange(places: Place[], floor: number, size: (p: Place) => { w:
   /**
    * From the farthest zoom in, step by step: all grow together, a level at a time, each until it meets another, and keep what
    * they have. So where it is crowded all are small, and only the smallest cover each other. The regions' names were there
-   * first: none grows into one, and those under one are gone.
+   * first: none grows into one, and those under one stay small.
    */
   const growPictures = (all: Place[]) => {
     if (!all.length) return
-    const n = all.length, full = pictureSize(all[0], floor), small = smallest(all[0], floor)
+    const n = all.length, full = pictureSize(floor), small = smallest(all[0], floor)
     const now = all.map((): number => small), levels = [full]
     while (levels[0] > small * 1.2) levels.unshift(levels[0] / 1.2)
     const sizes = all.map((): number[] => []), next: { j: number; dx: number; dy: number; end: number }[][] = all.map(() => [])
@@ -164,8 +164,8 @@ export function arrange(places: Place[], floor: number, size: (p: Place) => { w:
       const end = near(dx, dy, far, Infinity)
       next[i].push({ j, dx, dy, end }); next[j].push({ j: i, dx: -dx, dy: -dy, end })
     }
-    /** How wide each can be for the names, now and closer in, and whether it is under one. */
-    const most = all.map(() => scales.map(() => full)), under = all.map(() => scales.map(() => false))
+    /** How wide each can be for the names, now and closer in. */
+    const most = all.map(() => scales.map(() => full))
     all.forEach((p, i) => { for (const t of taken) {
       const dx = t.place.at.x - p.at.x, dy = t.place.at.y - p.at.y, gap = 3
       let least = full
@@ -173,7 +173,6 @@ export function arrange(places: Place[], floor: number, size: (p: Place) => { w:
         if (s >= t.there) {
           const x = dx * scales[s] + t.box.x - gap, y = dy * scales[s] + t.box.y - gap
           const room = Math.max(x / (box.x + 1), (x + t.box.w + gap * 2) / box.x, y / (box.y + 1), (y + t.box.h + gap * 2) / box.y)
-          if (room < small) under[i][s] = true
           least = Math.min(least, room)
         }
         most[i][s] = Math.min(most[i][s], least)
@@ -202,7 +201,7 @@ export function arrange(places: Place[], floor: number, size: (p: Place) => { w:
         }
         now[i] = Math.max(now[i], room)
       }
-      now.forEach((w, i) => sizes[i].push(under[i][s] ? 0 : w))
+      now.forEach((w, i) => sizes[i].push(w))
     }
     all.forEach((p, i) => {
       // Big enough for its name.
@@ -217,13 +216,6 @@ export function arrange(places: Place[], floor: number, size: (p: Place) => { w:
     pictures.set(p, { box, from, sizes: scales.map((_, i) => i < from ? smallest(p, floor) : 8) })
     taken.push({ place: p, box, reach: 4, there: from })
   }
-  /** Scenery shows only where there is room for all of it. */
-  const addScenery = (p: Place) => {
-    if (!p.art) return
-    const size = pictureSize(p, floor), whole = scaled(box, size), from = clear(p, whole, first(p.from))
-    pictures.set(p, { box: whole, from, sizes: scales.map(() => size) })
-    taken.push({ place: p, box: whole, reach: reach(whole), there: from })
-  }
   const addLabel = (p: Place) => {
     const { w, h } = size(p), box = (x: number, y: number): Box => ({ x: x - w / 2, y: y - h / 2, w, h }), under = pictures.get(p)?.from ?? 0
     // Under a picture, clear of its foot full grown; beside a dot, or beside or over the picture that hides it; a region's about its middle.
@@ -231,7 +223,7 @@ export function arrange(places: Place[], floor: number, size: (p: Place) => { w:
     const choices = p.sort === 'landmark' ? [box(0, 8 + h / 2)]
       : p.sort === 'city' ? [box(7 + w / 2, 0), box(-7 - w / 2, 0), box(0, 6 + h / 2), box(0, -6 - h / 2), box(edge + w / 2, 0), box(-edge - w / 2, 0), box(0, -2 * edge - h / 2)]
       : p.sort === 'region' || p.sort === 'area' ? [box(0, 0), box(0, 34), box(0, -34), box(44, 0), box(-44, 0)]
-      : p.art ? [box(0, 5 + h / 2)] : [box(0, 12), box(0, -12)]
+      : [box(0, 12), box(0, -12)]
     // The first place that is nearly as early as the best.
     // Away from its dot or its land's middle only from closer by: from afar it would name another place.
     const ends = choices.map((b, i) => clear(p, b, p.sort === 'landmark' ? under : Math.max(under, first(p.sort === 'city' && i > 3 ? 2 : p.sort === 'region' && i ? 0.15 : p.from)))), best = Math.min(...ends)
@@ -246,7 +238,7 @@ export function arrange(places: Place[], floor: number, size: (p: Place) => { w:
   for (const p of sorted) if (p.sort === 'city') addDot(p)
   for (const p of sorted) if (p.sort === 'city') addLabel(p)
   for (const p of sorted) if (p.sort === 'landmark') addLabel(p)
-  for (const p of sorted) if (p.sort === 'nature') { addScenery(p); addLabel(p) }
+  for (const p of sorted) if (p.sort === 'nature') addLabel(p)
   for (const p of sorted) if (p.sort === 'area') addLabel(p)
   const scale = (i: number) => i < steps ? scales[i] : Infinity
   return sorted.map((place) => {
@@ -325,18 +317,18 @@ if (import.meta.env.DEV) {
   for (const floor of [0.07, 0.17]) {
     const spots = arrange(PLACES, floor, size)
     console.assert(spots.every((s) => s.place.sort !== 'landmark' || (s.pictureFrom < CLOSEST && s.labelFrom < CLOSEST)), 'each landmark and its name can be reached by zooming in')
-    console.assert(spots.every((s) => s.sizes.every((w, i) => !i || !w || w >= s.sizes[i - 1])), 'no picture shrinks as the map grows, but under a name')
+    console.assert(spots.every((s) => s.sizes.every((w, i) => !i || w >= s.sizes[i - 1])), 'no picture shrinks as the map grows')
     for (const k of [floor, 0.1234, 0.5, 2].filter((k) => k >= floor)) {
-      // What is drawn: the smallest pictures may cover each other, but nothing else.
+      // What is drawn: the smallest pictures may cover each other and be under a region's name, but nothing else.
       const boxes = spots.flatMap((s) => {
         if (k >= s.place.until) return []
         const at = (b: Box) => ({ id: s.place.id, x: s.place.at.x * k + b.x + 0.3, y: s.place.at.y * k + b.y + 0.3, w: b.w - 0.6, h: b.h - 0.6 })
-        const picture = s.place.sort === 'city' || (s.place.sort === 'nature' && s.pictureFrom > k) ? undefined : pictureAt(s, k, floor)
-        return [...picture && picture.box.w >= smallest(s.place, floor) ? [{ ...at(picture.box), name: false, small: !picture.whole }] : [], ...s.labelFrom <= k ? [{ ...at(s.label), name: true, small: false }] : []]
+        const picture = s.place.sort === 'city' ? undefined : pictureAt(s, k, floor)
+        return [...picture && picture.box.w >= smallest(s.place, floor) ? [{ ...at(picture.box), region: false, small: !picture.whole }] : [], ...s.labelFrom <= k ? [{ ...at(s.label), region: s.place.sort === 'region', small: false }] : []]
       })
       boxes.forEach((a, i) => { for (let j = i + 1; j < boxes.length; j++) {
         const b = boxes[j]
-        if (a.id === b.id || (a.small && b.small)) continue
+        if (a.id === b.id || ((a.small || a.region) && (b.small || b.region) && !(a.region && b.region))) continue
         if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) console.assert(false, `${a.id} and ${b.id} meet at ${k}`)
       } })
     }
