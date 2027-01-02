@@ -8,7 +8,7 @@ import { chatInstructions, DEPTH_NOTE, GRAMMAR_NOTE, WORD_TASK } from './chatPro
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/'
 const KEY = 'baobao-gemini-key', MODEL = 'baobao-gemini-model', CHATS = 'baobao-chats', PASSAGE = 'baobao-passage-', EXPLAIN = 'baobao-explain-'
-const MODELS = 'baobao-gemini-models', CHECKED = 'baobao-gemini-checked', CHECKED_AT = 'baobao-gemini-checked-at', USAGE = 'baobao-gemini-usage', LIMITS = 'baobao-gemini-limits'
+const MODELS = 'baobao-gemini-models', CHECKED = 'baobao-gemini-checked', CHECKED_AT = 'baobao-gemini-checked-at', USAGE = 'baobao-gemini-usage', LIMITS = 'baobao-gemini-limits', THINKING = 'baobao-gemini-thinking'
 
 export type ChatKind = 'free' | 'explain' | 'compare' | 'usage' | 'sentences' | 'translate'
 export interface Section { head: string; pinyin: string; note: string; examples: Example[] }
@@ -79,19 +79,31 @@ const plus = (a: Usage, b: Usage): Usage => ({ requests: a.requests + b.requests
 function record(u: Partial<Usage>, model: string) {
   const oldest = googleDay(Date.now() - 31 * 86_400_000), key = `${googleDay()} ${model}`
   const all = Object.fromEntries(Object.entries(read<Record<string, Usage>>(USAGE, {})).filter(([k]) => k >= oldest))
+  recent = [...recent.filter((r) => r.at > Date.now() - 60_000), { ...NONE, ...u, at: Date.now(), model }]
   keep(USAGE, { ...all, [key]: plus(all[key] ?? NONE, { ...NONE, ...u }) }); changed()
 }
+/** What was used in the last minute, for the limits a minute. Not kept: a minute passes before a reload matters. */
+let recent: (Usage & { at: number; model: string })[] = []
+export const lastMinute = (model: string): Usage => recent.filter((r) => r.model === model && r.at > Date.now() - 60_000).reduce<Usage>(plus, NONE)
 interface Meta { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number }
 const counted = (m?: Meta): Usage => ({ requests: 1, input: m?.promptTokenCount ?? 0, output: m?.candidatesTokenCount ?? 0, thoughts: m?.thoughtsTokenCount ?? 0, errors: 0 })
 
-let sent: number[] = []
-/** Requests sent in the last minute, for the limit a minute. */
-export const lastMinute = () => (sent = sent.filter((t) => t > Date.now() - 60_000)).length
-
-/** A model's free quota: what a 429 taught or was typed in, else the free tier as on iOS. Google tells it only in AI Studio. */
-export const getLimit = (model: string): Limit | undefined => read<Record<string, Limit>>(LIMITS, {})[model]
-  ?? (model.includes('flash-lite') ? { perDay: 500, perMinute: 15 } : model.startsWith('gemma') ? { perDay: 14_400, perMinute: 30 } : undefined)
+/** The free tier's, as on iOS. Google tells it only in AI Studio. */
+export const freeLimit = (model: string): Limit | undefined => model.includes('flash-lite') ? { perDay: 500, perMinute: 15 } : model.startsWith('gemma') ? { perDay: 14_400, perMinute: 30 }
+  : model.includes('flash') ? { perDay: 20, perMinute: 5 } : undefined
+/** A model's quota: what a 429 taught or was typed in, else the free tier's. */
+export const getLimit = (model: string): Limit | undefined => read<Record<string, Limit>>(LIMITS, {})[model] ?? freeLimit(model)
+/** Input tokens a minute on the free tier (AI Studio, Jan 2027). */
+export const tokenLimit = (model: string) => model.startsWith('gemma') ? 16_000 : 250_000
 export function setLimit(model: string, limit?: Limit) { keep(LIMITS, { ...read(LIMITS, {}), [model]: limit }); changed() }
+
+/** How much `model` can be told to think before it answers; none for Gemma and Gemini 2, which refuse a level (Google's docs, Jan 2027). */
+export const levelsOf = (model: string): string[] => !model.startsWith('gemini') || model.startsWith('gemini-2') ? []
+  : [...(model.includes('flash-lite') || model.startsWith('gemini-3-flash') ? ['minimal'] : []), 'low', 'medium', 'high']
+/** The level picked for a model; '' leaves it to Google's default. */
+export const getLevel = (model: string) => { const l = read<Record<string, string>>(THINKING, {})[model] ?? ''; return levelsOf(model).includes(l) ? l : '' }
+export function setLevel(model: string, level: string) { keep(THINKING, { ...read(THINKING, {}), [model]: level }); changed() }
+const thinking = (model: string) => (getLevel(model) ? { thinkingConfig: { thinkingLevel: getLevel(model) } } : {})
 
 /** Which request quota a 429 names: a day's or a minute's, its size, and the wait Google asks for ("23s"). */
 interface Quota { daily: boolean; limit?: number; retry?: string }
@@ -200,6 +212,7 @@ if (import.meta.env.DEV) {
   const q = quota([{ violations: [{ quotaId: 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier', quotaValue: '15' }, { quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', quotaValue: '500' }] }, { retryDelay: '23s' }])
   console.assert(q?.daily && q.limit === 500 && q.retry === '23s', 'quota: the day first', q)
   console.assert(closes(new Refused(429, '', { daily: true, limit: 0 })) && !closes(new Refused(429, '', q)) && !closes(new Refused(400, 'bad')), 'closes')
+  console.assert(levelsOf('gemini-3.8-flash').join() === 'low,medium,high' && levelsOf('gemini-3.5-flash-lite')[0] === 'minimal' && !levelsOf('gemma-4-26b-a4b-it').length, 'levelsOf')
   console.assert(googleDay(Date.UTC(2026, 11, 29, 7, 59)) === '2026-12-28' && googleDay(Date.UTC(2026, 11, 29, 8)) === '2026-12-29', 'googleDay')
 }
 
@@ -215,14 +228,14 @@ async function send(contents: { role: string; parts: { text: string }[] }[], ins
   // Gemma before 4 refuses a system instruction: it goes in front of the first turn instead.
   const plain = model.startsWith('gemma') && !model.startsWith('gemma-4')
   if (plain) contents[0].parts[0].text = instructions + '\n\n' + contents[0].parts[0].text
-  return stream({ ...(plain ? {} : { systemInstruction: { parts: [{ text: instructions }] } }), contents, generationConfig: { maxOutputTokens: 8192 } }, partial, signal)
+  return stream({ ...(plain ? {} : { systemInstruction: { parts: [{ text: instructions }] } }), contents, generationConfig: { maxOutputTokens: 8192, ...thinking(model) } }, partial, signal)
 }
 
 /** One streamed request to the chosen model: `partial` gets the text so far, the whole of it is returned. */
 async function stream(body: object, partial: (text: string) => void, signal?: AbortSignal): Promise<string> {
   const model = getModel()
   let text = '', buffer = '', finish: string | undefined, meta: Meta | undefined
-  sent.push(Date.now()); lastError = ''
+  lastError = ''
   try {
     const r = await fetch(`${BASE}models/${model}:streamGenerateContent?alt=sse`, {
       method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': getKey() }, body: JSON.stringify(body),
@@ -333,7 +346,7 @@ export async function passage(lesson: { id: string; book: string; number: number
   const text = await stream(plain
     ? { contents: [{ role: 'user', parts: [{ text: `${PASSAGE_RULES}\n\nReply with only a JSON object matching this JSON schema:\n${JSON.stringify(PASSAGE_SCHEMA)}\n\n${prompt}` }] }], generationConfig: { maxOutputTokens: 8192 } }
     : { systemInstruction: { parts: [{ text: PASSAGE_RULES }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { maxOutputTokens: 8192, responseMimeType: 'application/json', responseJsonSchema: PASSAGE_SCHEMA } },
+      generationConfig: { maxOutputTokens: 8192, ...thinking(model), responseMimeType: 'application/json', responseJsonSchema: PASSAGE_SCHEMA } },
   (t) => { const p = readPassage(t); if (p) partial(p) })
   const read = readPassage(text)
   if (!read?.lines.length) throw new Error('Unreadable reply. Ask again.')
@@ -358,9 +371,10 @@ export const keptAnswer = (wordId: string): Answer | null => { try { return JSON
 
 /** Explains a word in the chat's blocks (iOS Gemini.explain). Kept per word. */
 export async function explain(word: { id: string; hanzi: string; pinyin: string; meaning: string }, level: string | undefined, partial: (a: Answer) => void): Promise<Answer> {
+  const model = getModel() // it may be changed while this one answers
   const prompt = `Word: ${word.hanzi} (${word.pinyin})${level ? `, ${level}` : ''}. Course meaning: ${word.meaning}.`
   const text = await send([{ role: 'user', parts: [{ text: prompt + DEPTH_NOTE }] }], chatInstructions('explain', 5, WORD_TASK), (t) => partial({ text: tidied(t, word.hanzi) }))
-  const out: Answer = { text: tidied(text, word.hanzi), model: getModel(), date: Date.now() }
+  const out: Answer = { text: tidied(text, word.hanzi), model, date: Date.now() }
   localStorage.setItem(EXPLAIN + word.id, JSON.stringify(out))
   return out
 }

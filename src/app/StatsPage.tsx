@@ -1,6 +1,7 @@
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { useMemo, useState, type ReactNode } from 'react'
 import { LargeTitle } from '@/components/ui/PageHeader'
+import { ProgressBar } from '@/components/ui/Progress'
 import { Segmented } from '@/components/ui/Segmented'
 import { StatsSkeleton } from '@/components/stats/StatsSkeleton'
 import { useCourse } from '@/lib/courseModel'
@@ -32,10 +33,6 @@ function Row({ dot, label, value }: { dot?: string; label: string; value: string
     <span className="tabular-nums text-secondary-label">{value}</span>
   </div>
 }
-
-const Bar = ({ value }: { value: number }) => <div className="bar-track h-3.5">
-  <div className="bar-fill" data-empty={value > 0 ? undefined : ''} style={{ width: `${Math.min(1, value) * 100}%`, background: BLUE }} />
-</div>
 
 /** Round tick step for a 0…max axis with about three lines. */
 function ticks(max: number) {
@@ -114,7 +111,7 @@ export function StatsPage() {
   return <div className="mx-auto w-full min-w-0 space-y-7 pt-3 pb-10 sm:pt-4 md:pt-0">
     <LargeTitle eyebrow="Your progress" title="Stats" pose="stats" />
     <Section title="Today">
-      <Bar value={minutesToday / Math.max(1, goal)} />
+      <ProgressBar color={BLUE} value={minutesToday / Math.max(1, goal)} />
       <Row label={minutesToday >= goal ? 'Goal reached' : `${goal - minutesToday} min to your goal`} value={`${minutesToday} / ${goal} min`} />
     </Section>
 
@@ -144,7 +141,7 @@ export function StatsPage() {
     <Section title="Levels">
       {levels.map((l) => <div key={l.id} className="space-y-2">
         <Row label={l.shortTitle} value={`${l.wordsLearned}/${l.words}`} />
-        <Bar value={l.words ? l.wordsLearned / l.words : 0} />
+        <ProgressBar color={BLUE} value={l.words ? l.wordsLearned / l.words : 0} />
       </div>)}
     </Section>
 

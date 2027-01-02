@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber'
-import { RangeBar } from '@/components/ui/RangeBar'
+import { ProgressBar } from '@/components/ui/Progress'
 import { StreakFlame } from '@/components/ui/StreakFlame'
 import { WordsIcon } from '@/components/ui/GlyphIcons'
 import { useCourse } from '@/lib/courseModel'
@@ -17,7 +17,7 @@ export function TodayCard({ streak, minutes, goal, tone = 'ink' }: { streak: num
   return <section aria-label="Today" className={`rounded-[1.75rem] ${ink ? 'p-4 bg-(--card-on-ink) text-label shadow-(--card-on-ink-shadow)' : 'glass-card p-[1.125rem] text-label'}`}>
     <p className={`flex items-center gap-1.5 font-display font-extrabold ${ink ? 'text-callout' : 'text-[1.0625rem]'}`}><StreakFlame className="size-6" lit={minutes > 0} />{streak}-day streak</p>
     <p className={`mt-2 tabular-nums ${ink ? 'text-title2 leading-none' : 'font-display text-[1.75rem] leading-[1.364] font-bold'}`}><AnimatedNumber value={minutes} /><span className={`font-sans text-subhead font-bold text-secondary-label`}> / {goal} min today</span></p>
-    <RangeBar value={minutes / goal} fill="#ff9600" className={`mt-3 ${ink ? 'h-3 bg-(--track-on-ink)! shadow-(--track-on-ink-shadow)' : 'h-3.5'}`} />
+    <ProgressBar value={minutes / goal} color="#ff9600" className={`mt-3 ${ink ? 'h-3 bg-(--track-on-ink)! shadow-(--track-on-ink-shadow)' : 'h-3.5'}`} />
   </section>
 }
 
@@ -36,6 +36,6 @@ export function LearnedCard({ tone = 'ink', mini = false }: { tone?: 'ink' | 'ca
   return <section aria-label="Words learned" className={`rounded-[1.75rem] text-label ${ink ? 'p-4 bg-(--card-on-ink) shadow-(--card-on-ink-shadow)' : 'glass-card p-[1.125rem]'}`}>
     <p className={`flex items-center gap-1.5 font-display font-extrabold ${ink ? 'text-callout' : 'text-[1.0625rem]'}`}><WordsIcon className={ink ? undefined : 'size-6.5'} />Words learned</p>
     <p className={`mt-2 tabular-nums ${ink ? 'text-title2 leading-none' : 'font-display text-[1.75rem] leading-[1.364] font-bold'}`}><AnimatedNumber value={learned} /><span className="font-sans text-subhead font-bold text-secondary-label"> / {total.toLocaleString('en-US')} words</span></p>
-    <RangeBar value={total ? learned / total : 0} fill="#1cb0f6" className={`mt-3 ${ink ? 'h-3 bg-(--track-on-ink)! shadow-(--track-on-ink-shadow)' : 'h-3.5'}`} />
+    <ProgressBar value={total ? learned / total : 0} color="#1cb0f6" className={`mt-3 ${ink ? 'h-3 bg-(--track-on-ink)! shadow-(--track-on-ink-shadow)' : 'h-3.5'}`} />
   </section>
 }

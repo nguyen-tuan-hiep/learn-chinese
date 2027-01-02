@@ -7,6 +7,7 @@ import { checkPinyin, numbersToMarks } from '@/lib/pinyin'
 import { ready, useGemini } from '@/lib/gemini'
 import { WordAISheet } from '@/components/hanzi/StrokeOrder'
 import { AppIcon } from '@/components/ui/AppIcon'
+import { TextField } from '@/components/ui/Field'
 import { SpeakButton } from '@/components/hanzi/SpeakButton'
 import { Pinyin } from '@/components/hanzi/Pinyin'
 import { spring } from '@/components/ui/motion'
@@ -61,9 +62,9 @@ function Face({ card, revealed, reduce, onFlip }: { card: ReviewWord; revealed: 
       {front === 'meaning'
         ? <p className="flex flex-1 items-center justify-center gap-2 px-2 text-center font-display text-[1.875rem] font-black text-balance md:text-[2.625rem]">{card.meaning}{card.emoji && <span aria-hidden="true" className="text-4xl">{card.emoji}</span>}</p>
         : <span lang="zh-CN" className="font-han flex flex-1 items-center justify-center px-2 text-center text-8xl leading-[1.19] text-label data-[long=true]:text-7xl sm:text-9xl" data-long={card.hanzi.length > 3}>{card.hanzi}</span>}
-      {typing && <input ref={field} value={typed} onChange={(e) => setTyped(numbersToMarks(e.target.value))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onFlip() } }}
+      {typing && <TextField ref={field} value={typed} onChange={(e) => setTyped(numbersToMarks(e.target.value))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onFlip() } }}
         aria-label="Type pinyin" placeholder="Type pinyin" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done"
-        className="min-h-12 w-full rounded-full border-[2.5px] border-(--card-edge) bg-fill px-4 text-center font-pinyin text-title3" />}
+        className="w-full rounded-full! bg-fill! text-center font-pinyin text-title3" />}
     </motion.div>
     <motion.div initial={false} animate={reduce ? { opacity: revealed ? 1 : 0 } : undefined} transition={faceTransition}
       aria-hidden={!revealed} {...inertProps(!revealed)}

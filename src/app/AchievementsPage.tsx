@@ -4,7 +4,7 @@ import { KIND_COLOR, Medal } from '@/components/achievements/Medal'
 import { Glass } from '@/components/ui/Glass'
 import { AppIcon, type IconName } from '@/components/ui/AppIcon'
 import { LargeTitle } from '@/components/ui/PageHeader'
-import { RangeBar } from '@/components/ui/RangeBar'
+import { ProgressBar } from '@/components/ui/Progress'
 import { PageSkeleton } from './skeletons'
 import { ACHIEVEMENTS, badgesOf, KINDS, sentence, tally, type Kind } from '@/lib/achievements'
 import { db } from '@/lib/db'
@@ -38,7 +38,7 @@ export function AchievementsPage() {
           </div>
           {kind === 'known' && <p className="mt-3.5 text-footnote font-semibold text-secondary-label">Words you'd still remember after three weeks.</p>}
           {next && kind !== 'levels' && <div className="mt-3.5">
-            <RangeBar value={have / next.goal} fill={KIND_COLOR[kind]} className="h-3.5" />
+            <ProgressBar value={have / next.goal} color={KIND_COLOR[kind]} className="h-3.5" />
             <p className="mt-1.5 text-footnote font-bold tabular-nums text-secondary-label">{num(have)} of {num(next.goal)} {UNITS[kind]}</p>
           </div>}
           <ul className="mt-3.5 grid grid-cols-3 gap-x-2 gap-y-4 md:grid-cols-6">

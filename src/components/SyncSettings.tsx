@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Button } from './ui/Button'
 import { askFirst } from './ui/Confirm'
+import { TextField } from './ui/Field'
 import { ListRow } from './ui/ListGroup'
 import { IconBadge } from './settings/IconBadge'
 import { SettingsSection } from './settings/SettingsSection'
@@ -30,9 +31,9 @@ export function SyncSettings() {
         subtitle="Progress stays in this browser. If no device syncs for 15 days, the copy on the server is deleted." onClick={async () => { if (await askFirst({ title: 'Turn off sync?', text: 'This browser stops syncing with your other devices. Progress stays here and on them.', yes: 'Turn off', danger: true })) void setSyncKey(null) }} />
     </> : entering ? <div className="min-w-0 px-4 py-3">
       <label htmlFor="sync-key" className="text-subhead font-semibold">Sync Key from your other device</label>
-      <input id="sync-key" autoFocus autoComplete="off" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)}
+      <TextField id="sync-key" autoFocus autoComplete="off" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)}
         placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
-        className="mt-2 w-full rounded-xl bg-fill px-3 py-2.5 font-mono text-body uppercase" />
+        className="mt-2 w-full font-mono text-body uppercase" />
       {typed && !pasted && <p role="alert" className="mt-2 text-footnote text-danger-text">A Sync Key has 32 letters and digits.</p>}
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Button variant="fill" onClick={() => { setEntering(false); setTyped('') }}>Cancel</Button>

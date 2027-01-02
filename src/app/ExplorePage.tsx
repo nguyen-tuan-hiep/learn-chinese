@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { AppIcon, type IconName } from '@/components/ui/AppIcon'
 import { PopMenu, useDismiss } from '@/components/ui/PopMenu'
+import { SearchField } from '@/components/ui/Field'
 import { Mark } from '@/components/ui/GlyphIcons'
 import { Sheet } from '@/components/ui/Sheet'
 import { SpeakButton } from '@/components/hanzi/SpeakButton'
@@ -188,19 +189,11 @@ function Filter({ lib, hidden, onHide, className }: { lib: Lib | null; hidden: R
 /** Everything the map shows as a list: to search, and the way in for screen readers. */
 function Finder({ lib, hidden, onShowAll, onPick }: { lib: Lib; hidden: ReadonlySet<Kind>; onShowAll: () => void; onPick: (p: Place) => void }) {
   const [text, setText] = useState('')
-  const field = useRef<HTMLInputElement>(null)
   const all = useMemo(() => lib.searchPlaces(text), [lib, text])
   const found = useMemo(() => all.filter((p) => !hidden.has(lib.groupOf(p))), [lib, all, hidden]), more = all.length - found.length
   return <div className="explore">
     <div className="sticky top-0 z-10 -mx-4 -mt-6 bg-paper pt-6 pb-2.5 sm:-mx-5 sm:-mt-7 sm:pt-7">
-      <label className="mx-4 flex h-[52px] items-center gap-2.5 rounded-[18px] border-[2.5px] border-(--card-edge) bg-(--card-fill) px-[13.5px] focus-within:border-tint">
-        <AppIcon name="search" className="size-6" /><span className="sr-only">Find places</span>
-        <input ref={field} type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="故宫, gu gong, Tử Cấm Thành"
-          enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
-          className="min-w-0 flex-1 bg-transparent text-[17px] font-medium text-label outline-none placeholder:text-tertiary-label [&::-webkit-search-cancel-button]:hidden" />
-        {text && <button type="button" aria-label="Clear" onClick={() => { setText(''); field.current?.focus() }}
-          className="grid size-[22px] shrink-0 cursor-pointer place-items-center rounded-full bg-tertiary-label text-(--card-fill)"><Mark name="cross" className="size-3.5" /></button>}
-      </label>
+      <SearchField label="Find places" value={text} onChange={setText} placeholder="故宫, gu gong, Tử Cấm Thành" className="mx-4" />
     </div>
     {more > 0 && (text || !found.length) && <div className="flex min-h-11 items-center justify-between gap-3 text-subhead">
       <span role="status" className="text-secondary-label">{more === 1 ? '1 result is hidden' : `${more} ${text ? 'results' : 'places'} are hidden`}</span>

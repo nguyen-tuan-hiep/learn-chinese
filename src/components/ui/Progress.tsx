@@ -1,15 +1,12 @@
 import { useEffect, type ReactNode } from 'react'
-import { animate, motion, useMotionValue, useTransform } from 'framer-motion'
-import { EASE } from './motion'
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
+import { EASE, spring } from './motion'
 
-type Tone = 'jade' | 'white' | 'gradient'
-
-/** Thin horizontal progress track. `value` is 0–1. It fills from empty when it first appears. */
-export function ProgressBar({ value, className = '', tone = 'jade', color }: { value: number; className?: string; tone?: Tone; color?: string }) {
-  const pct = Math.round(Math.min(1, Math.max(0, value)) * 100)
-  const fill = color ? '' : tone === 'white' ? 'bg-white' : tone === 'gradient' ? '' : 'bg-tint'
-  return <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className={`bar-track ${/(^|\s)h-/.test(className) ? '' : 'h-3.5'} ${tone === 'white' ? 'bg-white/25!' : ''} ${className}`}>
-    <motion.div data-empty={pct ? undefined : ''} className={`bar-fill ${fill}`} style={color ? { background: color } : tone === 'gradient' ? { background: 'var(--bar-gradient)' } : undefined} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.7, ease: EASE }} />
+/** The app's progress bar. `value` is 0–1; it fills from empty when it first appears. `color`: any CSS background. `label` names it for screen readers, `text` says how far it is. */
+export function ProgressBar({ value, className = '', color = 'var(--color-tint)', label, text }: { value: number; className?: string; color?: string; label?: string; text?: string }) {
+  const pct = Math.round(Math.min(1, Math.max(0, value)) * 100), reduce = useReducedMotion()
+  return <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={text} className={`bar-track ${/(^|\s)h-/.test(className) ? '' : 'h-3.5'} ${className}`}>
+    <motion.div className="bar-fill" data-empty={value > 0 ? undefined : ''} style={{ background: color }} initial={reduce ? false : { width: 0 }} animate={{ width: `${pct}%` }} transition={reduce ? { duration: 0 } : spring.smooth} />
   </div>
 }
 

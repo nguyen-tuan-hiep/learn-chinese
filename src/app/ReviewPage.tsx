@@ -207,9 +207,7 @@ function ScheduledReview({ deck, onBrowse, onRated }: { deck: ReviewWord[]; onBr
       <CountPill label="Done" value={doneToday} dot="var(--color-success-text)" />
       <button type="button" onClick={onBrowse} aria-label="Custom study" title="Custom study" className="glass grid min-h-[3.5rem] w-12 shrink-0 cursor-pointer place-items-center rounded-2xl!"><AppIcon name="study" className="size-[1.875rem]" /></button>
     </div>
-    <span role="progressbar" aria-label="Today's cards done" aria-valuenow={doneToday} aria-valuemax={doneToday + left} className="bar-track mb-4! block h-4">
-      <span data-empty={doneToday ? undefined : ''} className="bar-fill block bg-success transition-[width] duration-500" style={{ width: `${Math.round(100 * doneToday / Math.max(1, doneToday + left))}%` }} />
-    </span>
+    <ProgressBar label="Today's cards done" text={`${doneToday} of ${doneToday + left}`} value={doneToday / Math.max(1, doneToday + left)} color="var(--color-success)" className="mb-4! h-4" />
     <FlashCard card={item.word} revealed={revealed} direction={1} isNew={item.isNew} onFlip={flip} />
     <p role="status" aria-live="polite" className="sr-only">{revealed ? `Back: ${item.word.pinyin}, ${item.word.meaning}. Rate how well you remembered.` : `Front: ${item.word.hanzi}`}</p>
     {/* Phones: the controls ride just above the tab bar, so a tall card never pushes them under it. */}
@@ -264,7 +262,7 @@ function BrowseDeck({ words }: { words: ReviewWord[] }) {
       {order && <Button variant="ghost" size="sm" onClick={reshuffle}>Shuffle again</Button>}
     </div>
     <div className="flex items-center gap-3">
-      <ProgressBar tone="gradient" value={(index + 1) / deck.length} className="flex-1" />
+      <ProgressBar color="var(--bar-gradient)" value={(index + 1) / deck.length} className="flex-1" />
       <span className="shrink-0 text-subhead text-secondary-label tabular-nums"><AnimatedNumber value={index + 1} />/{deck.length}</span>
     </div>
     <FlashCard card={current} revealed={revealed} direction={direction} onFlip={flip} />

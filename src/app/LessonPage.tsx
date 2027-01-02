@@ -7,6 +7,7 @@ import { useStudyTimer } from '@/lib/useStudyTimer'
 import { printWorksheet } from '@/lib/worksheet'
 import { speak } from '@/lib/speech'
 import { playSfx, prepareSfx } from '@/lib/sfx'
+import { AIPicker } from '@/components/chat/AIPicker'
 import { keptPassage, passage as writePassage, ready, useGemini, type Line, type Passage } from '@/lib/gemini'
 import { ButtonLink, Card } from '@/components/ui/Button'
 import { AppIcon, OnOffIcon } from '@/components/ui/AppIcon'
@@ -122,6 +123,7 @@ function LessonPassage({ lesson, showPinyin, open, step }: { lesson: CourseLesso
         <button type="button" disabled={asking} onClick={() => void ask()} aria-label="New dialogue" title="New" className="disabled:opacity-40 grid size-10 cursor-pointer place-items-center rounded-full hover:bg-fill"><AppIcon name="sync" className={`size-6 ${asking ? 'animate-spin' : ''}`} /></button>
       </div>}
     </div>
+    <div className="flex pb-1"><AIPicker /></div>
     <div className="glass space-y-3.5 rounded-card! p-[18px]">
       {asking && !text && <div className="flex justify-center py-4"><Baobao mood="thinking" className="size-16 animate-pulse" /></div>}
       {text ? <div className={`space-y-3.5 transition-opacity ${asking && !live ? 'opacity-50' : ''}`}>

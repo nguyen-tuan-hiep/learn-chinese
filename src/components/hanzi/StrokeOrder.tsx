@@ -8,6 +8,7 @@ import { getScheduler } from '@/lib/srs'
 import { explain, getLimit, getModel, keptAnswer, ready, usage, useGemini, type Answer, type Compare } from '@/lib/gemini'
 import { chatParts } from '@/lib/chatParts'
 import { AnswerParts, Listen } from '@/components/chat/AnswerParts'
+import { AIPicker } from '@/components/chat/AIPicker'
 import { useWordPopup } from '@/components/chat/WordPopup'
 import { Sheet } from '@/components/ui/Sheet'
 import { Baobao } from '@/components/mascot/Baobao'
@@ -69,6 +70,7 @@ function WordAI({ word, auto = false }: { word: Asked; auto?: boolean }) {
       <h3 className="flex items-center gap-1.5 text-headline font-black"><AppIcon name="ai" className="size-6" />Ask AI</h3>
       {answer && !asking && ready() && <button type="button" onClick={() => void ask()} aria-label="Ask Again" title="Ask Again" className="glass relative -top-1 grid h-9 w-14 cursor-pointer place-items-center rounded-full!"><AppIcon name="sync" className="size-6" /></button>}
     </div>
+    {ready() && <div className="flex"><AIPicker /></div>}
     <div className="glass mb-1 space-y-3.5 rounded-card! p-[18px]">
       {asking && <div className="flex justify-center"><Baobao mood="thinking" className="size-10 animate-pulse" /></div>}
       {answer ? <div className={`space-y-3.5 transition-opacity ${asking && !answer.text ? 'opacity-50' : ''}`}>

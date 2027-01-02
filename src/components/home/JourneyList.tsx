@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import type { CourseModel } from '@/lib/courseModel'
 import { NowBadge } from '@/components/ui/NowBadge'
-import { RangeBar } from '@/components/ui/RangeBar'
+import { ProgressBar } from '@/components/ui/Progress'
 import { AppIcon } from '@/components/ui/AppIcon'
 import { riseIn } from '@/components/ui/motion'
 import { bookArt } from '@/lib/art'
@@ -38,7 +38,7 @@ export function JourneyList({ levels, done, total }: Pick<CourseModel, 'levels'>
                   <span className="ml-auto text-footnote font-bold tabular-nums text-secondary-label">{level.wordsLearned}/{level.words.toLocaleString('en-US')} words</span>
                   {level.words > 0 && level.wordsLearned === level.words && <AppIcon name="star" className="size-5.5" />}
                 </span>
-                <RangeBar value={level.words ? level.wordsLearned / level.words : 0} fill={levelColor(level.level)} className="h-3" />
+                <ProgressBar value={level.words ? level.wordsLearned / level.words : 0} color={levelColor(level.level)} className="h-3" />
               </span>
             </Link>
           </motion.li>

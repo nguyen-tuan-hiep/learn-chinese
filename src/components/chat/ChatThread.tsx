@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Square } from 'lucide-react'
 import { Mark } from '@/components/ui/GlyphIcons'
 import { AnswerParts, Listen, Sentence, type Open } from '@/components/chat/AnswerParts'
+import { AIPicker } from '@/components/chat/AIPicker'
 import { useWordPopup } from '@/components/chat/WordPopup'
 import { LiveMascot } from '@/components/mascot/LiveMascot'
 import { useMascotName } from '@/components/mascot/mascots'
@@ -48,7 +49,7 @@ export function AskBox({ onSend, busy, onStop, starters = false, place = 'bottom
       {STARTERS.map((t) => <button key={t.kind} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { setTpl(t); field.current?.focus() }}
         className="cursor-pointer rounded-xl px-3 py-2 text-left text-callout font-bold text-tint-text hover:bg-fill">{shown(t)}</button>)}
     </div>}
-    <form onSubmit={(e) => { e.preventDefault(); send() }} className="glass relative flex flex-wrap items-end gap-2 rounded-3xl p-2 pl-4">
+    <form onSubmit={(e) => { e.preventDefault(); send() }} className="glass relative flex flex-wrap gap-1 rounded-3xl p-2 pl-4">
       {/* The template being filled: its words around the field, ✕ to go back to a free question. */}
       {tpl && <span className="flex w-full items-center gap-2 pt-1 text-callout font-bold text-tint-text">
         <span className="min-w-0 flex-1 truncate">{shown(tpl)}</span>
@@ -56,10 +57,10 @@ export function AskBox({ onSend, busy, onStop, starters = false, place = 'bottom
       </span>}
       <textarea ref={field} rows={1} value={draft} onChange={(e) => setDraft(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } }}
-        placeholder={tpl ? tpl.hint : `Ask ${name}…`} aria-label={tpl ? shown(tpl) : `Ask ${name}`} className="field-sizing-content max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2 text-body font-semibold" />
-      {busy
+        placeholder={tpl ? tpl.hint : `Ask ${name}…`} aria-label={tpl ? shown(tpl) : `Ask ${name}`} className="field-sizing-content max-h-40 min-h-10 w-full resize-none bg-transparent py-2 text-body font-semibold" />
+      <div className="-ml-2 flex w-[calc(100%+0.5rem)] items-center gap-2"><AIPicker /><span className="flex-1" />{busy
         ? <button type="button" onClick={onStop} aria-label="Stop" className="chunky grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-white [--edge:var(--danger-edge)] [--face:var(--color-danger)]"><Square className="size-4 fill-current" /></button>
-        : <button type="submit" disabled={!draft.trim()} aria-label="Send" className="chunky cta grid size-10 shrink-0 cursor-pointer place-items-center rounded-full disabled:opacity-40"><Mark name="arrow" className="-rotate-90 size-5" /></button>}
+        : <button type="submit" disabled={!draft.trim()} aria-label="Send" className="chunky cta grid size-10 shrink-0 cursor-pointer place-items-center rounded-full disabled:opacity-40"><Mark name="arrow" className="-rotate-90 size-5" /></button>}</div>
     </form>
   </div>
 }

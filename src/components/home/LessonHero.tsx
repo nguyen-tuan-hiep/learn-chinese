@@ -2,14 +2,12 @@ import { LiveMascot } from '@/components/mascot/LiveMascot'
 import { Link } from 'react-router-dom'
 import { Mark } from '@/components/ui/GlyphIcons'
 import type { CourseModel } from '@/lib/courseModel'
-import { motion, useReducedMotion } from 'framer-motion'
-import { spring } from '@/components/ui/motion'
+import { ProgressBar } from '@/components/ui/Progress'
 import { ButtonLink } from '@/components/ui/Button'
 
 
 /** The lesson to continue: eyebrow, the lesson's hanzi and meaning, its progress, and the green "continue" button. */
 export function LessonHero({ current, next }: Pick<CourseModel, 'current' | 'next'>) {
-  const reduce = useReducedMotion()
   if (!current || !next) {
     return <section className="glass flex h-full items-center gap-3 rounded-[1.625rem] p-4">
       <div className="min-w-0 flex-1">
@@ -36,10 +34,7 @@ export function LessonHero({ current, next }: Pick<CourseModel, 'current' | 'nex
       <LiveMascot pose="reading" size={76} />
     </div>
     <div className="flex items-center gap-2.5">
-      <span aria-hidden="true" className="bar-track h-3.5 flex-1">
-        <motion.span initial={reduce ? false : { width: 0 }} animate={{ width: `${pct}%` }} transition={reduce ? { duration: 0 } : { ...spring.smooth, delay: 0.25 }}
-          data-empty={pct ? undefined : ''} className="bar-fill block bg-success" />
-      </span>
+      <div aria-hidden="true" className="flex-1"><ProgressBar value={pct / 100} color="var(--color-success)" /></div>
       <span className="text-footnote font-extrabold tabular-nums text-secondary-label">{pct}%</span>
       <Link to={next.to} aria-label={`${label}, ${pct}% of this lesson done`}
         className="chunky cta mb-1 ml-1.5 inline-flex min-h-12 shrink-0 cursor-pointer items-center gap-2 rounded-2xl px-[1.375rem] text-[1.0625rem] whitespace-nowrap">

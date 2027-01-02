@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Search } from 'lucide-react'
 import data from '@/data/syllables.json'
 import { LiveMascot } from '@/components/mascot/LiveMascot'
+import { SearchField } from '@/components/ui/Field'
 import { Sheet } from '@/components/ui/Sheet'
 import { numbersToMarks } from '@/lib/pinyin'
 import { speak } from '@/lib/speech'
@@ -78,12 +78,7 @@ export function PinyinChart() {
   const head = 'sticky top-0 z-10 h-10 border-b-2 border-separator bg-paper font-pinyin text-subhead font-extrabold text-[#1899d6] dark:text-[#1cb0f6]'
   const side = 'sticky left-0 z-10 w-[2.875rem] min-w-[2.875rem] border-r-2 border-separator bg-paper font-pinyin text-headline font-extrabold text-[#1899d6] dark:text-[#1cb0f6]'
   return <div className="space-y-3">
-    <label className="relative mx-auto block max-w-xl">
-      <span className="sr-only">Find a syllable</span>
-      <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-secondary-label" />
-      <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="zhang, zhang3, lü"
-        className="min-h-12 w-full rounded-2xl border-2 border-separator bg-(--card-fill) pr-4 pl-10 text-body" />
-    </label>
+    <SearchField label="Find a syllable" value={query} onChange={setQuery} placeholder="zhang, zhang3, lü" className="mx-auto max-w-xl" />
     {hits === null
       ? <div className="max-h-[calc(100dvh-13rem)] overflow-auto border-t-2 border-separator [scrollbar-width:none]">
         <table className="border-separate border-spacing-0">
